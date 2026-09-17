@@ -1,0 +1,29 @@
+#!/bin/bash
+#PBS -N ts_assemble
+#PBS -l ncpus=1
+#PBS -l mem=12GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=02:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+#PBS -j oe
+set -euo pipefail
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/tree-species-full-nora
+export PYTHONPATH=src TREESPEC_SCRATCH=/scratch/xe2/cb8590/tree-species-full-nora
+S=$TREESPEC_SCRATCH
+ORDERS="ARBO/7578f778 ARBO/47bcb1be ARBO/395f09b7 ARBO/7b91fc79 BELC/0368f287 BELC/541e0de2 WODN/270b35fb WODN/dbee3e21"
+echo "job $PBS_JOBID start=$(date)"
+# wait (max 60 min) until every order has all scenes extracted
+for i in $(seq 1 120); do
+  ok=1
+  for pair in $ORDERS; do site=${pair%/*}; pre=${pair#*/}; d=$(ls -d /g/data/xe2/datasets/Planet/Farms/$site/${pre}*/PSScene); exp=$(ls $d | grep -c SR_8b_clip.tif); got=$(ls $S/ps_extract/${site}_${pre} 2>/dev/null | grep -c '\.npz$'); [ "$got" -lt "$exp" ] && ok=0 && echo "$(date +%H:%M) waiting $pair $got/$exp"; done
+  [ $ok -eq 1 ] && break; sleep 30
+done
+[ $ok -eq 1 ] || { echo "TIMEOUT waiting for extraction"; exit 2; }
+for pair in $ORDERS; do python -u -m treespec.assemble ${pair%/*} ${pair#*/}; done
+ls -la $S/features/
+ORD=$(echo $ORDERS | tr ' ' ',')
+bash jobs/submit_pilots.sh "$ORD" 2020,2021,2022
+echo "end=$(date)"

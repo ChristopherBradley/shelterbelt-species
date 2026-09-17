@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N prep_register
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=01:30:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+#PBS -j oe
+set -euo pipefail
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/tree-species-full-nora
+export PYTHONPATH=src:${PYTHONPATH:-}
+export TREESPEC_SCRATCH=/scratch/xe2/cb8590/tree-species-full-nora
+# wait for crowns file from the smoke job if needed (max 40 min)
+for i in $(seq 1 80); do [ -f $TREESPEC_SCRATCH/crowns/singles_2020_32755.gpkg ] && break; sleep 30; done
+python -u -m treespec.prep_crowns
+python -u -m treespec.prep_register

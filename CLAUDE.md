@@ -21,8 +21,8 @@ Sections done:   0/7
 Edit these before starting a long run:
 
 ```yaml
-AUTO_PROCEED: false       # true = auto-select top idea after discovery; false = wait for user approval
-HUMAN_CHECKPOINT: true    # true = pause after each review round; false = run all 4 rounds autonomously
+AUTO_PROCEED: true        # true = auto-select top idea after discovery; false = wait for user approval
+HUMAN_CHECKPOINT: false   # true = pause after each review round; false = run all 4 rounds autonomously
 COMPACT_MODE: false       # true = use output/PROJ_NOTES.md instead of full logs (saves context in long runs)
 EXTERNAL_REVIEW: true    # true = use claude subagent or external reviewer LLM for adversarial review
 ```

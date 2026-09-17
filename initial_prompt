@@ -1,0 +1,11 @@
+I have a dataset of tree species in /g/data/xe2/John/Data/ACTtrees. I also have PlanetScope imagery of the same locations in /g/data/xe2/datasets/Planet.
+
+Additionally, there is lidar and high res imagery of the same areas in /scratch/xe2/cb8590/ACTGOV_LiDAR_2025 and /scratch/xe2/cb8590/elvis-shelterbelts.
+
+I want you to design a tree species classifier to predict trees from PlanetScope data.
+
+There is an environment that should have all the dependencies you need at /g/data/xe2/John/geospatenv. If you need additional dependencies, you can instead use conda activate /g/data/xe2/cb8590/miniconda/envs/shelterbelts, and add dependencies there.
+
+You can launch up to 20 jobs at a time and you have a budget of 1KSU to prototype a solution. You should have a skill for pbs_scripts to minimise unnecessary compute wastage.
+
+I want code to be saved here in /home/147/cb8590/Projects/tree-species-full-nora, and any intermediate and output data to be saved in /scratch/xe2/cb8590/tree-species-full-nora

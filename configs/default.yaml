@@ -1,6 +1,6 @@
 mode: default
-topic: ""
-journal: ""
+topic: "Tree species classification from PlanetScope 8-band imagery in the Australian Capital Territory, with ACT Government species inventories as labels and airborne LiDAR plus high-resolution aerial imagery as auxiliary data"
+journal: "Remote Sensing of Environment"
 
 # ─── Runtime Backend ─────────────────────────────────────────────────────────
 # Set by launch.py or --backend CLI flag.
