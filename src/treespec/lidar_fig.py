@@ -161,14 +161,33 @@ def fig_phenology(w, per_sp, out, res):
                     color=C2, ecolor=C2, mfc="white", mew=1.4,
                     label=f"species means +/- s.e. (n={len(p)})")
     ax.axhline(0, color=INK3, lw=1)
-    sub = (f"per-crown mixed model: slope {res.get('slope_m_per_day', float('nan')):+.4f}"
+
+    # The fitted slope is ~1 cm/day against a per-crown spread of ~1.5 m, so on the raw
+    # y-range the effect is invisible and the figure argues nothing. Clip to a readable
+    # window, say how many crowns that hides, and draw the fitted line explicitly.
+    slope = res.get("slope_m_per_day", float("nan"))
+    if len(d) and np.isfinite(slope):
+        xs = np.array([d.lead_days.min(), d.lead_days.max()], float)
+        ax.plot(xs, d.d_p95.mean() + slope * (xs - d.lead_days.mean()),
+                color=C2, lw=2.2, zorder=5,
+                label=f"fitted slope {slope:+.4f} m/day")
+    ylo, yhi = -4.0, 4.0
+    hidden = int((d.d_p95 < ylo).sum() + (d.d_p95 > yhi).sum()) if len(d) else 0
+    ax.set_ylim(ylo, yhi)
+
+    sub = (f"per-crown mixed model: slope {slope:+.4f}"
            f" m/day, p={res.get('p_value', float('nan')):.3f},"
            f" {res.get('n_crowns', 0):,} crowns / {res.get('n_species', 0)} species")
     _style(ax, "leaf-drop lead before the 2020 flight (days)",
-           "change in p95 height, 2025 - 2020 (m)",
-           "Pre-registered phenology test")
-    ax.text(0, 1.02, sub, transform=ax.transAxes, fontsize=7.5, color=INK2)
-    ax.legend(fontsize=7, frameon=False, labelcolor=INK2)
+           "change in p95 height, 2025 - 2020 (m)", "")
+    # title and subtitle on separate lines: both were previously anchored near y=1.02
+    ax.set_title("Pre-registered phenology test", loc="left", pad=22,
+                 fontsize=11, weight="semibold")
+    ax.text(0, 1.015, sub, transform=ax.transAxes, fontsize=7.5, color=INK2)
+    if hidden:
+        ax.text(1.0, -0.17, f"{hidden:,} crowns outside {ylo:g}..{yhi:g} m not shown",
+                transform=ax.transAxes, ha="right", fontsize=7, color=INK3)
+    ax.legend(fontsize=7, frameon=False, labelcolor=INK2, loc="upper right")
     fig.tight_layout()
     fig.savefig(f"{out}/fig07_phenology_test.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
