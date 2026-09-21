@@ -414,7 +414,25 @@ def run_delta(stats_dir, eb_dir, out_dir, leafdrop_csv, leafdrop_glob):
         raise SystemExit(f"no error budget in {eb_dir} — A3 is the gate and must run first")
     eb = pd.concat([pd.read_csv(f) for f in ebf], ignore_index=True)
     bud = eb[eb.surface == "bld_norm"]
-    sigma = float(_np.median(bud.sigma.dropna())); bias = float(_np.median(bud.bias.dropna()))
+    # The gate quantity is measured on BUILDING cells, and not every tile has buildings —
+    # rural edge tiles return none. Reporting sigma without saying which tiles it was
+    # measured on would let a budget from the built-up core stand in for the whole study
+    # area. State the coverage in tiles AND, because that is what actually matters, in
+    # CROWNS: a budget covering 99% of crowns on 89% of tiles is fine; the reverse is not.
+    have_bud = set(bud.loc[bud.n > 0, "tile"])
+    n_tiles_total = int(eb.tile.nunique())
+    crowns_per_tile = w.groupby("tile").size()
+    crowns_covered = int(crowns_per_tile.reindex(list(have_bud)).fillna(0).sum())
+    coverage = dict(tiles_with_building_budget=len(have_bud), tiles_total=n_tiles_total,
+                    crowns_on_covered_tiles=crowns_covered, crowns_total=int(len(w)),
+                    crown_coverage_pct=round(100.0 * crowns_covered / max(len(w), 1), 2))
+    sigma = float(_np.median(bud.loc[bud.n > 0, "sigma"].dropna()))
+    bias = float(_np.median(bud.loc[bud.n > 0, "bias"].dropna()))
+    # spatial structure: the pre-registration requires a per-tile correction if bias
+    # differs between tiles by more than sigma
+    bias_spread = float(bud.loc[bud.n > 0, "bias"].std())
+    coverage["bias_spread_between_tiles"] = bias_spread
+    coverage["bias_has_spatial_structure"] = bool(bias_spread > sigma)
     w["cls"], thr = classify(w, sigma)
     gate = ("FAIL" if sigma >= 0.50 else
             "PASS" if (abs(bias) < 0.15 and sigma < 0.25) else "QUALIFIED")
@@ -427,7 +445,9 @@ def run_delta(stats_dir, eb_dir, out_dir, leafdrop_csv, leafdrop_glob):
             per_sp.to_csv(f"{out_dir}/phenology_by_species_{nm}.csv", index=False)
     w.to_csv(f"{out_dir}/crown_structure_2020_2025.csv", index=False)
     summary = dict(n_crowns=int(len(w)), n_core=int(w.core_panel.sum()),
+                   n_split_across_tiles=int(w.split_across_tiles.sum()),
                    gate=gate, sigma_norm_h=sigma, bias_norm_h=bias, thresholds=thr,
+                   gate_coverage=coverage,
                    cls_counts_full={k: int(v) for k, v in pd.Series(w.cls).value_counts().items()},
                    cls_counts_core={k: int(v) for k, v in
                                     pd.Series(w.loc[w.core_panel, "cls"]).value_counts().items()},
