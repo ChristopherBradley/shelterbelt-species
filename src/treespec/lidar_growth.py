@@ -22,8 +22,15 @@ both epochs by construction and their difference is ~0 regardless of how bad the
 is. Quoting that as a noise floor would be circular and would make the instrument look
 far better than it is. Ground appears in raw_z only, where the comparison is honest.
 
+Stage A4 (`delta`) assembles the per-crown change table on top of that budget: it applies
+the pre-registered core panel, classifies the tails, and runs the declared phenology test.
+Every threshold it uses comes from the frozen pre-registration, and the classification
+thresholds are rescaled to `max(value, 3 * sigma)` using sigma measured in A3, so a noisy
+error budget cannot manufacture detections.
+
 Usage:
   python -m treespec.lidar_growth errorbudget --tiles <file|csv> --out <dir>
+  python -m treespec.lidar_growth delta --stats <dir> --eb <dir> --out <dir>
 """
 import argparse, os, time
 import numpy as np
@@ -100,13 +107,253 @@ def robust(d):
                 p05=float(np.percentile(d, 5)), p95=float(np.percentile(d, 95)))
 
 
+# ----------------------------------------------------------------------------------------
+# Stage A4 — per-crown change, core panel, tail classification, phenology test
+# ----------------------------------------------------------------------------------------
+# Pre-registration §2, Panel C. Values are frozen; they are named here rather than inlined
+# so a reader can check them against the document without reading the logic.
+PANEL_C = dict(area_min=150.0, knn_d_med_min=36.0, canopy_returns_min=500,
+               edge_dist_min=10.0, require_single_stem=True, require_agree=True)
+# Pre-registration §6, before the 3*sigma rescale.
+THRESH = dict(removal_drop=-3.0, removal_h2025_max=3.0, dieback_drop=-1.5, implausible=5.0)
+FLIGHT_2020_MID_DOY = 115.0     # 13 Apr - 6 May midpoint, from the tile headers
+OVERLAP_MIN_AREA = 1.0          # m2 of shared area before two crowns count as overlapping
+
+
+def load_delta(stats_dir):
+    """Per-crown metrics for both epochs, widened to one row per crown with d_ columns."""
+    import glob as _g, pandas as pd
+    files = sorted(_g.glob(f"{stats_dir}/stats_*.parquet"))
+    if not files:
+        raise SystemExit(f"no stats parquet in {stats_dir}")
+    df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    # the pre-registered point-count filter is on returns ABOVE 2 m; n_returns is every
+    # return in the polygon, so the canopy count has to be reconstituted from cover
+    df["n_canopy"] = df["n_returns"] * df["cover"]
+    metrics = [c for c in df.columns if c not in ("lab", "epoch", "tile")]
+    w = df.pivot_table(index=["lab", "tile"], columns="epoch", values=metrics)
+    w.columns = [f"{m}_{int(e)}" for m, e in w.columns]
+    w = w.reset_index()
+    for m in metrics:
+        if f"{m}_2020" in w and f"{m}_2025" in w:
+            w[f"d_{m}"] = w[f"{m}_2025"] - w[f"{m}_2020"]
+    return w
+
+
+def attach_attributes(w):
+    """Join register attributes, label QA, leaf habit, and the two geometry-derived filters."""
+    import pandas as pd, geopandas as gpd, numpy as _np
+    from treespec import paths, habit as _habit
+    from treespec.lidar_chm import load_crowns
+    a = pd.read_csv(os.path.join(paths.CROWNS_DIR, "singles_2020_attrs.csv"))
+    q = pd.read_csv(os.path.join(paths.CROWNS_DIR, "singles_2020_labelqa.csv"))
+    m = a.merge(q[["lab", "agree", "knn_d_med", "tier", "sp_list"]], on="lab",
+                how="left", suffixes=("", "_qa"))
+    m["leaf_habit"] = _habit.leaf_habit(m["sp_list"].values)
+    m["genus"] = m["sp_list"].astype(str).str.split("_").str[0]
+
+    g = load_crowns()[["lab", "geometry"]]
+    b = g.bounds
+    # distance from the polygon to the nearest 1 km tile edge, computed from its BOUNDS
+    # rather than its centroid: a crown whose centroid sits 20 m inside the tile can still
+    # have a third of its canopy in the neighbouring tile, and that part is not measured.
+    left = _np.minimum(b.minx % TILE, b.miny % TILE)
+    right = _np.minimum(TILE - (b.maxx % TILE), TILE - (b.maxy % TILE))
+    g = g.assign(edge_dist=_np.minimum(left, right).values)
+    # Crowns whose polygons genuinely OVERLAP another crown: their returns cannot be
+    # attributed to one tree. This must not be done with an `intersects` predicate. The
+    # crown layer is segmentation-derived and therefore tessellates, so neighbouring
+    # crowns share edges by construction and `intersects` is true for almost every crown
+    # that has a neighbour at all — it rejected 73% of crowns and would have cut the core
+    # panel to 5% for a purely geometric artefact. Overlap is defined here as a shared
+    # area above OVERLAP_MIN_AREA, which a shared boundary (zero area) cannot reach.
+    j = gpd.sjoin(g[["lab", "geometry"]], g[["lab", "geometry"]], predicate="intersects")
+    j = j[j.lab_left != j.lab_right]
+    if len(j):
+        left = g.set_index("lab").geometry
+        inter = left.loc[j.lab_left].reset_index(drop=True).intersection(
+            left.loc[j.lab_right].reset_index(drop=True), align=False)
+        real = j.assign(a=inter.area.values)
+        overlapped = set(real.loc[real.a > OVERLAP_MIN_AREA, "lab_left"])
+    else:
+        overlapped = set()
+    g["overlaps"] = g.lab.isin(overlapped)
+    m = m.merge(g[["lab", "edge_dist", "overlaps"]], on="lab", how="left")
+    return w.merge(m, on="lab", how="left", suffixes=("", "_attr"))
+
+
+def core_panel(df):
+    """Boolean mask for pre-registration Panel C. Filters are fixed; no outcome is consulted."""
+    import numpy as _np
+    ok = _np.ones(len(df), bool)
+    ok &= df["n_sp"].eq(1).fillna(False).values
+    if PANEL_C["require_single_stem"]:
+        ok &= df["n_stem"].eq(1).fillna(False).values
+    if PANEL_C["require_agree"]:
+        ok &= df["agree"].astype(str).eq("True").values
+    ok &= (df["area_m2"] >= PANEL_C["area_min"]).fillna(False).values
+    ok &= (df["knn_d_med"] >= PANEL_C["knn_d_med_min"]).fillna(False).values
+    ok &= (df["edge_dist"] >= PANEL_C["edge_dist_min"]).fillna(False).values
+    ok &= ~df["overlaps"].fillna(True).values
+    for ep in (2020, 2025):
+        ok &= (df[f"n_canopy_{ep}"] >= PANEL_C["canopy_returns_min"]).fillna(False).values
+    return ok
+
+
+def classify(df, sigma):
+    """Pre-registration §6, with every threshold rescaled to max(value, 3*sigma)."""
+    import numpy as _np
+    s3 = 3.0 * float(sigma)
+    t_rem = min(THRESH["removal_drop"], -s3)          # more negative of the two
+    t_die = min(THRESH["dieback_drop"], -s3)
+    t_imp = max(THRESH["implausible"], s3)
+    d, h25 = df["d_p95"].values, df["p95_2025"].values
+    cls = _np.full(len(df), "stable", dtype=object)
+    cls[(d <= t_die)] = "dieback"
+    cls[(d <= t_rem) & (h25 < THRESH["removal_h2025_max"])] = "removal"
+    cls[d >= t_imp] = "implausible"
+    return cls, dict(t_removal=t_rem, t_dieback=t_die, t_implausible=t_imp, sigma=float(sigma))
+
+
+def load_leafdrop(paths_glob):
+    """Per-species leaf-drop DOY, pooled over every genus table that has been produced.
+
+    Pre-registration Amendment 1: the covariate is the same NDVI half-decline measurement
+    as the original oak table, applied to the other deciduous genera. Tables are read
+    from a glob so that adding a genus needs no code change.
+    """
+    import glob as _g, pandas as pd
+    # comma-separated patterns rather than a brace expression: glob does not expand braces,
+    # and the oak table and the per-genus tables live in different directories
+    files = sorted({f for pat in paths_glob.split(",") for f in _g.glob(pat.strip())})
+    frames = []
+    for f in files:
+        d = pd.read_csv(f)
+        spcol = next((c for c in ("sp_list", "species", "sp") if c in d.columns), None)
+        doycol = next((c for c in ("doy", "leafdrop_doy", "drop_doy") if c in d.columns), None)
+        if spcol and doycol:
+            frames.append(d[[spcol, doycol]].rename(columns={spcol: "sp_list", doycol: "doy"}))
+    if not frames:
+        return None
+    ld = pd.concat(frames, ignore_index=True)
+    # median over crowns and years; a species' drop date is a population property here
+    return ld.groupby("sp_list").doy.median().rename("leafdrop_doy").reset_index()
+
+
+def _graded(g, label):
+    """Precision-weighted regression of per-species mean d_p95 on leaf-drop lead.
+
+    The predictor varies only between species, so the replication unit for THIS
+    regression is the species, however many crowns sit behind each mean. Per-crown
+    replication enters as the weight, which is what it legitimately buys: it pins each
+    species mean down, it does not multiply the degrees of freedom.
+    """
+    import numpy as _np
+    if len(g) < 3:
+        return dict(test=label, n_species=int(len(g)), verdict="underpowered: <3 species")
+    w = 1.0 / _np.maximum(g.sem_d.values, 1e-6) ** 2
+    x, y = g.lead_days.values, g.mean_d.values
+    b, a0 = _np.polyfit(x, y, 1, w=_np.sqrt(w))
+    r = float(_np.corrcoef(x, y)[0, 1])
+    n = len(g)
+    # smallest |r| detectable at alpha=0.05, two-sided, 80% power, for this species count
+    mdr = float(_np.sqrt(7.85 / (n - 3 + 7.85))) if n > 3 else float("nan")
+    return dict(test=label, n_species=int(n), slope_m_per_day=float(b), intercept=float(a0),
+                r=r, min_detectable_r=mdr,
+                verdict=("consistent with the predicted artefact" if (b > 0 and abs(r) >= mdr)
+                         else "no detectable dose-response at this species count"))
+
+
+def phenology_test(df, leafdrop_glob, original_csv):
+    """Pre-registration §5 as amended: two-group contrast plus two graded regressions."""
+    import numpy as _np, pandas as pd
+    out = {}
+    dec_all = df[df.leaf_habit == "deciduous"]
+    eve_all = df[df.leaf_habit == "evergreen"]
+    # (1) primary: the two-group contrast, which needs no leaf-drop estimate at all
+    out["two_group"] = dict(
+        test="deciduous vs evergreen mean d_p95",
+        n_deciduous=int(len(dec_all)), n_evergreen=int(len(eve_all)),
+        mean_d_deciduous=float(dec_all.d_p95.mean()) if len(dec_all) else None,
+        mean_d_evergreen=float(eve_all.d_p95.mean()) if len(eve_all) else None,
+        difference=(float(dec_all.d_p95.mean() - eve_all.d_p95.mean())
+                    if len(dec_all) and len(eve_all) else None))
+
+    ld = load_leafdrop(leafdrop_glob)
+    if ld is None:
+        out["graded_extended"] = dict(test="graded", verdict="no leaf-drop tables found")
+        return None, out
+    g = (df.groupby("sp_list")
+           .agg(mean_d=("d_p95", "mean"),
+                sem_d=("d_p95", lambda v: v.std() / max(_np.sqrt(len(v)), 1)),
+                n=("d_p95", "size"), habit=("leaf_habit", "first"))
+           .reset_index().merge(ld, on="sp_list", how="left"))
+    g["lead_days"] = FLIGHT_2020_MID_DOY - g["leafdrop_doy"]
+    usable = g[(g.habit == "deciduous") & g.lead_days.notna() & (g.n >= 20)]
+    # (2) the amended test, on every deciduous species with a leaf-drop estimate
+    out["graded_extended"] = _graded(usable, "graded, extended species set")
+    # (3) the same test on the originally pre-registered oak-only covariate, reported
+    #     alongside so a reader can see whether extending the table changed the answer
+    orig = pd.read_csv(original_csv) if os.path.exists(original_csv) else None
+    if orig is not None and "sp_list" in orig.columns:
+        out["graded_asfrozen"] = _graded(usable[usable.sp_list.isin(set(orig.sp_list))],
+                                         "graded, oak-only as pre-registered")
+    return g, out
+
+
+def run_delta(stats_dir, eb_dir, out_dir, leafdrop_csv, leafdrop_glob):
+    import pandas as pd, numpy as _np, glob as _g, json
+    os.makedirs(out_dir, exist_ok=True)
+    w = attach_attributes(load_delta(stats_dir))
+    w["core_panel"] = core_panel(w)
+
+    ebf = sorted(_g.glob(f"{eb_dir}/eb_*.csv"))
+    if not ebf:
+        raise SystemExit(f"no error budget in {eb_dir} — A3 is the gate and must run first")
+    eb = pd.concat([pd.read_csv(f) for f in ebf], ignore_index=True)
+    bud = eb[eb.surface == "bld_norm"]
+    sigma = float(_np.median(bud.sigma.dropna())); bias = float(_np.median(bud.bias.dropna()))
+    w["cls"], thr = classify(w, sigma)
+    gate = ("FAIL" if sigma >= 0.50 else
+            "PASS" if (abs(bias) < 0.15 and sigma < 0.25) else "QUALIFIED")
+
+    # both panels, always side by side, so the cost of filtering is visible (§2)
+    phen = {}
+    for nm, d in (("core", w[w.core_panel]), ("full", w)):
+        per_sp, phen[nm] = phenology_test(d, leafdrop_glob, leafdrop_csv)
+        if per_sp is not None:
+            per_sp.to_csv(f"{out_dir}/phenology_by_species_{nm}.csv", index=False)
+    w.to_csv(f"{out_dir}/crown_structure_2020_2025.csv", index=False)
+    summary = dict(n_crowns=int(len(w)), n_core=int(w.core_panel.sum()),
+                   gate=gate, sigma_norm_h=sigma, bias_norm_h=bias, thresholds=thr,
+                   cls_counts_full={k: int(v) for k, v in pd.Series(w.cls).value_counts().items()},
+                   cls_counts_core={k: int(v) for k, v in
+                                    pd.Series(w.loc[w.core_panel, "cls"]).value_counts().items()},
+                   phenology=phen)
+    open(f"{out_dir}/delta_summary.json", "w").write(json.dumps(summary, indent=2, default=str))
+    print(json.dumps(summary, indent=2, default=str))
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     eb = sub.add_parser("errorbudget")
     eb.add_argument("--tiles", required=True)
     eb.add_argument("--out", default=f"{WORK}/errorbudget")
+    dl = sub.add_parser("delta")
+    dl.add_argument("--stats", default=f"{WORK}/crown_stats")
+    dl.add_argument("--eb", default=f"{WORK}/errorbudget")
+    dl.add_argument("--out", default="output/lidar")
+    dl.add_argument("--leafdrop", default="output/figures/fig06_oak_leafdrop_per_tree.csv",
+                    help="the originally pre-registered oak-only table")
+    dl.add_argument("--leafdrop-glob",
+                    default=("output/figures/fig06_oak_leafdrop_per_tree.csv,"
+                             "output/figures/leafdrop/ld_*_per_tree.csv"),
+                    help="all leaf-drop tables, pre-registration Amendment 1")
     a = ap.parse_args()
+    if a.cmd == "delta":
+        run_delta(a.stats, a.eb, a.out, a.leafdrop, a.leafdrop_glob)
+        return
 
     import laspy, pandas as pd
     keys = (open(a.tiles).read().split() if os.path.exists(a.tiles) else a.tiles.split(","))

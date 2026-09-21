@@ -120,3 +120,43 @@ Native/exotic is not a target anywhere in this project (`prompts/prompt3.md` §0
 ## Appendix — amendments
 
 *(none)*
+
+### Amendment 1 — 2026-09-21, before any Δ was computed
+
+**What changed.** §5's graded phenology test regresses per-species mean Δ against each
+species' leaf-drop lead, taking leaf-drop dates from `output/figures/
+fig06_oak_leafdrop_per_tree.csv`. That table covers *Quercus* only. When the Stage A2
+crown table was assembled it became clear that the core panel contains just **three**
+deciduous species with n ≥ 20 that have a leaf-drop date (*Q. palustris* 120,
+*Q. borealis* 100, *Q. robur* 63; the full panel adds *Q. bicolor* for four). A
+regression on four species means has two residual degrees of freedom and cannot detect
+the artefact unless it is very large — the test as frozen is underpowered by
+construction, not by accident of the data.
+
+**The amendment.** The leaf-drop covariate is extended to the other deciduous genera in
+the register — *Fraxinus, Ulmus, Populus, Platanus, Liquidambar, Pyrus, Gleditsia,
+Prunus, Pistacia, Celtis, Zelkova, Styphnolobium, Acer, Crataegus, Robinia, Malus,
+Castanea* — using `treespec.leafdrop_repeatability` unchanged, with the same NDVI
+half-decline definition, the same `--min-obs 20`, and the same years. This is the same
+measurement applied to more taxa. **No threshold, filter, panel definition, metric or
+decision gate in this document is altered**, and nothing was chosen after inspecting a Δ.
+
+**Why this is not outcome-driven.** The power problem was diagnosed from species *counts*
+in the panel, before any Δ statistic was computed or examined. The project's own earlier
+note reached the same conclusion independently from the latitude analysis: "the binding
+constraint is SPECIES COUNT, so the next test is all 43 species (`--genus` flag), not
+more oaks" (`output/PROJ_NOTES.md`, 2026-09-21 16:40).
+
+**Reporting.** Three results are reported side by side, and the first is primary:
+
+1. **Deciduous versus evergreen**, the two-group contrast. Well powered (31,698 vs
+   82,648 crowns before panel filters) and independent of any leaf-drop estimate.
+2. **The graded regression on the extended species set**, which is the §5 test with a
+   larger covariate table. Reported with its species count and minimum detectable |r|.
+3. **The graded regression restricted to the original four oak species**, so the
+   pre-registered analysis is reported exactly as frozen alongside the amended one and a
+   reader can see whether extending the covariate changed the conclusion.
+
+**Approved by** John Burley, 2026-09-21, in session; the alternatives offered were to
+report the underpowered test as frozen, or to drop the graded test and keep only the
+two-group contrast.
