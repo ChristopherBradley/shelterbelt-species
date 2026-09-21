@@ -1,0 +1,26 @@
+#!/bin/bash
+#PBS -N treespec_lidar
+#PBS -l ncpus=1
+#PBS -l mem=32GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=02:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normal
+#PBS -j oe
+# Runner for the prompt3 Stage A LiDAR work. Unlike jobs/run_conda.pbs this uses
+# geospatenv plus the jb5097 pylibs path, because laspy 2.7.0 (the only parallel LAZ
+# backend on this system) lives there and not in the shelterbelts conda env.
+set -euo pipefail
+source /g/data/xe2/John/geospatenv/bin/activate
+cd "${TREESPEC_REPO:-/g/data/xe2/cb8590/repos/tree-species-full-nora-opus}"
+export PYTHONPATH=src:/g/data/xe2/jb5097/pylibs:${PYTHONPATH:-}
+# prompt3 §1: bulk intermediates go to the jb5097 scratch; the cb8590 tree is read-only
+# for this user, so inheriting TREESPEC_SCRATCH from the older scripts would fail on write.
+export TREESPEC_LIDAR_WORK=/scratch/xe2/jb5097/tree-species-full-nora
+export OMP_NUM_THREADS=${NCPUS:-1}
+echo "job $PBS_JOBID host=$(hostname) ncpus=${NCPUS:-1} start=$(date)"
+if [ -n "${CMDFILE:-}" ]; then CMD=$(cat "$CMDFILE"); fi
+echo "CMD: $CMD"
+eval "$CMD"
+echo "end=$(date)"
