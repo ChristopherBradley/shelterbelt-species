@@ -308,12 +308,31 @@ def _graded_percrown(d, label, min_species=3, min_crowns_per_species=5, min_drop
     d["thin_z"] = z(d.get("thin_2020", pd.Series(0.0, index=d.index)))
     d = d.replace([_np.inf, -_np.inf], _np.nan).dropna(
         subset=["lead_z", "area_z", "base_z", "knn_z", "d_p95"])
-    try:
-        m = smf.mixedlm("d_p95 ~ lead_z + area_z + base_z + knn_z", d,
-                        groups=d["sp_list"]).fit(method="lbfgs", maxiter=200)
-    except Exception as e:                # singular fits happen when a group has one crown
+    # DO NOT pass method="lbfgs" here. On this data it lands on the boundary of the
+    # parameter space and returns a DEGENERATE fit — coefficient exactly 0.0, standard
+    # error nan, random-effect variance exactly 0 — while still reporting
+    # converged=True. Checking .converged does not catch it. That fit was being reported
+    # as "no detectable dose-response", i.e. a false null, when the default optimiser on
+    # identical data returns a coefficient of 0.132 with s.e. 0.042.
+    fit, why = None, []
+    for kw in ({}, dict(method="powell"), dict(method="cg", maxiter=500)):
+        try:
+            cand = smf.mixedlm("d_p95 ~ lead_z + area_z + base_z + knn_z", d,
+                               groups=d["sp_list"]).fit(**kw)
+        except Exception as e:
+            why.append(f"{kw or 'default'}: {type(e).__name__}"); continue
+        se = float(cand.bse.get("lead_z", _np.nan))
+        revar = float(cand.cov_re.iloc[0, 0]) if cand.cov_re.size else 0.0
+        # a usable fit has a finite, positive, non-absurd standard error and has not
+        # collapsed its random effect to exactly zero
+        if _np.isfinite(se) and 0 < se < 1e3 and revar > 1e-10:
+            fit = cand; break
+        why.append(f"{kw or 'default'}: degenerate (se={se}, re_var={revar})")
+    if fit is None:
+        # report the failure as a failure, never as a null result
         return dict(test=label, n_crowns=int(len(d)), n_species=int(nsp),
-                    verdict=f"model did not converge: {type(e).__name__}: {e}")
+                    verdict="DEGENERATE FIT — not a null result: " + "; ".join(why))
+    m = fit
     sd_lead = float(d.lead_days.std()) or 1.0
     beta_z = float(m.params.get("lead_z", _np.nan))
     return dict(
