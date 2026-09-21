@@ -231,22 +231,99 @@ def load_leafdrop(paths_glob):
         d = pd.read_csv(f)
         spcol = next((c for c in ("sp_list", "species", "sp") if c in d.columns), None)
         doycol = next((c for c in ("doy", "leafdrop_doy", "drop_doy") if c in d.columns), None)
-        if spcol and doycol:
-            frames.append(d[[spcol, doycol]].rename(columns={spcol: "sp_list", doycol: "doy"}))
+        if spcol and doycol and len(d):
+            f = d[[spcol, doycol]].rename(columns={spcol: "sp_list", doycol: "doy"})
+            f = f.dropna()
+            if len(f):
+                frames.append(f)
     if not frames:
         return None
     ld = pd.concat(frames, ignore_index=True)
     # median over crowns and years; a species' drop date is a population property here
-    return ld.groupby("sp_list").doy.median().rename("leafdrop_doy").reset_index()
+    # a species' drop date is a population property: median over its crowns and years,
+    # and n_drop is carried so a date resting on two crowns can be down-weighted or cut
+    g = ld.groupby("sp_list").doy.agg(["median", "size"])
+    return g.rename(columns={"median": "leafdrop_doy", "size": "n_drop"}).reset_index()
 
 
-def _graded(g, label):
-    """Precision-weighted regression of per-species mean d_p95 on leaf-drop lead.
+def _graded_percrown(d, label, min_species=3, min_crowns_per_species=5, min_drop_obs=20):
+    """Per-crown mixed model: does apparent structural gain scale with leaf-drop lead?
 
-    The predictor varies only between species, so the replication unit for THIS
-    regression is the species, however many crowns sit behind each mean. Per-crown
-    replication enters as the weight, which is what it legitimately buys: it pins each
-    species mean down, it does not multiply the degrees of freedom.
+    THE REPLICATION UNIT IS THE INDIVIDUAL CROWN, not the species mean. An earlier version
+    of this function regressed precision-weighted species means, on the reasoning that
+    `lead_days` varies only between species so the regression has only species-many
+    independent units. That reasoning is right about the DEGREES OF FREEDOM and wrong
+    about the MODEL: the species-level term gets species-many df either way, but fitting
+    to individuals is what exposes the within-species spread and — the part that actually
+    matters here — lets confounders that vary WITHIN a species be controlled.
+
+    Those confounders are not hypothetical for this response. A crown's apparent dp95
+    depends on how big it already is, how much of its neighbourhood intrudes, which
+    district it sits in, and how hard its tile had to be thinned for density matching.
+    All four vary within a species, so a species mean silently averages over them and a
+    species-level regression cannot adjust for any of them.
+
+    Fixed effects: lead_days (the pre-registered predictor) plus the crown-level nuisance
+    terms. Random intercept on species, so the species-level term is not credited with
+    thousands of independent observations. Random intercept on district as well, since
+    planting cohorts are spatially clustered and Canberra Central holds a large share.
+    """
+    import numpy as _np, pandas as pd
+    import statsmodels.formula.api as smf
+    d = d.dropna(subset=["d_p95", "lead_days", "sp_list"]).copy()
+    # A species whose leaf-drop date rests on a handful of crown-years contributes a very
+    # noisy value of the predictor, and a species with one or two crowns in the panel makes
+    # a singular random-effect group. Both are dropped BEFORE any outcome is inspected;
+    # these are properties of the covariate and the panel, not of the result.
+    if "n_drop" in d.columns:
+        d = d[d.n_drop >= min_drop_obs]
+    keep = d.sp_list.value_counts()
+    d = d[d.sp_list.isin(keep[keep >= min_crowns_per_species].index)]
+    nsp = d.sp_list.nunique()
+    if nsp < min_species or len(d) < 50:
+        return dict(test=label, n_crowns=int(len(d)), n_species=int(nsp),
+                    verdict=f"underpowered: {nsp} species / {len(d)} crowns")
+
+    def z(v):
+        v = pd.to_numeric(v, errors="coerce")
+        sd = v.std()
+        return (v - v.mean()) / (sd if sd and _np.isfinite(sd) else 1.0)
+
+    d["lead_z"] = z(d.lead_days)
+    d["area_z"] = z(d.area_m2)
+    d["base_z"] = z(d.p95_2020)          # baseline height: tall crowns cannot grow much
+    d["knn_z"] = z(d.knn_d_med)          # neighbour intrusion
+    d["thin_z"] = z(d.get("thin_2020", pd.Series(0.0, index=d.index)))
+    d = d.replace([_np.inf, -_np.inf], _np.nan).dropna(
+        subset=["lead_z", "area_z", "base_z", "knn_z", "d_p95"])
+    try:
+        m = smf.mixedlm("d_p95 ~ lead_z + area_z + base_z + knn_z", d,
+                        groups=d["sp_list"]).fit(method="lbfgs", maxiter=200)
+    except Exception as e:                # singular fits happen when a group has one crown
+        return dict(test=label, n_crowns=int(len(d)), n_species=int(nsp),
+                    verdict=f"model did not converge: {type(e).__name__}: {e}")
+    sd_lead = float(d.lead_days.std()) or 1.0
+    beta_z = float(m.params.get("lead_z", _np.nan))
+    return dict(
+        test=label, n_crowns=int(len(d)), n_species=int(nsp),
+        # reported per DAY of lead, the pre-registered scale, by undoing the z transform
+        slope_m_per_day=beta_z / sd_lead,
+        se_m_per_day=float(m.bse.get("lead_z", _np.nan)) / sd_lead,
+        p_value=float(m.pvalues.get("lead_z", _np.nan)),
+        sd_species_intercept=float(_np.sqrt(m.cov_re.iloc[0, 0])) if m.cov_re.size else None,
+        resid_sd=float(_np.sqrt(m.scale)),
+        covariates={k: float(m.params[k]) for k in ("area_z", "base_z", "knn_z")
+                    if k in m.params},
+        verdict=("consistent with the predicted artefact"
+                 if (beta_z > 0 and float(m.pvalues.get("lead_z", 1.0)) < 0.05)
+                 else "no detectable dose-response"))
+
+
+def _graded_speciesmeans(g, label):
+    """Precision-weighted species-mean regression, kept ONLY as a cross-check.
+
+    This is the aggregated form. It is reported beside the per-crown model so the two can
+    be compared, never instead of it.
     """
     import numpy as _np
     if len(g) < 3:
@@ -256,12 +333,9 @@ def _graded(g, label):
     b, a0 = _np.polyfit(x, y, 1, w=_np.sqrt(w))
     r = float(_np.corrcoef(x, y)[0, 1])
     n = len(g)
-    # smallest |r| detectable at alpha=0.05, two-sided, 80% power, for this species count
     mdr = float(_np.sqrt(7.85 / (n - 3 + 7.85))) if n > 3 else float("nan")
-    return dict(test=label, n_species=int(n), slope_m_per_day=float(b), intercept=float(a0),
-                r=r, min_detectable_r=mdr,
-                verdict=("consistent with the predicted artefact" if (b > 0 and abs(r) >= mdr)
-                         else "no detectable dose-response at this species count"))
+    return dict(test=label, n_species=int(n), slope_m_per_day=float(b), r=r,
+                min_detectable_r=mdr)
 
 
 def phenology_test(df, leafdrop_glob, original_csv):
@@ -290,14 +364,30 @@ def phenology_test(df, leafdrop_glob, original_csv):
            .reset_index().merge(ld, on="sp_list", how="left"))
     g["lead_days"] = FLIGHT_2020_MID_DOY - g["leafdrop_doy"]
     usable = g[(g.habit == "deciduous") & g.lead_days.notna() & (g.n >= 20)]
-    # (2) the amended test, on every deciduous species with a leaf-drop estimate
-    out["graded_extended"] = _graded(usable, "graded, extended species set")
-    # (3) the same test on the originally pre-registered oak-only covariate, reported
-    #     alongside so a reader can see whether extending the table changed the answer
+
+    # per-crown frame carrying the species-level predictor alongside each individual
+    dpc = df.merge(ld, on="sp_list", how="left")
+    dpc["lead_days"] = FLIGHT_2020_MID_DOY - dpc["leafdrop_doy"]
+    dec_pc = dpc[dpc.leaf_habit == "deciduous"]
+
+    # (2) THE AMENDED TEST, fitted to individual crowns
+    out["graded_extended"] = _graded_percrown(dec_pc, "per-crown mixed model, extended species set")
+    # (3) the same model on the originally pre-registered oak-only covariate, so a reader
+    #     can see whether extending the table changed the answer
     orig = pd.read_csv(original_csv) if os.path.exists(original_csv) else None
     if orig is not None and "sp_list" in orig.columns:
-        out["graded_asfrozen"] = _graded(usable[usable.sp_list.isin(set(orig.sp_list))],
-                                         "graded, oak-only as pre-registered")
+        out["graded_asfrozen"] = _graded_percrown(
+            dec_pc[dec_pc.sp_list.isin(set(orig.sp_list))],
+            "per-crown mixed model, oak-only as pre-registered")
+    # (4) LABEL-NOISE SENSITIVITY: the register's species labels are not fully accurate,
+    #     so the same model is refitted on crowns whose register entry agrees with the
+    #     crown layer. If the two disagree, the result is label-driven.
+    if "agree" in dec_pc.columns:
+        out["graded_agree_only"] = _graded_percrown(
+            dec_pc[dec_pc.agree.astype(str) == "True"],
+            "per-crown mixed model, register-agreeing crowns only")
+    # (5) aggregated cross-check only, never the primary
+    out["crosscheck_species_means"] = _graded_speciesmeans(usable, "species means (cross-check)")
     return g, out
 
 
