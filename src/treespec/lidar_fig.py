@@ -55,11 +55,12 @@ def fig_error_budget(eb, out, sigma, bias, gate):
                     label=f"{lab} (n={len(v)})")
     ax.axvline(0.25, color=INK, lw=1.2, ls="--")
     ax.axvline(0.50, color=C4, lw=1.4)
-    ax.text(0.25, ax.get_ylim()[1]*0.95, " PASS<0.25", color=INK2, fontsize=7, va="top")
-    ax.text(0.50, ax.get_ylim()[1]*0.95, " FAIL>=0.50", color=C4, fontsize=7, va="top")
+    # threshold labels sit low, legend sits high: they occupied the same corner before
+    ax.text(0.25, ax.get_ylim()[1]*0.42, " PASS<0.25", color=INK2, fontsize=7, va="top")
+    ax.text(0.50, ax.get_ylim()[1]*0.30, " FAIL>=0.50", color=C4, fontsize=7, va="top")
     _style(ax, "per-tile sigma of apparent change (m)", "tiles",
            "A3 noise floor by surface")
-    ax.legend(fontsize=7, frameon=False, labelcolor=INK2)
+    ax.legend(fontsize=7, frameon=False, labelcolor=INK2, loc="upper right")
 
     # normalised-height sigma is the gate quantity: show it against the raw budget, since
     # the gap between them IS the ground model's contribution
@@ -87,26 +88,52 @@ def fig_error_budget(eb, out, sigma, bias, gate):
     plt.close(fig)
 
 
-def fig_growth_distribution(w, out, sigma):
-    """A4: the change distribution, both panels, split by leaf habit."""
+def fig_growth_distribution(w, out, sigma, thr=None):
+    """A4: the change distribution, both panels, split by leaf habit.
+
+    A LOG COUNT AXIS AND A CLIPPED RANGE, deliberately. The first version of this figure
+    used a linear count axis over the full -15..+15 m range, and every feature worth
+    looking at — the position of the mode relative to zero, the dieback shoulder, the
+    removal spike — collapsed into one unreadable sliver around the origin because the
+    central peak is three orders of magnitude taller than the tails. The tails ARE the
+    result here: a growth distribution with a long negative tail is what the
+    pre-registration predicts, and a linear axis hides exactly that.
+    """
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharex=True)
+    LO, HI = -8.0, 5.0
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.0), sharex=True, sharey=False)
     for ax, (nm, d) in zip(axes, [("core panel", w[w.core_panel]), ("full panel", w)]):
+        clipped = 0
         for hb in ("evergreen", "deciduous"):
             v = d.loc[d.leaf_habit == hb, "d_p95"].dropna()
-            v = v[(v > -15) & (v < 15)]
-            if len(v):
-                ax.hist(v, bins=120, histtype="step", lw=1.6,
+            clipped += int(((v < LO) | (v > HI)).sum())
+            vv = v[(v >= LO) & (v <= HI)]
+            if len(vv):
+                ax.hist(vv, bins=np.linspace(LO, HI, 140), histtype="step", lw=1.6,
                         color=HABIT_COLOR[hb], label=f"{hb} (n={len(v):,})")
+        ax.set_yscale("log")
         ax.axvline(0, color=INK3, lw=1)
-        # the noise floor, so the reader can see what is resolvable at a glance
-        ax.axvspan(-3*sigma, 3*sigma, color=GRIDC, alpha=0.7, zorder=0)
-        ax.text(0, ax.get_ylim()[1]*0.98, f" +/-3 sigma = {3*sigma:.2f} m",
-                color=INK2, fontsize=7, va="top")
-        _style(ax, "change in p95 height, 2025 - 2020 (m)", "crowns",
+        ax.axvspan(-3*sigma, 3*sigma, color=GRIDC, alpha=0.8, zorder=0)
+        # the pre-registered class boundaries, so the distribution and the classification
+        # can be read against each other instead of in separate figures
+        if thr:
+            for key, lab, col in [("t_dieback", "dieback", C2),
+                                  ("t_removal", "removal", C4),
+                                  ("t_implausible", "implausible", C1)]:
+                x = thr.get(key)
+                if x is not None and LO <= x <= HI:
+                    ax.axvline(x, color=col, lw=1.1, ls="--", alpha=0.8)
+                    ax.text(x, ax.get_ylim()[1], f" {lab}", color=col, fontsize=6.5,
+                            rotation=90, va="top", ha="right")
+        _style(ax, "change in p95 height, 2025 - 2020 (m)", "crowns (log)",
                f"{nm} — evergreens are the internal control")
-        ax.legend(fontsize=7, frameon=False, labelcolor=INK2)
+        ax.set_xlim(LO, HI)
+        note = f"+/-3 sigma = {3*sigma:.2f} m"
+        if clipped:
+            note += f"   |   {clipped:,} crowns outside {LO:.0f}..{HI:.0f} m not shown"
+        ax.text(0.01, -0.22, note, transform=ax.transAxes, fontsize=6.5, color=INK3)
+        ax.legend(fontsize=7, frameon=False, labelcolor=INK2, loc="upper left")
     fig.tight_layout()
     fig.savefig(f"{out}/fig07_growth_distribution.png", dpi=200, bbox_inches="tight")
     plt.close(fig)

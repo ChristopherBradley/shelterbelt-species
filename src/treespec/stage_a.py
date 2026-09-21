@@ -84,7 +84,7 @@ def main():
 
     print("[figures] error budget, growth distribution, phenology, removals ...", flush=True)
     LF.fig_error_budget(eb, figs, sigma, summary["bias_norm_h"], summary["gate"])
-    LF.fig_growth_distribution(w, figs, sigma)
+    LF.fig_growth_distribution(w, figs, sigma, thr)
     LF.fig_removals(w, figs, thr)
     per_sp = None
     psp = f"{lid}/phenology_by_species_core.csv"
