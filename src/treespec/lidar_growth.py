@@ -130,10 +130,22 @@ def load_delta(stats_dir):
     # the pre-registered point-count filter is on returns ABOVE 2 m; n_returns is every
     # return in the polygon, so the canopy count has to be reconstituted from cover
     df["n_canopy"] = df["n_returns"] * df["cover"]
+    # A crown whose BOUNDING BOX crosses a tile edge is selected into both tiles by the
+    # extraction, and each copy is computed from only the points on its own side of the
+    # line — truncated statistics, counted twice. 122,514 rows came back for 118,375
+    # crowns. Keep, for each crown, the tile where it actually has the most returns, and
+    # flag it so a split crown can never be mistaken for a clean measurement. Panel C is
+    # already protected by the pre-registered 10 m edge-distance filter; this protects the
+    # full panel, which is reported beside it.
+    tot = df.groupby(["lab", "tile"]).n_returns.sum().rename("tot").reset_index()
+    ntiles = tot.groupby("lab").size().rename("n_tiles")
+    best = tot.sort_values("tot").groupby("lab").tail(1)[["lab", "tile"]]
+    df = df.merge(best, on=["lab", "tile"], how="inner")
     metrics = [c for c in df.columns if c not in ("lab", "epoch", "tile")]
     w = df.pivot_table(index=["lab", "tile"], columns="epoch", values=metrics)
     w.columns = [f"{m}_{int(e)}" for m, e in w.columns]
-    w = w.reset_index()
+    w = w.reset_index().merge(ntiles.reset_index(), on="lab", how="left")
+    w["split_across_tiles"] = w.n_tiles > 1
     for m in metrics:
         if f"{m}_2020" in w and f"{m}_2025" in w:
             w[f"d_{m}"] = w[f"{m}_2025"] - w[f"{m}_2020"]
