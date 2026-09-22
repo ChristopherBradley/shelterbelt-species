@@ -268,7 +268,11 @@ point the estimate appears rather than in a caveats section.
    the flight-season artefact; anything that turned out to be a filter chosen after the fact.
 6. **Implications** for carbon models, allocation, individual phenology, urban provenance
    choice; and **what the paper would claim**.
-7. **The go / no-go verdict**, stated plainly and up front in the summary as well as here:
+7. **The go / no-go verdict.** Open with an explicit token on its own line — **GO**, **NO-GO**,
+   **UNDETERMINED**, or odds such as **30/70** (read as: 30% continue, 70% stop) — repeated
+   identically in the report summary and in the message to John. A verdict buried in balanced
+   prose makes the reader do the judging, which is the work being asked for; state the call
+   first, then the reasoning. Prefer stated odds to refusing to judge. Then cover:
    - is there a detectable phenology-growth relationship at all, on the sample that *can*
      defend a test;
    - which hypotheses the backfilled imagery would actually rescue, and which would still be
