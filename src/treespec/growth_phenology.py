@@ -123,12 +123,13 @@ def season_features(dos, idx, phys):
     if len(boots) >= 10:
         b = np.nanstd(np.array(boots, float), axis=0)
         out["sos_thr_se"], out["eos_thr_se"], out["los_thr_se"], out["peak_dos_se"] = map(float, b)
-    # sensitivity index
-    yk = idx["kndvi"]; okk = np.isfinite(yk) & np.isfinite(dos)
-    pk, ck, _ = fit_dlog(dos[okk[ok] if False else np.isfinite(yk[ok])], yk[ok][np.isfinite(yk[ok])]) if np.isfinite(yk[ok]).sum() >= MIN_OBS else (None, False, np.nan)
-    if ck and pk is not None:
-        tk = transitions(pk); out["sos_thr_kndvi"], out["eos_thr_kndvi"] = tk["sos_thr"], tk["eos_thr"]
-        out["los_thr_kndvi"] = tk["eos_thr"] - tk["sos_thr"]
+    # sensitivity index — subset kNDVI with the SAME validity mask as NDVI, then drop its own NaNs
+    yk = idx["kndvi"][ok]; fk = np.isfinite(yk)
+    if fk.sum() >= MIN_OBS:
+        pk, ck, _ = fit_dlog(dos[fk], yk[fk])
+        if ck and pk is not None:
+            tk = transitions(pk); out["sos_thr_kndvi"], out["eos_thr_kndvi"] = tk["sos_thr"], tk["eos_thr"]
+            out["los_thr_kndvi"] = tk["eos_thr"] - tk["sos_thr"]
     # physiology from crown-geometry indices within the leaf-on window
     win = (dos >= max(tr["sos_thr"], 0)) & (dos <= min(tr["eos_thr"], 365))
     for k in ("ndre", "cire"):
