@@ -48,8 +48,9 @@ def log(m): print(f"[{(time.time() - T0) / 60:6.1f} min] {m}", flush=True)
 def tiles_for(epoch, e, n):
     """LAZ paths covering the 2 km cell with SW corner (e, n)."""
     if epoch == 2015:
-        # the tile-index suffix varies across the survey (not always _0002_0002): glob it
-        return sorted(glob.glob(f"{LAZ[2015]}/ACT2015_4ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_*.laz"))
+        # the 2015 survey has a 4 ppm territory-wide layer and an 8 ppm city-centre layer, named
+        # ACT2015_4ppm-... and ACT2015_8ppm-...; the density token must be globbed, not assumed
+        return sorted(glob.glob(f"{LAZ[2015]}/ACT2015_*ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_*.laz"))
     out = []
     for de in (0, 1000):
         for dn in (0, 1000):
