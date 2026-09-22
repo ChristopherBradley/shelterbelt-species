@@ -84,7 +84,7 @@ leaf-on duration does not.**
 per-species 25–82%; `sample_defensible = no` (§4).*
 
 Standardised properly — against the within-species SD of the response, not the robust SD
-revision 1 wrongly used — the effect is **+0.124 SD** (`growth_residual`, partial R² 0.012) and
+revision 1 wrongly used — the effect is **+0.125 SD** (`growth_residual`, partial R² 0.012) and
 **+0.188 SD** (`d_p95_2025`, partial R² 0.032). It explains **1–3% of within-species variance**.
 Modest, and consistent with the near-zero blocked CV R².
 
@@ -315,6 +315,7 @@ SD is 35.5 days, not ≈10); the corrected NDRE effect is 0.124–0.188 SD, not 
 | File | Contents |
 |---|---|
 | `predictor_temporal_stability.csv` | **ICC and cross-year correlations — decides how the placebo reads (§2)** |
+| `stage8_derived_quantities.csv` | The standardised effect sizes, partial R² and the duration bound, so no reported number is computed inline |
 | `ndre_placebo_preperiod.csv` | The placebo test |
 | `ndre_wild_cluster_bootstrap.csv`, `ndre_site_control_ladder.csv` | §3 robustness |
 | `h1_wild_cluster_bootstrap.csv` | Small-cluster correction for H1 (§5.1) |
@@ -324,7 +325,10 @@ SD is 35.5 days, not ≈10); the corrected NDRE effect is 0.124–0.188 SD, not 
 | `output/figures/fig10_*.png`, `fig11_oak_phylogeny_control.png` | Pre-registered figures, flags in subtitles |
 | `oaks.gpkg`, `oak_lidar_features.csv`, `oak_phenology_features.csv`, `oak_timeseries.nc` | The four required datasets |
 
-All robustness analyses reproduce via `python -m treespec.ndre_robustness`.
+All Stage 8 analyses reproduce via `python -m treespec.ndre_robustness` (six analyses, six
+CSVs). The full pipeline — raw data to every figure — is documented command by command in
+**`prompts/prompt4_METHODS.md`**, whose §11 indexes each reported number to the command that
+produces it and whose §12 lists the three places the chain is still incomplete.
 
 ---
 

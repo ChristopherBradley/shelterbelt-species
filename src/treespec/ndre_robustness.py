@@ -1,4 +1,8 @@
-"""Stage 8 robustness for the peak-NDRE -> growth finding.
+"""Stage 8 inference: everything fitted after growth_tests.py, in one reproducible place.
+
+Covers the peak-NDRE robustness analyses (A-D), the H1 small-cluster correction (E), and the
+derived quantities quoted in the report (F), so that no number in prompt4_RESULTS.md comes
+from an ad-hoc script.
 
 Two analyses that are load-bearing in RESULTS_INTERPRETATION.md and therefore must be
 reproducible rather than ad hoc:
@@ -34,7 +38,9 @@ NDRE is standardised WITHIN species throughout, so every estimate is a within-sp
     correlates with growth in any window. It does, and more strongly, so the physiological
     reading of the NDRE result is withdrawn (see RESULTS_INTERPRETATION.md section 2).
 
-Outputs: output/growth_phenology/ndre_wild_cluster_bootstrap.csv
+Outputs: output/growth_phenology/h1_wild_cluster_bootstrap.csv
+         output/growth_phenology/stage8_derived_quantities.csv
+         output/growth_phenology/ndre_wild_cluster_bootstrap.csv
          output/growth_phenology/ndre_site_control_ladder.csv
          output/growth_phenology/ndre_placebo_preperiod.csv
          output/growth_phenology/predictor_temporal_stability.csv
@@ -229,6 +235,111 @@ def stability(out=OUT):
     return pd.DataFrame(rows)
 
 
+def h1_bootstrap(d, B=B):
+    """(E) The H1 small-cluster correction.
+
+    growth_tests.py falls back to a cluster-robust OLS when the species random-intercept
+    variance sits on the boundary, and with 15-17 clusters that sandwich estimator is sharply
+    downward-biased -- it reported H1 at p = 0.0001. The restricted wild cluster bootstrap is
+    the standard remedy. The species-mean regression is carried alongside because a
+    species-level predictor carries only species-many independent units whatever the row count.
+    """
+    from scipy import stats
+    rng = np.random.default_rng(SEED)
+    panels = {"core": d[d.core_panel.astype(bool)], "full": d}
+    rows = []
+    for pname, P in panels.items():
+        for resp in ("growth_residual", "d_p95_2025", "growth_p95_slope"):
+            if resp not in P:
+                continue
+            for pred, lab in (("los_species_mean", "LOS"), ("integral_species_mean", "integral")):
+                if pred not in P:
+                    continue
+                Q = P.dropna(subset=[resp, pred])
+                if Q.species.nunique() < 5:
+                    continue
+                y = Q[resp].values.astype(float)
+                X = np.c_[np.ones(len(Q)), Q[pred].values.astype(float)]
+                codes, un = pd.factorize(Q.species.values)
+                ng = len(un)
+                b, se = crve(X, y, codes, ng)
+                t = b[1] / se[1]
+                X0 = X[:, :1]
+                f0 = X0 @ (np.linalg.pinv(X0.T @ X0) @ (X0.T @ y))
+                r0 = y - f0
+                ts = np.empty(B)
+                for i in range(B):
+                    w = rng.choice([-1.0, 1.0], size=ng)[codes]
+                    bb, ss = crve(X, f0 + r0 * w, codes, ng)
+                    ts[i] = bb[1] / ss[1]
+                p_wcb = (np.sum(np.abs(ts) >= abs(t)) + 1) / (B + 1)
+                g = Q.groupby("species").agg(yy=(resp, "mean"), xx=(pred, "mean"))
+                lr = stats.linregress(g.xx, g.yy)
+                rows.append(dict(panel=pname, response=resp, pred=lab, n=len(Q), G=ng,
+                                 beta=b[1], se=se[1], t=t,
+                                 p_naive=float(2 * stats.norm.sf(abs(t))),
+                                 p_tG1=float(2 * stats.t.sf(abs(t), ng - 1)),
+                                 p_wild_cluster_bootstrap=p_wcb,
+                                 sp_slope=lr.slope, sp_p=lr.pvalue, sp_r2=lr.rvalue ** 2,
+                                 sample_defensible="no",
+                                 sample_caveat="WODN gap; retention 54-64% vs the 80% gate"))
+                print(f"  {pname:5s} {resp:18s} {lab:9s} beta={b[1]:+8.3f} "
+                      f"p_naive={rows[-1]['p_naive']:.4f} p_wcb={p_wcb:.4f} sp_p={lr.pvalue:.3f}")
+    return pd.DataFrame(rows)
+
+
+def derived(P, stab, out=OUT):
+    """(F) The standardised effect sizes and the duration bound quoted in the report.
+
+    Two conventions matter and both were got wrong in earlier drafts:
+      * an effect is standardised by the WITHIN-SPECIES SD of the response, not by a robust SD
+        (which inflated it ~4x) and not by a median increment;
+      * a slope on a noisily measured predictor is disattenuated by dividing by the reliability
+        of the per-tree mean, and expressed per TRUE between-tree SD, not per observed SD.
+    """
+    import statsmodels.formula.api as smf
+    S = stab.set_index("variable")
+    rows = []
+    for resp in RESPONSES:
+        Q = P.dropna(subset=[resp, "ndre_z"])
+        m = smf.ols(f"{resp} ~ ndre_z + C(species)", data=Q).fit()
+        m0 = smf.ols(f"{resp} ~ C(species)", data=Q).fit()
+        partial = (m.rsquared - m0.rsquared) / (1 - m0.rsquared)
+        sdw = Q.groupby("species")[resp].transform(lambda s: s.std()).mean()
+        rows.append(dict(quantity="ndre effect", response=resp, n=len(Q),
+                         beta=m.params["ndre_z"], within_species_sd_of_response=sdw,
+                         standardised=m.params["ndre_z"] / sdw, partial_r2=partial,
+                         r=np.sqrt(max(partial, 0.0)),
+                         reliability=S.loc["ndre_peak", "reliability_3"],
+                         note="beta is per within-species SD of ndre_peak"))
+    # duration bound, from the full-panel pooled H2 slope in hypothesis_tests.csv
+    try:
+        R = pd.read_csv(f"{out}/hypothesis_tests.csv")
+        h = R[(R.hypothesis == "H2") & (R.label == "pooled random-slope LOS")
+              & (R.response == "growth_residual") & (R.panel == "full")].iloc[0]
+        b, se = float(h.estimate), float(h.se)
+        sd = float(S.loc["los_thr", "between_tree_sd"])
+        rel = float(S.loc["los_thr", "reliability_3"])
+        rows.append(dict(quantity="duration bound (observed)", response="growth_residual",
+                         n=float(h.n), beta=b * sd, standardised=np.nan,
+                         ci_lo=(b - 1.96 * se) * sd, ci_hi=(b + 1.96 * se) * sd,
+                         within_species_sd_of_response=sd, reliability=rel,
+                         note="kg per true between-tree SD of leaf-on length"))
+        rows.append(dict(quantity="duration bound (disattenuated)", response="growth_residual",
+                         n=float(h.n), beta=(b / rel) * sd, standardised=np.nan,
+                         ci_lo=((b - 1.96 * se) / rel) * sd, ci_hi=((b + 1.96 * se) / rel) * sd,
+                         within_species_sd_of_response=sd, reliability=rel,
+                         note="slope divided by the reliability of the 3-season mean"))
+    except Exception as ex:
+        rows.append(dict(quantity="duration bound", note=f"not computed: {type(ex).__name__}"))
+    df = pd.DataFrame(rows)
+    for _, r in df.iterrows():
+        print(f"  {r['quantity']:32s} {str(r.get('response','')):18s} "
+              f"beta={r.get('beta', np.nan):+9.3f} std={r.get('standardised', np.nan):+7.3f} "
+              f"partialR2={r.get('partial_r2', np.nan)}")
+    return df
+
+
 def main():
     P = panel()
     print(f"panel n={len(P)}  species={P.species.nunique()}  "
@@ -241,12 +352,19 @@ def main():
     c = placebo(P)
     print("\n(D) TEMPORAL STABILITY — decides how (C) should be read")
     e = stability()
+    print("\n(E) H1 small-cluster correction")
+    from treespec.growth_tests import assemble as _assemble
+    f = h1_bootstrap(_assemble(OUT))
+    print("\n(F) derived quantities quoted in the report")
+    g = derived(P, e)
     os.makedirs(OUT, exist_ok=True)
     a.to_csv(f"{OUT}/ndre_wild_cluster_bootstrap.csv", index=False)
     b.to_csv(f"{OUT}/ndre_site_control_ladder.csv", index=False)
     c.to_csv(f"{OUT}/ndre_placebo_preperiod.csv", index=False)
     e.to_csv(f"{OUT}/predictor_temporal_stability.csv", index=False)
-    print(f"\nwrote 4 CSVs to {OUT}/")
+    f.to_csv(f"{OUT}/h1_wild_cluster_bootstrap.csv", index=False)
+    g.to_csv(f"{OUT}/stage8_derived_quantities.csv", index=False)
+    print(f"\nwrote 6 CSVs to {OUT}/")
 
 
 if __name__ == "__main__":

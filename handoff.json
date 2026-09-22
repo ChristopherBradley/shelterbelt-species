@@ -4,7 +4,7 @@
   "pipeline": {
     "stage": "prompt4 Stage 8 complete, revision 3",
     "next_step": "Run the five gates in RESULTS_INTERPRETATION.md section 7 before spending imagery quota. Gate 1 is the most likely benign explanation and is untested: add crown volume and canopy density to the NDRE models, since at crown scale NDRE may index leaf area rather than leaf chemistry.",
-    "last_action": "John corrected revision 2's inference: a placebo test only discriminates for a TIME-VARYING predictor. Peak NDRE has ICC 0.904 (cross-year r 0.89-0.93), so it is a stable trait and a causal stable driver should predict growth in every window. Finding reinstated with a changed interpretation; verdict GO 70/30.",
+    "last_action": "Wrote prompts/prompt4_METHODS.md (+ .docx): full reproduction path from raw data to every figure, with a results index mapping each reported number to its command. Closed two reproducibility gaps by folding the H1 small-cluster bootstrap and the derived effect sizes / duration bound into treespec.ndre_robustness as analyses E and F.",
     "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
     "verdict": "GO \u2014 70/30 for 'a persistent canopy trait predicts growth; season duration does not'. Next round GO 85/15. Between-species H1/H3: NO-GO, permanently underpowered. Causal claim: not yet."
   },
@@ -12,6 +12,7 @@
     "human_checkpoint_needed": true,
     "why": "The interpretation changed twice. Revision 1 overclaimed causality, revision 2 over-retracted on a placebo test that cannot discriminate for a stable trait, revision 3 sits between them. John should see the trait/state framing and decide whether to fund more imagery seasons for the within-tree causal test.",
     "read_first": [
+      "prompts/prompt4_METHODS.md",
       "output/growth_phenology/RESULTS_INTERPRETATION.md",
       "output/growth_phenology/EXTERNAL_REVIEW.md",
       "output/EXPERIMENT_LOG.md",
@@ -73,5 +74,13 @@
     "error_budget_stable_surfaces.csv",
     "fig08_* figures",
     "external review of the Stage A/B reports"
-  ]
+  ],
+  "reproducibility": {
+    "methods_doc": "prompts/prompt4_METHODS.md",
+    "remaining_gaps": [
+      "act2015_leafstate_by_tile.csv was produced by probe/season_probe_v3.py on scratch (job 179569986), not committed. The decision rule is fully specified in METHODS section 4 and the output is preserved, but the script should be committed.",
+      "Three pre-registered diagnostics never ran: cv_r2_lodo (empty in all 144 rows), the Moran remediation refits, and the McPherson allometry arm (coefficients never supplied).",
+      "output/ is not under version control; datasets and figures are reproduced from the documented commands."
+    ]
+  }
 }
