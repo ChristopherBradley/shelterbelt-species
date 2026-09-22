@@ -97,10 +97,13 @@ def main():
     oak["native_lat_max"] = epi.map({k: v[1] for k, v in NATIVE_LAT.items()})
     oak["x"], oak["y"] = oak.geometry.centroid.x, oak.geometry.centroid.y
     w = watering(oak)
-    oak = oak.merge(w, on="lab", how="left")
+    oak = oak.merge(w, on="lab", how="left").reset_index(drop=True)
+    # the merge re-indexes the frame: recompute anything derived from the old index and work on values
+    epi = oak.sp_list.str.split("_").str[1].values
+    agree = oak.agree.fillna(False).astype(bool).values
     oak["watering_coil"] = oak.watering_coil.fillna("unmatched")
-    oak["core_panel_stage1"] = core_panel(oak)
-    oak["label_confidence"] = np.where(oak.agree.fillna(False).astype(bool) & (epi != "lusitanica"), "high",
+    oak["core_panel_stage1"] = core_panel(oak).values
+    oak["label_confidence"] = np.where(agree & (epi != "lusitanica"), "high",
                                        np.where(epi == "lusitanica", "taxon uncertain (canariensis-type stock?)", "medium"))
     cols = ["lab", "crownID", "sp_list", "genus", "section", "provenance", "phenology_control",
             "native_lat_min", "native_lat_max", "x", "y", "area_m2", "max_height", "n_stem", "district",
