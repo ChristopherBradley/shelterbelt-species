@@ -20,7 +20,14 @@ reproducible rather than ad hoc:
 
 NDRE is standardised WITHIN species throughout, so every estimate is a within-species effect.
 
-(C) A PLACEBO TEST, which is the one that decides the finding. NDRE is measured over the
+(D) TEMPORAL STABILITY of every predictor, which is what makes (C) interpretable. A pre-period
+    placebo test only discriminates when the predictor VARIES over time. If a predictor is a
+    stable trait of the individual, then a genuinely causal stable driver should predict the
+    outcome in every window, including windows before it was measured -- so the placebo
+    "failing" is exactly what a causal model predicts and cannot be read as confounding.
+    Peak NDRE has ICC = 0.90, so this is the situation we are in.
+
+(C) A PLACEBO TEST. Read it only alongside (D). NDRE is measured over the
     2021-2023 seasons. Growth over 2015->2020 happened BEFORE that, so NDRE cannot have caused
     it. If NDRE predicts the pre-period as strongly as the post-period, it is not measuring a
     seasonal response at all -- it is measuring a persistent trait of the tree or its site that
@@ -30,6 +37,7 @@ NDRE is standardised WITHIN species throughout, so every estimate is a within-sp
 Outputs: output/growth_phenology/ndre_wild_cluster_bootstrap.csv
          output/growth_phenology/ndre_site_control_ladder.csv
          output/growth_phenology/ndre_placebo_preperiod.csv
+         output/growth_phenology/predictor_temporal_stability.csv
 
 Usage: python -m treespec.ndre_robustness
 """
@@ -174,6 +182,53 @@ def placebo(P):
     return pd.DataFrame(rows)
 
 
+def stability(out=OUT):
+    """Within-tree repeatability of each predictor across the 2021-2023 seasons.
+
+    Variance-components model with a tree random intercept and a season fixed effect, so the
+    ~16-day between-season shift does not inflate the between-tree term. ICC is the share of
+    variance that is between trees; `reliability_3` is the Spearman-Brown reliability of the
+    per-tree mean over three seasons, which is what the hypothesis tests actually use.
+    """
+    import statsmodels.formula.api as smf
+    ph = pd.read_csv(f"{out}/oak_phenology_features.csv", low_memory=False)
+    a = ph[ph.season_year.isin((2021, 2022, 2023))
+           & ph.fit_converged.fillna(False).astype(bool)].copy()
+    rng = np.random.default_rng(0)
+    rows = []
+    for v in ("ndre_peak", "cire_peak", "peak_value", "los_thr", "eos_thr", "sos_thr",
+              "greenness_integral_fit", "amplitude"):
+        if v not in a:
+            continue
+        s = a[["lab", "season_year", v]].dropna().rename(columns={v: "y"})
+        n = s.groupby("lab").size()
+        s = s[s.lab.isin(n[n >= 2].index)]
+        if len(s) < 200:
+            continue
+        trees = s.lab.unique()
+        if len(trees) > 4000:                       # keep it tractable; 4000 trees is ample
+            s = s[s.lab.isin(rng.choice(trees, 4000, replace=False))]
+        try:
+            m = smf.mixedlm("y ~ C(season_year)", data=s, groups=s.lab).fit(reml=True)
+            vt, vr = float(m.cov_re.iloc[0, 0]), float(m.scale)
+            icc = vt / (vt + vr)
+        except Exception:
+            continue
+        w = s.pivot_table(index="lab", columns="season_year", values="y")
+        rs = {}
+        for x, y in ((2021, 2022), (2022, 2023), (2021, 2023)):
+            if x in w and y in w:
+                dd = w[[x, y]].dropna()
+                rs[f"r_{x}_{y}"] = float(dd.iloc[:, 0].corr(dd.iloc[:, 1])) if len(dd) > 50 else np.nan
+        rows.append(dict(variable=v, n_obs=len(s), n_trees=s.lab.nunique(),
+                         var_between_tree=vt, var_within_tree=vr, ICC=icc,
+                         reliability_1=icc, reliability_3=3 * icc / (1 + 2 * icc),
+                         between_tree_sd=np.sqrt(vt), **rs))
+        print(f"  {v:24s} ICC={icc:.3f}  rel(3 seasons)={rows[-1]['reliability_3']:.3f}  "
+              f"between-tree SD={np.sqrt(vt):.3f}")
+    return pd.DataFrame(rows)
+
+
 def main():
     P = panel()
     print(f"panel n={len(P)}  species={P.species.nunique()}  "
@@ -184,11 +239,14 @@ def main():
     b = ladder(P)
     print("\n(C) PLACEBO — NDRE vs growth that precedes its own measurement")
     c = placebo(P)
+    print("\n(D) TEMPORAL STABILITY — decides how (C) should be read")
+    e = stability()
     os.makedirs(OUT, exist_ok=True)
     a.to_csv(f"{OUT}/ndre_wild_cluster_bootstrap.csv", index=False)
     b.to_csv(f"{OUT}/ndre_site_control_ladder.csv", index=False)
     c.to_csv(f"{OUT}/ndre_placebo_preperiod.csv", index=False)
-    print(f"\nwrote 3 CSVs to {OUT}/")
+    e.to_csv(f"{OUT}/predictor_temporal_stability.csv", index=False)
+    print(f"\nwrote 4 CSVs to {OUT}/")
 
 
 if __name__ == "__main__":

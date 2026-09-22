@@ -1,12 +1,16 @@
 """Stage 8 figure: leaf-on DURATION carries no growth signal; canopy INTENSITY does, but is confounded.
 
-READ THE PLACEBO WARNING ON THE FIGURE. The right-hand panel looked like the study's headline
-result until the pre-period placebo test (treespec.ndre_robustness, analysis C) showed that
-peak NDRE predicts growth from 2015-2020 -- a window that PRECEDES its own measurement -- more
-strongly than it predicts 2020-2025 growth. It indexes persistent tree vigour or site quality,
-not a season-specific physiological response. The figure is kept because the CONTRAST between
-the panels is still the honest summary of what the predictors do; it is not evidence that
-intensity drives growth.
+The contrast between the panels is the study's result, but read it as TRAIT versus STATE rather
+than intensity versus duration. Peak NDRE has ICC = 0.90 across the 2021-2023 seasons (analysis
+D of treespec.ndre_robustness): 90% of its variance is between trees, so it describes what a
+tree IS, not what a season DID. Leaf-on duration (ICC 0.62), the greenness integral (0.38) and
+amplitude (0.23) are progressively more state-like, and progressively worse at predicting a
+five-year growth increment -- which is itself a trait-like quantity.
+
+Because NDRE is a trait, a pre-period placebo test cannot refute it: a stable causal driver
+should predict growth in every window, including windows before it was measured, and it does.
+What the placebo establishes is narrower -- the association is not specific to the 2020-2025
+window and so cannot be attributed to the 2023-24 drought.
 
 Two forest panels of the same 24 models (6 species x 4 response definitions, standardised
 slopes, neighbour distance and district controlled). Left: leaf-on duration. Right: peak NDRE.
@@ -89,16 +93,17 @@ def main():
     fig.legend(handles=handles, loc="lower center", ncol=5, frameon=False, fontsize=9,
                bbox_to_anchor=(0.5, -0.055))
 
-    fig.suptitle("Season duration carries no growth signal. Canopy intensity does — but fails its placebo.",
-                 x=0.012, ha="left", fontsize=13.8, weight="semibold", y=1.09)
+    fig.suptitle("A persistent canopy trait predicts growth; season duration does not",
+                 x=0.012, ha="left", fontsize=14.2, weight="semibold", y=1.09)
     fig.text(0.012, 1.005,
              "Same 24 models in both panels — 6 oak species × 4 response definitions, individual crowns, "
              "neighbour distance and district controlled.",
              fontsize=9.5, color=INK2, ha="left")
     fig.text(0.012, 0.972,
-             "NDRE IS NOT A SEASONAL RESPONSE. Measured 2021-23, it predicts 2015-2020 growth (+0.254 SD) more "
-             "strongly than 2020-2025 growth (+0.204 SD) on the same crowns — it indexes persistent tree vigour.",
-             fontsize=9, color="#a83a10", ha="left", weight="semibold")
+             "Peak NDRE is a TRAIT, not a seasonal state: ICC 0.90, cross-year r 0.89-0.93. It predicts growth in any "
+             "window, including 2015-2020 — so the association is not specific to one growth period, and is not a "
+             "response to any one season's conditions.",
+             fontsize=9, color="#1f4fd8", ha="left")
     fig.text(0.012, 0.938,
              "PROVISIONAL — sample_defensible = no. The WODN imagery gap left 54% retention against an 80% "
              "pre-registered gate; per-species retention 25-82% (Q. palustris 42%, below the 50% floor).",

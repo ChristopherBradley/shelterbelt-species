@@ -7,11 +7,11 @@
 ## Pipeline Status
 
 ```
-Active idea:     prompt4 — leaf-on duration, canopy intensity and growth in Canberra's oaks
-Stage:           Stage 8 revision 2 complete (external review incorporated)
-Last action:     Placebo test overturned the headline; verdict moved GO 80/20 -> UNDETERMINED 55/45
-Review score:    6.4/10 (N6.5 R5.5 L6.5 C7.5 I7.0) — fails Rigor floor 7.0
-Sections done:   0/7 (paper not started — 4 pre-backfill gates outstanding)
+Active idea:     prompt4 — a persistent canopy trait predicts oak growth; season duration does not
+Stage:           Stage 8 revision 3 complete (placebo inference corrected by John)
+Last action:     Measured predictor ICC — ndre_peak 0.904, so the placebo cannot refute it; verdict GO 70/30
+Review score:    6.4/10 on revision 1 (N6.5 R5.5 L6.5 C7.5 I7.0); revisions 2-3 respond
+Sections done:   0/7 (paper not started — 5 pre-backfill gates outstanding)
 ```
 
 ---

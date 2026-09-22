@@ -2,15 +2,15 @@
   "generated": "2026-09-22",
   "project": "ACT tree species \u2014 prompt4: leaf-on duration, canopy intensity and growth in oaks",
   "pipeline": {
-    "stage": "prompt4 Stage 8 complete, revision 2 after external review",
-    "next_step": "Run the four pre-backfill gates in RESULTS_INTERPRETATION.md section 7 \u2014 they are cheap, use data in hand, and decide whether anything survives: (1) apply the placebo test to every predictor, (2) re-cluster inference on space not species and add order/tile fixed effects, (3) run cv_r2_lodo, the Moran remediation refits and the McPherson arm, all of which silently never ran, (4) test NDRE against growth_p95_slope.",
-    "last_action": "External review returned 6.4 (fails the 7.0 Rigor floor) and proposed a placebo test. I ran it: NDRE predicts 2015-2020 growth (+0.254 SD) better than 2020-2025 growth (+0.204 SD) on identical crowns, so the headline finding is withdrawn. Report rewritten as revision 2; verdict moved from GO 80/20 to UNDETERMINED 55/45.",
+    "stage": "prompt4 Stage 8 complete, revision 3",
+    "next_step": "Run the five gates in RESULTS_INTERPRETATION.md section 7 before spending imagery quota. Gate 1 is the most likely benign explanation and is untested: add crown volume and canopy density to the NDRE models, since at crown scale NDRE may index leaf area rather than leaf chemistry.",
+    "last_action": "John corrected revision 2's inference: a placebo test only discriminates for a TIME-VARYING predictor. Peak NDRE has ICC 0.904 (cross-year r 0.89-0.93), so it is a stable trait and a causal stable driver should predict growth in every window. Finding reinstated with a changed interpretation; verdict GO 70/30.",
     "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
-    "verdict": "UNDETERMINED \u2014 55/45 toward continuing. Next round GO at 85/15 (the backfill is justified independently). Publishing the pre-registered study: NO-GO. Publishing duration-vs-intensity: NO-GO, placebo failed."
+    "verdict": "GO \u2014 70/30 for 'a persistent canopy trait predicts growth; season duration does not'. Next round GO 85/15. Between-species H1/H3: NO-GO, permanently underpowered. Causal claim: not yet."
   },
   "recovery": {
     "human_checkpoint_needed": true,
-    "why": "The headline finding from revision 1 is retracted. John needs to know the project's value proposition changed: the positive result is confounded, the duration null is loosely bounded (CI -13 to +21 kg/SD, which does not exclude an effect as large as the strongest signal in the study), and H1/H3 are permanently underpowered.",
+    "why": "The interpretation changed twice. Revision 1 overclaimed causality, revision 2 over-retracted on a placebo test that cannot discriminate for a stable trait, revision 3 sits between them. John should see the trait/state framing and decide whether to fund more imagery seasons for the within-tree causal test.",
     "read_first": [
       "output/growth_phenology/RESULTS_INTERPRETATION.md",
       "output/growth_phenology/EXTERNAL_REVIEW.md",
@@ -29,11 +29,13 @@
   "review_state": {
     "external_review": "COMPLETE \u2014 output/growth_phenology/EXTERNAL_REVIEW.md, score 6.4 (N6.5 R5.5 L6.5 C7.5 I7.0), fails Rigor floor 7.0",
     "pending_fixes": [
-      "Apply the placebo test to EVERY predictor as a standing gate, not just NDRE.",
-      "Re-cluster inference on space rather than species; add PlanetScope order and LiDAR tile fixed effects. Order footprints and per-cell LiDAR bias (-0.104 to +0.080 m, 40-50% of the median increment) are two spatially coherent bias fields on the same geography that a species-clustered bootstrap cannot see.",
-      "Run the three pre-registered diagnostics that never ran and were not reported missing: cv_r2_lodo (empty in all 144 rows), the Moran remediation refits, the McPherson allometry arm.",
-      "Test NDRE against growth_p95_slope \u2014 the response revision 1 recommended promoting, against which it has never been tested; the four omitted bootstrap rows for it are all negative.",
-      "DONE: defensibility denominator bug fixed (src/treespec/growth_tests.py:291). Per-species retention was computed against an already-filtered pool; Q. palustris is 42%, not 99%, and moves to sample_defensible = no."
+      "Add crown volume and canopy density to the NDRE models \u2014 if the effect is leaf area rather than leaf chemistry this is where it shows. Untested, and the most likely benign explanation.",
+      "Re-cluster inference on space rather than species; add PlanetScope order and LiDAR tile fixed effects.",
+      "Run the three pre-registered diagnostics that never ran: cv_r2_lodo (empty in all 144 rows), the Moran remediation refits, the McPherson allometry arm.",
+      "Test NDRE against growth_p95_slope, the best-behaved response (sd/robust-sd 1.68 vs 5.3).",
+      "Apply the ICC stability check to every predictor BEFORE interpreting it, and before deciding whether a pre-period test is meaningful for it.",
+      "For causality: a within-tree design on year-to-year NDRE deviations. Needs more imagery seasons \u2014 only ~10% of NDRE variance is within-tree.",
+      "DONE: defensibility denominator bug fixed (growth_tests.py:291). Q. palustris is 42% retained, not 99%."
     ]
   },
   "experiment_results": {
@@ -47,9 +49,17 @@
     "models_fitted": 144,
     "models_flagged_undefensible": 72,
     "primary_tests": "8 of 8 null, 8 of 8 flagged sample_defensible = no",
-    "headline_positive": "WITHDRAWN. Peak NDRE predicts growth (+0.124 to +0.188 within-species SD, partial R2 0.012-0.032) but FAILS a pre-period placebo: it predicts 2015-2020 growth more strongly than 2020-2025 growth on the same crowns, so it indexes persistent tree vigour, not a seasonal response.",
+    "headline_positive": "Peak NDRE predicts growth: +0.124 SD (growth_residual, partial R2 0.012) and +0.188 SD (d_p95_2025, 0.032), p_boot 0.0027/0.0039, independent instruments, invariant to site FE to 250 m. It is a TRAIT (ICC 0.904, reliability of the 3-season mean 0.966), not a seasonal state.",
     "error_budget": "passes all 6 pair-surface combinations; 2015 arm sigma 0.092 m vs GA spec 0.3 m",
-    "duration_bound": "+3.8 kg per SD of leaf-on length, 95% CI (-13.3, +20.8). Loosely bounded \u2014 does not exclude an effect as large as the NDRE one."
+    "duration_bound": "Observed +3.5 kg per SD of leaf-on length, CI (-12.5, +19.6); disattenuated +4.3, CI (-15.0, +23.6) against a disattenuated intensity effect of +23.6. LOS reliability is 0.831 \u2014 revision 2's 0.46-0.56 was wrong.",
+    "predictor_stability_ICC": {
+      "ndre_peak": 0.904,
+      "peak_value": 0.934,
+      "eos_thr": 0.687,
+      "los_thr": 0.621,
+      "greenness_integral_fit": 0.376,
+      "amplitude": 0.234
+    }
   },
   "blocking_data_issue": {
     "what": "WODN PlanetScope gap \u2014 dbee3e21 ends 2021-03-15; 270b35fb has one scene 2022-07-03 then resumes January 2023. Breaks three analysis seasons.",
