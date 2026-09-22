@@ -220,6 +220,36 @@ size dependence survives and makes the between-species and within-species tests 
 same yardstick. Pre-registered as the primary response form, with raw increment reported
 alongside.
 
+**Crown area: a size term on the response side, not a growth signal.** John asked whether
+crown area should join spectral reflectance as a growth signal, on the chain "larger crown →
+more leaves → more photosynthesis → more growth". Measured on 10,798 stable oaks, that chain
+holds for **absolute biomass** — which is the well-established result that mass growth rises
+continuously with tree size (Stephenson et al. 2014, *Nature*, 403 species) — but **not for
+the increments this study measures directly**: apex increment is flat-to-*negative* in crown
+area (Spearman −0.07; controlling for height and species, −0.13 m per e-fold of area,
+p < 0.001), and a crude height × area biomass proxy shows the arithmetic trap again, 5.0% →
+2.8% relative growth across area bins from a near-constant absolute increment. Mid-canopy
+Δp50 *does* rise with area (0.70 → 1.17 m), which is densification, partly the flight-season
+artefact. Three design consequences:
+
+1. **Crown area enters the response** — through the allometric ΔAGB (height × crown
+   diameter) and the expected-growth null model — **never as a predictor beside spectral
+   features.** It is a state variable, and treating it as a growth signal would let size
+   masquerade as phenology.
+2. **Predictors stay intensive.** Every PlanetScope index and the greenness integral is a
+   per-pixel mean, so it is already per unit crown area and size-neutral. Multiplying by
+   crown area to get "total seasonal assimilate" would make the predictor extensive and
+   reintroduce the size confound by the back door.
+3. **The vigour response is growth efficiency** — biomass increment per unit crown (or leaf)
+   area, Waring's classic forestry metric — because it asks the hypothesis in its own
+   currency: *per unit of canopy*, does a longer season buy more wood? Report it alongside
+   raw ΔAGB, and test the phenology × size interaction explicitly rather than assuming the
+   slope is the same for a 120 m² crown and a 500 m² one.
+
+Where a leafiness *state* is wanted as a covariate, use LiDAR cover or gap fraction — but
+from the **2025 leaf-on** epoch for deciduous oaks, since the 2020 autumn values carry the
+phenology artefact — or PlanetScope peak-season NDVI, which is intensive.
+
 **A process-based option, on the predictor side.** A light-use-efficiency proxy for
 seasonal carbon gain — GPP ≈ ε · fAPAR(NDVI) · PAR, summed over the season — is the
 mechanistic version of the greenness integral and is worth computing as a predictor. It
