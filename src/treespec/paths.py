@@ -17,10 +17,12 @@ LOG_DIR = os.path.join(SCRATCH, "logs")
 
 # PlanetScope 8-band SR orders covering Canberra urban districts (site, order-id prefix).
 # WODN/7489612d, SPRV/*, BNKS/* contain <=16 labelled crowns and are excluded.
+# WODN/a74286e6 is the 2021-03 -> 2022-12 backfill ordered 2026-09-22 to close the gap that
+# cost three analysis seasons across Woden/Weston Creek/Tuggeranong (46% of oaks).
 CANBERRA_ORDERS = [
     ("ARBO", "7578f778"), ("ARBO", "47bcb1be"), ("ARBO", "395f09b7"), ("ARBO", "7b91fc79"),
     ("BELC", "0368f287"), ("BELC", "541e0de2"),
-    ("WODN", "270b35fb"), ("WODN", "dbee3e21"),
+    ("WODN", "270b35fb"), ("WODN", "dbee3e21"), ("WODN", "a74286e6"),
     ("MJRA", "467a37df"), ("MJRA", "77144058"), ("MJRA", "bde194bc"),
 ]
 
