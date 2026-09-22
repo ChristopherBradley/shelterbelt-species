@@ -53,7 +53,8 @@ def main(site, prefix, v2=False):
     dates = np.array([s[:8] for s in stems]); sat = np.array([re.split(r"_", s)[3] if len(s.split("_")) > 3 else "" for s in stems])
     order = np.argsort(stems)
     os.makedirs(paths.FEATURES_DIR, exist_ok=True)
-    out = os.path.join(paths.FEATURES_DIR, f"ts_{site}_{prefix}.npz")
+    # NB: `out` is set once at the top (ts_ for v1, ts2_ for v2). Do not recompute it here — an
+    # earlier version did, which silently wrote co-registered v2 series over the v1 files.
     np.savez_compressed(out + ".tmp.npz", lab=labs.astype(np.int32), stems=stems[order], dates=dates[order], sat=sat[order],
                         n_pix=n_pix, n_clear=n_clear[:, order], n_int=n_int[:, order],
                         mean_all=mean_all[:, order], mean_int=mean_int[:, order], cent=cent[:, order], cent_clear=cent_clear[:, order],

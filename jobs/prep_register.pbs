@@ -10,7 +10,9 @@
 #PBS -j oe
 set -euo pipefail
 source /g/data/xe2/John/geospatenv/bin/activate
-cd /home/147/cb8590/Projects/tree-species-full-nora
+# TREESPEC_REPO is passed through by the submit scripts; the default is this checkout, so a
+# job submitted by hand still lands in the right tree rather than in whichever one is hard-coded.
+cd "${TREESPEC_REPO:-/g/data/xe2/cb8590/repos/tree-species-full-nora-opus}"
 export PYTHONPATH=src:${PYTHONPATH:-}
 export TREESPEC_SCRATCH=/scratch/xe2/cb8590/tree-species-full-nora
 # wait for crowns file from the smoke job if needed (max 40 min)

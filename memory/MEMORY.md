@@ -9,11 +9,11 @@
 
 ```
 Topic:           Tree species classifier from PlanetScope 8-band imagery, ACT (BRIEF.md)
-Mode:            full-pipeline (AUTO_PROCEED=true, HUMAN_CHECKPOINT=false, difficulty=hard)
-Stage:           Stage 1 idea-discovery — lit-review, generate-idea (5 pilots), novelty-check, idea-review DONE; v2 co-registered extraction running; experiment-design-pipeline next
+Mode:            full-pipeline (AUTO_PROCEED=true, HUMAN_CHECKPOINT=false, difficulty=medium)
+Stage:           PILOT (prompts/Claude_prompt_v1.docx) — 7-stage crown-level PlanetScope pilot. ALL 7 STAGES COMPLETE + finalisation. See output/pilot/PILOT_REPORT.md and output/pilot/INTERPRETATION.md
 Target journal:  Remote Sensing of Environment
 Run ID:          —
-Last updated:    2026-09-17
+Last updated:    2026-09-18
 Overall status:  in progress
 ```
 
@@ -169,3 +169,81 @@ Cache hit rate:     —
 
 ---
 
+
+---
+
+## Pilot (prompts/Claude_prompt_v1.docx) — state at 2026-09-18 16:25
+
+The brief reframed the project: the objective is **not** accuracy maximisation but "which properties
+of the spectral-temporal trajectory contain biological information, and whether persistent
+within-species variation can be distinguished from sensor, spatial and environmental noise".
+
+### Stage status
+
+| stage | state | key output |
+|---|---|---|
+| 1 dataset / QC | **done** | `output/pilot/stage1/` — 4 figs, 6 tables, summary.json |
+| 2 phenotype + ordination | **done** | `output/pilot/stage2/` — 6 figs, 189-feature interpretation table |
+| 3 taxonomic information | **done** | `output/pilot/stage3/` — 5 figs, results.csv, separability.csv |
+| 4 individual phenotype | **done** | `output/pilot/stage4/` — 2 figs, repeatability_by_signal.csv |
+| 5 structural change | **done** (inconclusive) | `output/pilot/stage5/` |
+| 6 extraction geometry | **done** | `output/pilot/stage6/` — geometry + repeatability tables, subset gpkg |
+| 6b spatial jitter | **done** | `output/pilot/stage6_jitter/` |
+| 7 preprocessing need | **done** | `output/pilot/stage7/summary.json` |
+
+Every stage caches per-cell JSON and skips existing cells, so re-running any of them is cheap.
+**Never clear the cells unless a model definition changed** (they are shared by stages 3, 6 and 7).
+
+Regenerate the assembled outputs at any time with `bash jobs/finalise_pilot.sh`.
+
+### Headline findings so far
+
+1. **The leading ordination axis is not biology.** PC1 = 54.5% of variance, η² 0.065 with functional
+   type; PC2 = 16.2%, η² 0.336. Crown size is essentially absent (η² 0.013).
+2. **The separation lives in mid-winter.** Functional PCA puts the functional-type eigen-curve's
+   strongest loading in **July** for NDRE/NDVI/GNDVI — deciduous exotics bare, eucalypts not.
+3. **A persistent individual spectral phenotype exists and survives its controls.** Raw crown ICC
+   ~0.69 is misleading because the background ring scores higher (0.84); `crown − ring` still gives
+   ICC 0.56–0.84 with cross-year r 0.89–0.96, and fixed crown geometry predicts it at R² ≈ 0.00.
+4. **Temporal order matters, increasingly with taxonomic difficulty.** Blocked Δ from annual-mean-only:
+   native/exotic −0.046, functional type −0.059, Eucalyptus-only −0.081, genus −0.183, species −0.190.
+   At genus and below almost all of it is ORDERING (shuffled ≈ annual mean). The CNN beats gradient
+   boosting by +0.045 to +0.061 at genus/Eucalyptus/species and ties or loses at the coarse levels —
+   its apparent coarse-level win under random CV was spatial leakage.
+5. **Co-registration beyond what exists is not worth funding.** ±1 px moves each feature column by
+   0.22 sd yet moves no conclusion; the reference footprint is not the best-scoring one.
+6. **Stage 5 is inconclusive, not negative** — the response is noise-dominated (baseline R² −0.127
+   while the same baseline predicts 2025 *height* at R² 0.892).
+7. **The crown beats its background by +0.151 at genus but only +0.028 at native/exotic** — at the
+   funders' priority level most of the skill is planting context, not canopy. The interior purity mask
+   buys nothing at any level, and a single centre pixel costs only 0.002–0.011 vs the full polygon.
+8. **ICC rises monotonically with background contamination** (centre 0.635 → core 0.650 → crown 0.692
+   → edge 0.710 → ring 0.843), which is why stage 4's headline is crown−ring, not raw crown ICC.
+9. **The binding constraint is the labels**, not compute or method: crown labels agree with the ACT
+   register's own majority name for 97.5% of crowns, i.e. they derive from the planting register.
+
+### Cost
+
+Cost: ~215 SU of useful work (242.8 SU total including restarts). Stage 3 (101 SU) and stage 6 (83 SU)
+are essentially the whole bill — both are per-cell model grids. Extraction and the composite store are
+nearly free. Budget future work in units of "(level x CV scheme x model arm) fits", not data volume.
+
+### New code this session
+
+`src/treespec/`: `store.py` (per-year/per-geometry composite cache), `pilotlib.py`, `spectempfeat.py`,
+`stage1_qc.py`, `stage1_fig.py`, `stage2_ordination.py`, `stage3_taxonomy.py`, `stage3_fig.py`,
+`stage4_individual.py`, `stage5_structure.py`, `stage6_geometry.py`, `stage6_jitter.py`,
+`stage7_preproc.py`, `chm2025.py`, `jitter_extract.py`, `pilot_trajectories.py`, `pilot_gis.py`,
+`pilot_report.py`. Jobs: `jobs/submit_pilot.sh`, `jobs/run_conda.pbs`, `jobs/finalise_pilot.sh`.
+
+### Gotchas worth not rediscovering
+
+- Adding many columns to a large DataFrame one at a time fragments the block manager and dominated
+  every stage's runtime. Both hot spots are now single `pd.concat` / block assignments.
+- XGBoost is **not** class-balanced by default while HistGB (`class_weight="balanced"`) and the CNN
+  (weighted loss) are. Stages 3, 6 and 7 all share `stage3_taxonomy.cv_oof`, so a change there
+  invalidates all three caches.
+- `jobs/run_conda.pbs` must not use `set -u` — the shelterbelts env's PDAL activate hook references
+  an unbound variable.
+- xgboost lives in `/scratch/xe2/cb8590/tree-species-full-nora/pylibs` (pip `--no-deps --target`) and
+  reaches jobs via `PYEXTRA` in `jobs/run_py.pbs`; a plain `--target` install breaks sklearn's ABI.

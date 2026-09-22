@@ -11,8 +11,10 @@
 # Generic runner: qsub -v CMD="python -u -m treespec.baseline_cv --orders ..." jobs/run_py.pbs
 set -euo pipefail
 source /g/data/xe2/John/geospatenv/bin/activate
-cd /home/147/cb8590/Projects/tree-species-full-nora
-export PYTHONPATH=src:${PYTHONPATH:-}
+# TREESPEC_REPO is passed through by the submit scripts; the default is this checkout, so a
+# job submitted by hand still lands in the right tree rather than in whichever one is hard-coded.
+cd "${TREESPEC_REPO:-/g/data/xe2/cb8590/repos/tree-species-full-nora-opus}"
+export PYTHONPATH=src:${PYEXTRA:-}:${PYTHONPATH:-}
 export TREESPEC_SCRATCH=/scratch/xe2/cb8590/tree-species-full-nora
 export TREESPEC_TS=${TREESPEC_TS:-ts}
 export OMP_NUM_THREADS=${NCPUS:-1}
