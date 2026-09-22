@@ -29,16 +29,28 @@ run on the raw per-scene series.
 and percent-cover rasters (`/scratch/xe2/cb8590/ACT2015_products/`, 3,331 files). Three
 caveats, two of them material:
 
-- **Flight date cannot be read from the files, and is not yet known.** The 2015 tiles store
-  GPS *week* time (`gps_time_type = 0`), unlike 2020 and 2025 which use adjusted standard
-  time; a naive decode gives September 2011, which is an artefact. The ELVIS catalogue's
-  `capture_start`/`capture_end` fields are empty for this survey, there are no sidecar
-  metadata files in the tile directory, and the LAS header creation stamp (2017-02) is a
-  LAStools processing date. The remaining source is the per-tile ELVIS `metadata_url`
-  record. **This matters**: whether the "2015" survey was leaf-on or leaf-off determines
-  whether the 2015→2020 increment carries the same phenology confound Stage A quantified for
-  2020→2025 (+0.0103 m per day of leaf-drop lead). Until it is known, the 2015→2020
-  increment is computed but not interpreted for deciduous species.
+- **The "2015" survey was flown over eleven months, spanning every season.** The tiles store
+  GPS *week* time (`gps_time_type = 0`), so the date is not recoverable per tile from the
+  files — a naive decode gives September 2011, an artefact — and the local ELVIS catalogue,
+  the ACTmapi record and the LAS headers carry no capture date. Geoscience Australia's eCat
+  record *ACT Elevation Acquisition 2015* does: **acquisition 21 May 2015 → 5 April 2016**,
+  Trimble AX60 at 930 m AGL, 1,187 flight runs plus 20 cross runs, 4 pts/m² nominal,
+  **0.3 m vertical / 0.8 m horizontal accuracy**, ICSM Level 3 classification. So unlike 2020
+  (mid-autumn) and 2025 (late summer), **the 2015 epoch has no single season: some tiles were
+  flown leaf-off in winter 2015, others in full leaf in summer 2015–16, and which is which
+  is not recorded per tile.** That is a worse version of the phenology confound Stage A
+  quantified for 2020→2025 (+0.0103 m per day of leaf-drop lead), because it varies
+  spatially. **Resolution:** infer each 2015 tile's leaf state empirically from the point
+  cloud — the canopy-return fraction of known deciduous crowns relative to evergreen crowns
+  in the same tile drops sharply when the tile was flown leaf-off, and evergreens are the
+  within-tile control. The 2020 and 2025 epochs, whose seasons are known, calibrate what a
+  leaf-on and a partly-leaf-off ratio look like. The inferred per-tile leaf state becomes a
+  covariate on every 2015-based increment, and 2015→2020 growth for deciduous species is
+  interpreted only where it is favourable or explicitly modelled. Evergreen oaks (*Q. ilex*,
+  *Q. suber*) and all non-oak evergreens are unaffected. GA's 0.3 m vertical specification
+  also bounds the 2015 error budget a priori: it is coarser than the 0.089 m Stage A measured
+  between 2020 and 2025, so any pair involving 2015 will have a wider noise floor and the
+  pre-registered gate must be re-derived for it, not inherited.
 - **Buildings are effectively unclassified in 2015** (class 6 ≈ 500 points per tile against
   millions of ground). The stable-surface error budget for any pair involving 2015 must use
   ground/pavement, not roofs, and the return-structure hard-surface test from Stage A5 will
@@ -47,8 +59,8 @@ caveats, two of them material:
   to the 2015 density before any height is compared, or the densest survey will report the
   tallest trees for the same tree.
 
-So the three-epoch growth fit John asked for is feasible, with the 2015 flight season as an
-open item to be closed before the increment is interpreted.
+So the three-epoch growth fit John asked for is feasible. The 2015 flight *window* is closed;
+the per-tile *season* is an inference step that runs before any 2015 increment is read.
 
 ---
 
@@ -243,7 +255,7 @@ core panel vs full; NDVI vs kNDVI; threshold vs curvature transitions.
 
 ## 8. Pre-registered gates before any growth is interpreted
 
-- 2015 flight season established from ELVIS metadata; leaf-off status of each epoch recorded.
+- Per-tile 2015 leaf state inferred and recorded; 2020 and 2025 seasons recorded from GPS time.
 - Error budget on ground/pavement for 2015↔2020 and 2015↔2025 passes at the Stage A
   thresholds (sigma < 0.25 m, |bias| < 0.15 m) after density-matching to 14 pts/m².
 - Phenology fits converge for ≥ 80% of core-panel crown-seasons in 2021–2023.
@@ -258,7 +270,10 @@ coverage shortfall. Native/exotic is not a variable anywhere in this study.
 
 ## 10. Open items to close before execution
 
-1. **2015 flight window** from ELVIS metadata (catalogue `capture_start`/`capture_end`).
+1. ~~2015 flight window~~ — closed: 21 May 2015 → 5 April 2016 (GA eCat). Replaced by:
+   **per-tile 2015 leaf-state inference** from deciduous-vs-evergreen canopy return fraction,
+   calibrated on the known-season 2020 and 2025 epochs; feasibility probe in
+   `/scratch/xe2/jb5097/tree-species-full-nora/act2015_season_probe.csv`.
 2. ~~Confirm `WATERING_COIL` availability~~ — done: 2,321 of 31,630 oak assets have a coil.
    The crown-level join rate is measured at execution.
 3. Decide whether the greenness integral uses the fitted curve or the raw observations
