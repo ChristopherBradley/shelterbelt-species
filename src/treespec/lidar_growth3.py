@@ -34,9 +34,17 @@ from treespec import paths
 T0 = time.time()
 EPOCH_T = {2015: 2015.7, 2020: 2020.3, 2025: 2025.1}
 CELL = 2000
-# --- Jucker et al. 2017 GCB, global tree-level AGB from height x crown diameter (angiosperms).
-#     VERIFY these against Table 3 of the paper before any number is reported.
-JUCKER_A, JUCKER_B = 0.016, 2.013
+# --- Jucker et al. 2017 GCB (doi:10.1111/gcb.13388), global tree-level AGB from height x crown
+#     diameter. VERIFIED 2026-09-22 against the reference implementation in the CRAN package
+#     itcSegment (R/agb.R, github.com/cran/itcSegment):
+#         AGB = (0.016 + a) * (H * CD)^(2.013 + b) * exp(0.204^2 / 2)
+#     with a = 0, b = 0 for ANGIOSPERMS and a = 0.093, b = -0.223 for gymnosperms. Oaks are
+#     angiosperms, so a = b = 0. H and CD in metres, AGB in kg.
+#     The trailing exp(sigma^2/2) is the log-normal back-transformation correction (sigma = 0.204,
+#     factor 1.0210); it was MISSING from the first version of this module, which therefore
+#     under-predicted every biomass by 2.1%. It is a constant multiplier, so it cancels from any
+#     ratio or from a slope fitted on log AGB, but it biases reported kg and any absolute increment.
+JUCKER_A, JUCKER_B, JUCKER_SIGMA = 0.016, 2.013, 0.204
 PAIRS = [(2020, 2025), (2015, 2020), (2015, 2025)]
 CLS_T = dict(removal=-3.0, dieback=-1.5, implausible=5.0)
 
@@ -102,8 +110,9 @@ def wide_table(work):
 
 # ------------------------------------------------------------------ 3-4. increments, slopes, allometry
 def agb_jucker(h, area):
-    cd = 2 * np.sqrt(np.maximum(area, 1) / np.pi)
-    return JUCKER_A * (h * cd) ** JUCKER_B
+    """Above-ground biomass (kg) for an angiosperm from height (m) and crown diameter (m)."""
+    cd = 2 * np.sqrt(np.maximum(area, 1) / np.pi)          # area -> equivalent-circle diameter
+    return JUCKER_A * (h * cd) ** JUCKER_B * np.exp(JUCKER_SIGMA ** 2 / 2)
 
 
 def agb_mcpherson(h, area, species):
@@ -241,7 +250,7 @@ def main():
                 median_d_p95_2025=float(oaks.d_p95_2025.median()), median_d_agb_2025=float(oaks.d_agb_jucker_2025.median()),
                 cls_2025=oaks.cls_2025.value_counts().to_dict(),
                 leafstate=oaks.leafstate_2015.value_counts().to_dict(),
-                jucker_coeffs_verified=False, mcpherson_pending=True)
+                jucker_coeffs_verified="itcSegment R/agb.R, 2026-09-22", mcpherson_pending=True)
     json.dump(summ, open(f"{a.out}/stage2_summary.json", "w"), indent=1, default=str)
     log(json.dumps(summ, default=str))
 
