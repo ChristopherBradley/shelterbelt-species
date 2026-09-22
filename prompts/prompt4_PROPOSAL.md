@@ -234,10 +234,16 @@ calibrated on the 2020 (autumn, 1.03) and 2025 (leaf-on, 1.09) surveys whose sea
 known. Across the 76 oak-bearing tiles the ratio spreads three times as widely as a
 single-season survey does, is spatially coherent (the northern block, flown later, is in
 full winter leaf-off), and a eucalypt-only control sits at 0.995, so the signal is leaf
-state and not an instrument artefact. The species pattern dates the bulk of tiles: early-
-dropping *Q. macrocarpa* and *Q. bicolor* are 20 points more transparent than late-dropping
-*Q. canariensis* and *Q. robur* in 82% of tiles — the signature of late autumn, consistent
-with a survey that began on 21 May. Result: partial leaf-off (season unresolved): 49 | leaf-on: 10 | autumn (early droppers bare): 9 | leaf-off (winter): 8. Each 2015 increment carries its
+state and not an instrument artefact. Where a tile holds enough of both early-dropping (*Q.
+macrocarpa*, *Q. bicolor*) and late-dropping (*Q. canariensis*, *Q. robur*) crowns to
+compare — eleven tiles — the early droppers are 20 points more transparent than the late
+ones in 82% of them, the signature of late autumn and consistent with a survey that began on
+21 May. Across all 76 tiles the classification is: 8 leaf-off (winter, the northern block),
+10 leaf-on, 9 dated to autumn by the species contrast, and **49 unresolved** — tiles in the
+0.80–1.00 band that lack enough of both dropper groups to be dated by species. Those 49 are
+carried as *partial leaf-off, season unresolved*, which is the honest label: their ratio sits
+below the autumn-2020 reference, so they are probably late autumn too, but the data cannot
+say so tile by tile. Each 2015 increment carries its
 tile's leaf-state class; deciduous increments on leaf-off or unresolved tiles are flagged
 and excluded from validation, and the 2020→2025 interval, whose seasons are known, stands
 on its own.
