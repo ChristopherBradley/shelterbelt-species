@@ -283,7 +283,12 @@ def run_tests(d, out):
                            claim="secondary", n=len(g), n_species=1, error=f"{type(ex).__name__}: {str(ex)[:160]}")
                     continue
                 I, pI = morans_i(g.x.values, g.y.values, m.resid.values)
-                e_sp = int(base[base.species == sp].growth_residual.notna().sum())
+                # Retention must be measured against the species' ELIGIBLE crowns -- every crown
+                # with a growth response -- not against `base`, which has already been filtered to
+                # rows carrying a phenology fit. Using `base` made the denominator post-selection
+                # and reported e.g. Q. cerris at 99.6% when its true retention is 82.1%, which
+                # turned the flag circular: it could only ever see the crowns that survived.
+                e_sp = int(P[P.species == sp].growth_residual.notna().sum())
                 ret, verdict, why = defensibility(len(g), e_sp)
                 record(rows, hypothesis="H2", panel=pname, response=resp, label=f"per-species {sp}", claim="secondary",
                        n=len(g), n_species=1, n_eligible=e_sp, sample_retention=round(ret, 4),

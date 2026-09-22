@@ -8,10 +8,10 @@
 
 ```
 Active idea:     prompt4 — leaf-on duration, canopy intensity and growth in Canberra's oaks
-Stage:           Stage 8 complete (interpretation + go/no-go); external review pending
-Last action:     Wrote RESULTS_INTERPRETATION.md — verdict GO 80/20; logged + handoff written
-Review score:    —/10 (peer-reviewer running)
-Sections done:   0/7 (paper not started — awaiting John's call on the reframing)
+Stage:           Stage 8 revision 2 complete (external review incorporated)
+Last action:     Placebo test overturned the headline; verdict moved GO 80/20 -> UNDETERMINED 55/45
+Review score:    6.4/10 (N6.5 R5.5 L6.5 C7.5 I7.0) — fails Rigor floor 7.0
+Sections done:   0/7 (paper not started — 4 pre-backfill gates outstanding)
 ```
 
 ---

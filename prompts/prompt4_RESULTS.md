@@ -4,89 +4,110 @@
 **Runbook:** `prompts/prompt4_RUNBOOK.md` · **Proposal:** `prompts/prompt4_PROPOSAL.md`
 **Pre-registration:** `prompts/PREREGISTRATION_LEAFON_GROWTH.md` (frozen + Amendments 1–3)
 **Date:** 2026-09-22 · **Stage 7 run:** PBS 179599256, 144 models, exit 0
+**Revision 2**, after external review (`EXTERNAL_REVIEW.md`) and the placebo test it prompted.
 
 ---
 
 ## 1. Verdict
 
-The runbook asks for a single explicit token. It is:
-
 ```
-GO
+UNDETERMINED — 55/45 toward continuing
 ```
 
-**Odds: roughly 80/20 in favour of carrying this to publication** — but *not* as the paper
-that was pre-registered. The pre-registered headline hypothesis is dead, and the paper that
-is alive is a different one that the same data supports more strongly.
+Decomposed, because the single token hides a split that matters:
 
-In one sentence: **season *duration* does not predict oak growth in this dataset, but season
-*intensity* does, and the contrast between the two is the publishable result.**
+| Decision | Verdict |
+|---|---|
+| Buy the WODN backfill and run one more round | **GO — 85/15** |
+| Publish the pre-registered study (duration → growth) | **NO-GO** — H1/H3 permanently underpowered, H2/H4 weakly bounded |
+| Publish "duration null versus intensity mechanism" | **NO-GO** — the intensity half failed its placebo test (§5) |
+| Reach a good journal in *some* form | **undetermined — 55/45** |
 
-Read §2 for the basis, §7 for the three conditions the "go" is conditional on.
+**Revision 2 retracts the headline of revision 1.** That draft called GO at 80/20 on the
+strength of a peak-NDRE → growth effect. The external reviewer proposed a placebo test: NDRE
+is measured 2021–2023, so it cannot cause growth that happened in 2015–2020. I ran it. **The
+placebo effect is larger than the real one.** The finding does not survive, and the paper
+built on it is off the table.
 
 ---
 
-## 2. Why "go", in five lines
+## 2. What the placebo test did to the headline
 
-| # | Finding | Strength |
-|---|---|---|
-| 1 | Leaf-on duration → growth is **null** between species and within species | Defensible null; survives four estimators (§4) |
-| 2 | Peak NDRE (canopy intensity) → growth is **positive and consistent** | 20 of 24 models significant, **20 of 20 positive** (§5) |
-| 3 | Finding 2 holds with **independent instruments** — PlanetScope predictor, LiDAR apex response | p = 0.0039 on `d_p95_2025` (§5.2) |
-| 3b | Finding 2 is **invariant to site controls down to 250 m** — it is not an irrigation or siting artefact | +0.201 → +0.197 (§5.4) |
-| 4 | The measurement chain is validated end to end | Error budget passes all six pair-surface combinations (§3.2) |
-| 5 | The main data defect is **known, non-random and fixable** | WODN backfill ≈ ×1.85 sample, 6 → 9 testable species (§7.1) |
+On 3,515 identical crowns across 13 species, with the 2015 leaf-state filter applied:
 
-The pre-registration is what makes this publishable rather than a fishing expedition: the
-null on duration is a *pre-registered* null with demonstrated power, and the positive on
-intensity is honestly labelled exploratory, with a held-out confirmation sample already
-identified (the backfill). That is a clean two-stage story, not a salvage operation.
-
----
-
-## 3. What the sample actually is — read this before any number below
-
-### 3.1 Retention, and the Amendment 3 flag
-
-Stage 6 set an 80% retention gate. **The gate was not met and every pre-registered primary
-test in this report is flagged `sample_defensible = no`.** Per Amendment 3 (John's
-authorisation of 2026-09-21), the run proceeded anyway, on the condition that the flag travels
-with every number. It does: `sample_defensible` and `sample_caveat` are columns in
-`hypothesis_tests.csv`, subtitles on the `fig10_*` figures, and repeated inline below.
-
-| Panel | Eligible crowns | Entering primary models | Retention | Verdict |
+| Growth window | Relative to NDRE measurement | β (within-species SD) | p | partial R² |
 |---|---|---|---|---|
-| core | 2,804 | 1,785 | **63.7%** | `no` — *Q. acutissima* retained 0% |
-| full | 11,078 | 5,991 | **54.1%** | `no` — retention < 50% on H3/H4; differential loss |
+| **2015 → 2020** | **before it — placebo** | **+0.254** | 0.000018 | **0.050** |
+| 2020 → 2025 | after it — the real test | +0.204 | 0.000079 | 0.023 |
 
-Of 144 fitted models: **72 flagged `no`**, 32 `yes`, 40 not applicable (cross-checks,
-sensitivity arms, exploratory rows).
+*Apex-height response gives the same pattern: placebo +0.233 (p = 0.000002) vs real +0.224
+(p = 0.00077). Retention 42–82% by species; `sample_defensible = no` (§3).*
 
-### 3.2 Cause of the loss, and why it is not a property of the trees
+A season-specific physiological driver cannot predict growth that already happened, and
+certainly cannot predict it *better*. Peak NDRE is indexing a **stable property of the tree or
+its site** — vigour, leaf area, canopy density, soil, water access — that correlates with
+growth in any window.
 
-`WODN_dbee3e21` ends 2021-03-15; `WODN_270b35fb` contributes a single scene on 2022-07-03 and
-then resumes in January 2023. Double-logistic fitting needs both limbs of the curve, so three
-analysis seasons are broken for the affected footprint. 5,156 oaks (46%) yield no usable fit.
+Conditioning the real window on pre-period growth leaves a residual NDRE effect (+0.185 SD,
+p = 0.004), so a period-specific component may exist. But pre-period and post-period growth
+correlate only r = +0.184, so that control removes just a fraction of the stable component,
+and it cannot rescue a claim whose placebo outran it.
 
-The loss is **non-random and aligned with the phylogeny** — *Q. macrocarpa* retains 25%,
-*Q. borealis* 35%, against *Q. cerris* 82% and *Q. lobata* 95%. This is a purchasing artefact,
-not biology, which is exactly the situation the standing halt-and-report rule exists for. It
-was reported, and the run continued only under explicit authorisation.
+**What this is instead:** a cautionary methodological result. Seasonal canopy-index values are
+routinely read as drivers of productivity. Here one predicts growth from a period that
+preceded its own measurement. Any study inferring physiology from a seasonal index against a
+concurrent growth increment should run this placebo, and most do not.
 
-**What is *not* affected:** the LiDAR. The error budget passes on all six pair-surface
-combinations, including the ten-year 2015 arm (σ = 0.092 m of apparent change on stable
-surfaces, against Geoscience Australia's 0.3 m vertical spec). The growth response is sound
-for all 11,078 crowns; only the phenology predictor is thinned.
+---
+
+## 3. The sample — read this before any number below
+
+Stage 6 set an 80% retention gate. **It was not met. Every pre-registered primary is flagged
+`sample_defensible = no`**, and the run proceeded only under Amendment 3 (John's authorisation,
+2026-09-21) on condition that the flag travels with every number.
+
+| Panel | Eligible | In primary models | Retention | Verdict |
+|---|---|---|---|---|
+| core | 2,804 | 1,785 | **63.7%** | `no` |
+| full | 11,078 | 5,991 | **54.1%** | `no` |
+
+### 3.1 A flagging bug the reviewer caught, now fixed
+
+The per-species rows computed retention against a denominator that had **already been filtered
+to crowns carrying a phenology fit** — so the flag could only ever see survivors. It reported
+*Q. cerris* at 99.6%. Corrected denominators:
+
+| Species | Reported | **True** | Correct verdict |
+|---|---|---|---|
+| *Q. cerris* | 0.996 | **0.818** | qualified |
+| *Q. palustris* | 0.990 | **0.424** | **no** — below the 50% floor |
+| *Q. macrocarpa* | — | **0.248** | **no** |
+
+All 32 rows previously marked `yes` were the NDRE rows, and all 32 were circular. Fixed in
+`src/treespec/growth_tests.py:291`; *palustris*, the largest species at n = 1,693, moves to
+`no`. **Every NDRE number in this report inherits that.**
+
+### 3.2 Cause of the loss
+
+`WODN_dbee3e21` ends 2021-03-15; `WODN_270b35fb` contributes one scene on 2022-07-03 then
+resumes January 2023. Double-logistic fitting needs both limbs, so three seasons break for that
+footprint and 5,156 oaks (46%) yield no fit. The loss is non-random and phylogenetically
+aligned — *macrocarpa* 25%, *borealis* 35% against *cerris* 82%, *lobata* 95%. **This is a
+purchasing artefact, not biology.**
+
+**The LiDAR is unaffected.** The error budget passes all six pair-surface combinations,
+including the ten-year 2015 arm (σ = 0.092 m against Geoscience Australia's 0.3 m spec),
+independently verified by the reviewer.
 
 ---
 
 ## 4. H1–H4: the pre-registered tests
 
-All eight primaries are null. All eight are flagged `no`.
+All eight primaries null; all eight flagged `no`.
 
 | H | Panel | n | species | estimate | SE | p | Retention | Defensible |
 |---|---|---|---|---|---|---|---|---|
-| H1 | core | 1,785 | 15 | +0.064 | — | — *(singular)* | 63.7% | **no** |
+| H1 | core | 1,785 | 15 | +0.064 | — *(singular)* | — | 63.7% | **no** |
 | H2 | core | 1,785 | 15 | +0.453 | 64.7 | 0.994 | 63.7% | **no** |
 | H3 | core | 1,606 | 12 | −0.498 | 1.07 | 0.642 | 57.3% | **no** |
 | H4 | core | 1,628 | 14 | +0.255 | 0.186 | 0.171 | 58.1% | **no** |
@@ -95,298 +116,229 @@ All eight primaries are null. All eight are flagged `no`.
 | H3 | full | 5,414 | 14 | −0.090 | 0.452 | 0.843 | 48.9% | **no** |
 | H4 | full | 5,385 | 17 | −0.057 | 0.071 | 0.424 | 48.6% | **no** |
 
-Response = `growth_residual` (ΔAGB 2020→2025 minus the null-model expectation). Predictors are
-per-tree means over 2021–2023 with the season fixed effect removed.
+### 4.1 H1 is indeterminate, not a demonstrated null
 
-### 4.1 H1 was degenerate, and fixing it does not rescue it
+Two H1 fits are numerically degenerate (core singular; full SE = 5.4 million). The Stage 7
+fallback cluster-robust OLS looked significant (LOS p = 0.026, integral p = 0.0001), but with
+15–17 species clusters the sandwich estimator is sharply downward-biased. A restricted wild
+cluster bootstrap (Rademacher, null imposed, 9,999 reps) and the species-mean regression:
 
-Two H1 fits above are numerically degenerate, not merely null: the core model is singular (the
-species random-intercept variance sits on the boundary) and the full model reports SE = 5.4
-million. Neither is evidence of anything. Stage 7 fell back to a cluster-robust OLS, which
-looked *significant* — LOS p = 0.026, integral p = 0.0001.
+| Panel | Predictor | β | naive p | **p (wild bootstrap)** | species-mean p | R² |
+|---|---|---|---|---|---|---|
+| core | LOS | +0.193 | 0.225 | **0.421** | 0.768 | 0.007 |
+| core | integral | +0.875 | 0.0012 | **0.057** | 0.765 | 0.007 |
+| full | LOS | +0.198 | 0.016 | **0.155** | 0.338 | 0.061 |
+| full | integral | +0.754 | <0.0001 | **0.0135** | 0.835 | 0.003 |
 
-**That significance is an artefact.** With 15–17 species clusters the sandwich estimator is
-sharply downward-biased. I ran the standard small-cluster remedy — a restricted wild cluster
-bootstrap, Rademacher weights, 9,999 replicates, clustering on species (Cameron, Gelbach &
-Miller 2008) — alongside the species-mean regression, which is the honest between-species
-estimator because a species-level predictor carries only species-many independent units.
+*All rows `sample_defensible = no`.*
 
-| Panel | Predictor | β | naive p | p (t, G−1) | **p (wild bootstrap)** | species-mean p | species-mean R² |
-|---|---|---|---|---|---|---|---|
-| core | LOS | +0.193 | 0.225 | 0.245 | **0.421** | 0.768 | 0.007 |
-| core | integral | +0.875 | 0.0012 | 0.006 | **0.057** | 0.765 | 0.007 |
-| full | LOS | +0.198 | 0.016 | 0.029 | **0.155** | 0.338 | 0.061 |
-| full | integral | +0.754 | <0.0001 | <0.0001 | **0.0135** | 0.835 | 0.003 |
+The apparent significance was a small-cluster artefact. **Revision 1 overclaimed twice here and
+both are corrected:** the sign flip between per-crown and species-mean estimates is *not*
+evidence of Simpson's paradox — the species-mean CI is roughly (−3.0, +2.3) and contains the
+per-crown +0.875, so the two are not distinguishable, and Stage 7's own cross-check gives
++0.264 where my recomputation gives −0.370 depending on how the species mean is formed. And
+`p_wcb = 0.0135` for the full-panel integral is a *pre-registered H1 secondary* that revision 1
+declared dead while showing its p-value.
 
-*All rows: `sample_defensible = no`; retention 63.7% (core) / 54.1% (full).*
-Full output: `output/growth_phenology/h1_wild_cluster_bootstrap.csv`.
+The right conclusion is weaker and more honest: **at 15 species there is 80% power only for
+r ≥ 0.66; post-backfill, with 9 usable species, only for r ≥ 0.85.** Observed species-mean R²
+is 0.003–0.061. H1 and H3 are **indeterminate and permanently so** — the species count is a
+ceiling, not a sample-size problem. They should be retired as claims, not reported as nulls.
 
-Two things follow. First, the apparent H1 signal shrinks by two to four orders of magnitude in
-p once the cluster count is handled properly — it was a small-cluster artefact. Second, and
-more tellingly, **the sign flips between the per-crown and the species-mean estimate** (core
-integral: +0.875 per crown, −0.370 across species means). That is a Simpson's-paradox
-signature: the per-crown coefficient is being driven by *within*-species structure, not by the
-between-species contrast H1 is about. The between-species relationship, estimated honestly, is
-flat — R² between 0.003 and 0.061 on 15–17 points.
+### 4.2 H2 and H4: within species, duration
 
-**H1 is a genuine null, and it cannot be rescued by more data of the same kind.** The number of
-species is fixed at ~17 and only ~9 have usable replication. H3, which depends on the same
-between-species contrast, inherits this ceiling. *These two hypotheses are a no-go permanently,
-not pending the backfill.*
+Six species on the full panel × four response definitions:
 
-### 4.2 H2 and H4: within species, where the replication actually is
-
-The within-species arm ran on six species on the full panel (not two, as the core-panel-only
-view first suggested): *palustris* (1,693), *lusitanica* (1,466), *cerris* (708), *sp.* (502),
-*robur* (357), *canariensis* (347). Twenty-four models — six species × four response
-definitions, standardised slopes, with neighbour distance and district controlled.
-
-| Predictor | models | significant (p<0.05) | of those, positive | positive overall |
+| Predictor | models | significant | of those positive | positive overall |
 |---|---|---|---|---|
-| Leaf-on duration (LOS) | 24 | **2** | **0** | 12 / 24 |
+| Leaf-on duration | 24 | 2 | 0 | 12 / 24 |
 | Greenness integral | 24 | 4 | 3 | 8 / 24 |
-| **Peak NDRE** | 24 | **20** | **20** | **20 / 24** |
+| Peak NDRE | 24 | 20 | 20 | 20 / 24 |
 
-*All rows: `sample_defensible = no` for the panel-level primaries; per-species rows carry their
-own retention (0.986–0.997) and are individually flagged `yes`, but they are drawn from the
-same imagery-thinned pool and the species composition of that pool is biased (§3.2).*
+**Revision 1 claimed 20/20 gives p ≈ 2 × 10⁻⁶. That is wrong by about five orders of
+magnitude.** With crown diameter fixed by the 2020 polygon, all four responses are functions of
+(p95_2020, p95_2025, area) — `d_agb_J` ∝ area·Δ(H²), `growth_efficiency` ≈ Δ(H²),
+`growth_residual` = `d_agb` minus an additive spline. They are not four independent tests.
+Effective N is **6 species, 5 positive and 1 null** → sign test **p = 0.109** one-sided. Two of
+the six are also mixtures (`Quercus_sp.` is a catch-all and gives the largest effect;
+*lusitanica* is probably canariensis stock per the pre-registration).
 
-Leaf-on duration is a coin flip: 12 of 24 slopes positive, two significant and both negative.
-There is no coherent duration effect at any level of this dataset. H2 and H4 are null for
-duration.
+Duration is a coin flip — 12 of 24 positive, two significant and both negative.
 
-![Duration versus intensity](../figures/fig12_duration_vs_intensity.png)
+### 4.3 How strong is the duration null, really?
 
-*`output/figures/fig12_duration_vs_intensity.png` — the same 24 models plotted twice. Left,
-leaf-on duration: scattered across zero. Right, peak NDRE: every significant slope positive,
-with only* Q. cerris *sitting on the line. The figure carries the Amendment 3 flag in its
-subtitle.*
+Revision 1 did not state this as a bound, which was the omission that mattered most. The
+full-panel pooled slope is +0.0996 ± 0.2303 kg/day. The mean within-species SD of leaf-on
+length is **37.8 days**, so:
 
----
+> **+3.8 kg per SD of leaf-on length, 95% CI (−13.3, +20.8) kg.**
 
-## 5. The result that is not in the pre-registration
-
-Peak NDRE — the seasonal maximum of the red-edge index, a canopy chlorophyll and nitrogen proxy
-— entered the H2 models as a covariate, not as a hypothesis. It is the only predictor in the
-study that behaves like a real effect.
-
-### 5.1 Consistency
-
-Twenty of 24 models significant, **all 20 in the same direction**. Under a null of random sign,
-20/20 alone is p ≈ 2 × 10⁻⁶, before the individual p-values are counted.
-
-### 5.2 It survives the conservative test, on both instruments
-
-Standardising NDRE *within* species (so the effect is unambiguously within-species) and
-bootstrapping on species clusters:
-
-| Response | Instrument | n | G | β per within-species SD | t | **p (wild bootstrap)** |
-|---|---|---|---|---|---|---|
-| `growth_residual` | LiDAR ΔAGB, size-adjusted | 5,945 | 16 | **+22.8 kg** | 4.49 | **0.0027** |
-| `d_p95_2025` | LiDAR apex height change | 5,945 | 16 | **+0.201 m** | 4.77 | **0.0039** |
-
-*Retention 54.1%; `sample_defensible = no` at panel level. These are the conservative
-small-cluster p-values, not the naive ones.*
-
-Effect size is substantial, not marginal: +0.201 m of apex height gain per SD against a median
-five-year increment of 0.385 m on this exact sample (n = 5,946) — **52% of the median increment
-per SD of canopy intensity**. On the biomass response, +22.8 kg against a robust SD of 49.7 kg
-= **0.46 SD**.
-
-### 5.3 It is not an artefact of the three obvious confounds
-
-- **Not crown size.** `ndre_peak` correlates only r = +0.24 with crown area and r = +0.24 with
-  2020 height. More decisively, `growth_residual` is *already* size-adjusted — the null model
-  removes splines in `p95_2020` and `log_area` plus genus and leaf habit — and the effect
-  survives at p = 0.0027.
-- **Not circularity.** John's standing requirement is that response and predictor come from
-  independent instruments. `d_p95_2025` is LiDAR apex height change; `ndre_peak` is
-  PlanetScope. They share no instrument, no processing chain and no error source, and the
-  effect is the same size and significance on both (§5.2).
-- **Not duration in disguise.** `ndre_peak` vs `los_thr_tree` is r = +0.078 — essentially
-  orthogonal. Duration and intensity are separable axes here, which is what makes the contrast
-  between them meaningful rather than a re-description.
-
-### 5.4 It survives fine-scale site controls — the irrigation test, partly run
-
-The leading alternative explanation is site, not tree: better-watered or better-sited trees
-have both greener canopies and faster growth. The direct instrument for this is unavailable
-(§7.2), so I tested it indirectly by absorbing site with progressively finer spatial fixed
-effects. Trees within 250 m of one another in Canberra largely share watering regime, soil,
-aspect and microclimate, so if the effect is site-driven it should collapse as the blocks
-tighten.
-
-| Site control | blocks | Δ apex height | p | ΔAGB (size-adj.) | p | n |
-|---|---|---|---|---|---|---|
-| species only | — | **+0.201** | <0.00001 | **+22.8** | 0.00001 | 5,945 |
-| + district | 7 | +0.221 | 0.00004 | +24.9 | 0.00004 | 5,945 |
-| + 1 km block | 74 | **+0.197** | <0.00001 | +23.6 | 0.00023 | 5,926 |
-| + 250 m block | 369 | **+0.197** | 0.00004 | +24.5 | 0.00205 | 5,805 |
-| + 100 m block | 1,032 | +0.128 | 0.017 | +16.3 | 0.108 | 5,224 |
-
-*NDRE standardised within species; blocks with < 4 crowns dropped; SEs clustered on species
-(so the p-values are anti-conservative — the evidence here is the **stability of the
-coefficient**, not its p-value). Retention 54.1%; `sample_defensible = no`.*
-
-**The coefficient does not move between species-only and 250 m blocks** — +0.201 to +0.197 on
-apex height, and if anything it strengthens on biomass. A site-driven artefact cannot behave
-this way. At 100 m the estimate attenuates ~35% and loses significance on the biomass
-response, but with 1,032 blocks and ~5 crowns each most of the identifying variance has been
-absorbed, so attenuation there is expected from degrees-of-freedom loss and predictor
-measurement error as well as from any residual site effect.
-
-This is the strongest single piece of evidence that the finding is a tree-level phenomenon.
-It does not fully close the irrigation question — watering could vary between adjacent trees —
-but it rules out the zone-scale version of it, which was the plausible one.
-
-### 5.5 The honest weakness
-
-Spatially blocked cross-validation (1 km blocks) gives CV R² of +0.009 to +0.047 for the three
-largest species but **negative values (−0.03 to −0.22) for the three smallest and for
-*cerris***, which is flatly null (β = +2.2, p = 0.91). Residual Moran's I is small (0.00–0.20)
-but significant in about half the models. So: the effect generalises weakly-but-positively
-where n is adequate, and not at all where it is not. Some site structure remains unmodelled.
-This was the single largest threat to the finding. §5.4 addresses the bulk of it — the effect
-is invariant to site controls down to 250 m — so what remains is residual within-block
-structure and the two small species where the model does not generalise at all. That is a
-reason for caution, not for withholding the result.
+Against the NDRE effect of +22.8 kg/SD, **that interval does not exclude a duration effect
+nearly as large.** The reviewer proposed this bound as the publishable core of the study using
+SD_LOS ≈ 10 days, which would have made it crisp; at the true within-species SD of 37.8 days it
+is not. The duration null is real but **loosely bounded**, and saying otherwise would be the
+same error in the opposite direction. Tightening it is the main thing the backfill buys.
 
 ---
 
-## 6. Interpretation against the proposal and the literature
+## 5. Effect sizes, corrected
 
-The proposal framed H1–H4 as a test between **source limitation** (growth set by
-photosynthate supply, so a longer season means more carbon and more growth) and **sink
-limitation** (growth set by the cambium's capacity to use carbon, so season length is
-irrelevant). The result splits the question along an axis the proposal did not anticipate.
+Revision 1 reported the NDRE effect as "0.46 SD" by dividing by a *robust* SD while §7.3 of the
+same document stated sd/robust-sd = 5.3 — an inflation of roughly 4×, in the self-serving
+direction. Against the within-species SD of the response:
 
-**Duration is null — which is what sink limitation predicts.** Körner (2015) argued that
-tree growth is rarely carbon-limited, and Dow et al. (2022, *Nature*) showed directly that
-cambial activity, not photosynthate supply, sets wood formation. Our duration null at the
-individual-tree scale is consistent with both. It also stands in informative contrast to the
-ecosystem-scale literature — Richardson et al. (2010) and the FLUXNET tradition find that
-longer growing seasons *do* mean more ecosystem carbon uptake. The reconciliation is that
-uptake and allocation to stem wood are different things: a longer season can raise GPP without
-raising diameter growth. Almost all satellite phenology work uses duration metrics (SOS, EOS,
-LOS), so a demonstration that duration carries no individual-tree growth signal is directly
-relevant to how that literature is used.
+| Response | β | within-species SD | **standardised** | **partial R²** | r |
+|---|---|---|---|---|---|
+| `growth_residual` | +22.8 kg | 182.8 | **+0.124 SD** | **0.012** | 0.108 |
+| `d_p95_2025` | +0.201 m | 1.07 | **+0.188 SD** | **0.032** | 0.178 |
 
-**Intensity is positive — which source limitation predicts, on a different axis.** Peak
-red-edge reflectance indexes canopy chlorophyll and leaf nitrogen, i.e. instantaneous
-photosynthetic capacity rather than the time over which it operates. That capacity predicts
-growth while duration does not suggests the binding constraint is *rate*, not *time*.
+So the effect explains **1–3% of within-species variance**, which reconciles exactly with the
+near-zero blocked CV R² that revision 1 could not explain. The two numbers were never in
+tension; one was computed against the wrong denominator.
 
-**The urban water context makes this mechanistically plausible.** Canberra oaks are
-summer-water-limited, variably irrigated, and the 2020–2025 LiDAR interval spans a wet
-2021–2022 and a dry 2023–2024. Under summer water limitation, extending the season into a
-hot dry tail adds little carbon and may cost water, so duration should be uninformative —
-while a canopy with more chlorophyll and nitrogen, likely reflecting better water and nutrient
-status, grows more. The irrigation confound John flagged earlier is the obvious alternative
-reading of the same pattern: irrigated trees may simply have both greener canopies and faster
-growth, with no physiological link between them. **This is not currently distinguishable with
-the data in hand** and is the first thing the next round must address.
+### 5.1 The site-control ladder — still valid, but it tests the wrong thing
 
-**Provenance and photoperiod (H3) are untestable here, not disproven.** The premise check is
-in the expected direction — within-tree leaf-off variability is lowest for the photoperiod
-class (SD 12.4 days) and highest for temperature-cued species (18.4 days) — but with 12–14
-species, differential data loss and no standard error, this is a suggestive descriptive
-statistic and nothing more. It is flagged `no` for differential loss across exactly the groups
-being compared, which is the most serious form of the sampling problem.
+The effect is invariant to site fixed effects down to 250 m (+0.201 → +0.197 on apex height,
+369 blocks), attenuating ~35% at 100 m. That rules out *zone-scale* siting and irrigation. It
+does **not** rule out a stable per-tree trait, which is what the placebo test says this is.
+Spatial invariance and the placebo failure are consistent: a tree's own vigour travels with the
+tree, not with its block.
 
----
+### 5.2 Spatial diagnostics, corrected
 
-## 7. What the "go" is conditional on
+Revision 1 said residual Moran's I was significant in "about half" the models. It is **16 of
+24**. `cv_r2_block1km` is **negative in 12 of 24, mean −0.025**. The largest Moran's I anywhere
+is **0.814** (H1 full, `d_p95_2025`). Inference throughout is clustered on species, but for a
+crown-level predictor the dominant dependence is spatial — that is the wrong clustering axis
+and a block-clustered refit is outstanding.
 
-### 7.1 Complete the WODN backfill (necessary)
+### 5.3 Pre-registered diagnostics that never ran, and were not reported missing
 
-Order: **WODN, 2021-03-16 → 2022-12-31, lon 149.0286–149.1571, lat −35.4172 to −35.3024.**
-Priority March–June 2021 first — that window alone reopens the 2021 season. Under the Basic
-research tier (3,000 km²/month) the full backfill needs ~30 months of quota, so it must be
-staged; an Education/Research allocation would remove the constraint.
+- `cv_r2_lodo` — **empty in all 144 rows.**
+- The §8 Moran remediation refits — **do not exist.**
+- The McPherson allometry sensitivity arm — errored out ("coefficients not yet entered").
 
-Effect: crowns with a usable phenology fit **5,996 → 11,078 (×1.85)**; species with n ≥ 300
-**6 → 9**; retention crosses the 80% gate, which converts every `no` flag in this report into
-a defensible result. Critically, the backfilled crowns are a **held-out confirmation sample for
-the NDRE finding**, which is what would let an exploratory result be promoted honestly.
-
-### 7.2 Separate irrigation from physiology (necessary)
-
-The intensity→growth result and the irrigation confound predict the same pattern: a
-better-watered tree has both a greener canopy and faster growth, with no physiological link
-between the two required.
-
-**The obvious instrument is not available.** The ACT register's `watering_coil` attribute is
-populated for **1 of 11,096 oaks** — it is effectively empty and cannot support this test.
-So the confound has to be attacked another way:
-
-1. External ACT irrigation / watering-zone or park-maintenance data, if it can be obtained —
-   this is a question to put to the ACT government contact rather than something derivable
-   from what is on disk.
-2. **A within-site design — this has now been run (§5.4), and it passes.** Absorbing site
-   with fixed effects at 1 km and 250 m leaves the coefficient essentially unchanged. The
-   remaining version of the confound requires watering to vary between trees ~100 m apart,
-   which is possible but much less likely than zone-scale watering.
-3. A **temporal falsification**: irrigation is roughly constant year to year, whereas the
-   2021–2022 wet and 2023–2024 dry contrast is not. If the NDRE→growth slope tracks the
-   drought and irrigation does not, that separates them.
-
-Routes 1 and 3 remain outstanding and should be run in the next round; route 2 is done and
-favourable.
-
-### 7.3 Reframe the paper, and switch the primary response (advisable)
-
-- **Reframe** from "does a longer season mean faster growth" (a thin null on its own) to
-  **"duration versus intensity as predictors of individual-tree growth"**, where there is a
-  null *and* a positive and the contrast is the contribution.
-- **Switch the primary response.** `growth_residual` is the worst-behaved of the four
-  (sd/robust-sd = 5.3) because Jucker's allometry squares height, so LiDAR height noise is
-  squared too. `growth_p95_slope` has a ratio of 1.68 and `d_p95_2025` 2.62. Minimum detectable
-  effect at n = 1,785 using robust spread is ~5–6% of the median increment for the apex-based
-  responses against ~15% for `growth_residual`. Use robust or winsorised estimation throughout.
-- **Retire H1 and H3 as headline claims.** Seventeen species with ~9 usable is a permanent
-  ceiling; report them as bounded nulls, not as open questions.
-
-### 7.4 Residual risk — the 20%
-
-The residual spatial-generalisation weakness (§5.5), the sub-100 m part of the irrigation
-confound (§7.2), and predictor
-attenuation (leaf-drop ICC 0.30 over 2–3 seasons ⇒ reliability 0.46–0.56, which roughly halves
-any true slope and means the duration null is "no *large* effect", not "no effect") are the
-three ways this still fails. None is fatal today; all three are testable in the next round.
+All three are exactly what would adjudicate the site confound. Their absence should have been
+stated in revision 1 and was not.
 
 ---
 
-## 8. Artefacts
+## 6. Interpretation
+
+The proposal framed H1–H4 as source limitation (longer season → more carbon → more growth)
+versus sink limitation (growth set by cambial capacity, season length irrelevant).
+
+**On duration, the result leans sink-limited but does not establish it.** Körner (2015) argued
+tree growth is rarely carbon-limited and Dow et al. (2022, *Nature*) showed cambial activity
+rather than photosynthate supply sets wood formation. Our duration null is consistent, but with
+CI (−13, +21) kg/SD it is agreement by non-contradiction, not evidence. Note also that Dow is a
+**within-tree, between-year, spring** result; ours is cross-sectional and, per Amendment 2, our
+duration variation sits almost entirely in the **autumn** limb. The estimands differ.
+
+**The claimed contrast with FLUXNET was overstated.** Revision 1 set the tree-level null against
+Richardson et al. (2010). But Richardson found **spring** phenology drives annual GPP, with
+autumn weak and sign-ambiguous. Since our variation is autumn, this is largely *agreement* with
+that literature, not an informative contrast.
+
+**Zohner et al. (2023) was omitted** though it is in the proposal's own bibliography. It
+supplies both a mechanism for negative duration–growth slopes and a reverse-causation threat
+(growth influencing subsequent phenology), and belongs in any write-up.
+
+**On intensity, the physiological reading is withdrawn.** Calling peak NDRE "instantaneous
+photosynthetic capacity" overreached: at crown scale it substantially indexes leaf area and
+canopy density, and crown volume — which this study measures — never entered the models. The
+placebo result settles it. What NDRE indexes is a persistent vigour/site trait.
+
+---
+
+## 7. What the next round must do
+
+**Gates, to run before spending imagery quota — all cheap, all on data in hand:**
+
+1. **Apply the placebo test to every predictor**, not just NDRE. Any predictor that explains
+   2015–2020 growth is not a 2021–2023 response. This should be a standing gate.
+2. **Re-cluster inference on space, not species**, and refit with order/tile fixed effects.
+   PlanetScope order footprints and LiDAR per-cell bias (−0.104 to +0.080 m, i.e. 40–50% of the
+   median increment) are two spatially coherent bias fields on the same geography; a
+   species-clustered bootstrap cannot see them.
+3. **Run the three diagnostics that silently did not run** (§5.3).
+4. **Test NDRE against `growth_p95_slope`**, the response §7.3 of revision 1 recommended
+   promoting and against which it has never been tested. Note the four omitted bootstrap rows
+   for that response are all *negative*.
+
+**Then the backfill.** Order: **WODN, 2021-03-16 → 2022-12-31, lon 149.0286–149.1571, lat
+−35.4172 to −35.3024**, March–June 2021 first. Basic tier (3,000 km²/month) needs ~30 months;
+an Education/Research allocation removes the constraint. It takes usable crowns 5,996 → 11,078,
+species with n ≥ 300 from 6 → 9, crosses the 80% gate, restores the photoperiod arm, and adds
+districts the current estimate has never seen. **It is justified independently of any finding
+in this report** — that is why the next-round verdict is GO at 85/15 while the publication
+verdict is not.
+
+**Then reconsider framing.** If the duration bound tightens materially post-backfill, a null
+paper is viable. If it does not, the contribution is the dataset and the method — 11,000
+tracked crowns with a validated three-epoch error budget is a real asset — plus the placebo
+result as a cautionary finding.
+
+**Realistic venues.** Not submittable as it stands. After the gates: *Urban Forestry & Urban
+Greening* or *Landscape and Urban Planning*, or a methods paper in *Remote Sensing of
+Environment* / *ISPRS JPRS*. *New Phytologist* only if irrigation is genuinely separated from
+physiology. **Nature-family is not realistic** — the null replicates Dow et al. (2022) with a
+weaker design and the positive is confounded.
+
+---
+
+## 8. External review
+
+`output/growth_phenology/EXTERNAL_REVIEW.md`. The reviewer scored revision 1 at **6.4**
+(N 6.5, R 5.5, L 6.5, C 7.5, I 7.0), failing the project's Rigor floor of 7.0, while endorsing
+the GO direction. Revision 2 accepts and acts on the substantive findings, above.
+
+Three of the reviewer's own numbers do not hold, and are corrected here rather than adopted:
+
+- The duration bound is **not** crisp. At the true within-species SD of leaf-on length
+  (37.8 days, not ≈10), the CI is (−13.3, +20.8) kg/SD and does not exclude an NDRE-sized
+  effect (§4.3).
+- The corrected NDRE effect is **0.124–0.188 SD** (partial R² 0.012–0.032), not 0.086 SD —
+  the right denominator is the within-species SD of the response.
+- §5.4's "cerris β = +2.2, p = 0.91" is real but came from an NDRE-only model not present in
+  `hypothesis_tests.csv`; revision 1 failed to state its provenance. It is now in
+  `ndre_site_control_ladder.csv`.
+
+The reviewer's central contribution — the placebo test — is correct, decisive, and was not
+something this analysis would have reached on its own.
+
+---
+
+## 9. Artefacts
 
 | File | Contents |
 |---|---|
-| `output/growth_phenology/hypothesis_tests.csv` | 144 models, one row each, with `sample_retention` / `sample_defensible` / `sample_caveat` |
-| `output/growth_phenology/h1_wild_cluster_bootstrap.csv` | Small-cluster correction for H1 (§4.1) |
-| `output/growth_phenology/ndre_wild_cluster_bootstrap.csv`, `ndre_site_control_ladder.csv` | The §5.2 / §5.4 robustness analyses, reproducible via `python -m treespec.ndre_robustness` |
-| `output/growth_phenology/error_budget_by_pair.csv`, `error_budget_verdicts.json` | Six pair-surface combinations, all pass |
-| `output/growth_phenology/model_summaries/` | Full statsmodels summaries per model |
-| `output/figures/fig12_duration_vs_intensity.png` | **Stage 8 headline** — the duration/intensity contrast across 24 models |
-| `output/figures/fig10_h1_species.png`, `fig10_h2_species_forest.png`, `fig10_h3_interaction.png`, `fig10_h4_wet_dry.png` | Pre-registered figures, defensibility in subtitles |
-| `output/figures/fig11_oak_phylogeny_control.png` | Study oaks on the oak phylogeny, with retention per species |
-| `output/growth_phenology/oaks.gpkg`, `oak_lidar_features.csv`, `oak_phenology_features.csv`, `oak_timeseries.nc` | The four required analysable datasets |
-| `output/growth_phenology/FEATURE_ENGINEERING_LOG.md` | Every derived variable and why |
-| `output/reports/PHENOLOGY_LIT_REVIEW_OAKS.md` | Oak leaf-phenology review, blanks preserved where unknown |
-
-**Generator–evaluator separation:** this report was written by the analysis context and has
-not been externally reviewed. `EXTERNAL_REVIEW: true` — the `peer-reviewer` pass is the next
-step and its verdict should be read alongside this one.
+| `hypothesis_tests.csv` | 144 models with retention / defensibility / caveat columns |
+| `ndre_placebo_preperiod.csv` | **The placebo test (§2)** |
+| `ndre_wild_cluster_bootstrap.csv`, `ndre_site_control_ladder.csv` | §5 robustness, via `python -m treespec.ndre_robustness` |
+| `h1_wild_cluster_bootstrap.csv` | Small-cluster correction for H1 (§4.1) |
+| `error_budget_by_pair.csv`, `error_budget_verdicts.json` | Six pair-surface combinations, all pass |
+| `output/figures/fig12_duration_vs_intensity.png` | The duration/intensity contrast — **caption must now carry the placebo failure** |
+| `output/figures/fig10_*.png`, `fig11_oak_phylogeny_control.png` | Pre-registered figures; defensibility in subtitles |
+| `oaks.gpkg`, `oak_lidar_features.csv`, `oak_phenology_features.csv`, `oak_timeseries.nc` | The four required analysable datasets |
+| `FEATURE_ENGINEERING_LOG.md` | Every derived variable and why |
 
 ---
 
-## 9. Summary
+## 10. Summary
 
-The study as pre-registered returns a null: leaf-on duration does not predict oak growth,
-between species or within them, and that null is now defensible rather than an artefact of a
-degenerate model. The study as the data actually supports returns a positive: canopy
-intensity, measured as peak red-edge reflectance, predicts growth consistently across species
-and across two independent instruments, at roughly half a standard deviation per standard
-deviation of predictor. The measurement chain is validated, the main data defect is a known
-purchasing gap with a specific fix, and the fix doubles the sample while supplying a held-out
-confirmation set.
+The pre-registered study returns a null on leaf-on duration that is real but loosely bounded —
+the data cannot exclude a duration effect nearly as large as the strongest signal in the study.
+The between-species hypotheses are permanently underpowered at ~9 usable species. The positive
+finding that revision 1 built its recommendation on — peak NDRE predicting growth — **fails a
+placebo test**: it predicts 2015–2020 growth better than 2020–2025 growth, so it indexes
+persistent tree vigour rather than a seasonal response.
 
-That is worth carrying forward. **GO — 80/20.**
+What is genuinely sound is the instrument: 11,096 crowns, three LiDAR epochs, an error budget
+that passes on all six pair-surface combinations, and a pre-registration that made this
+retraction possible rather than invisible.
+
+One more round is clearly worth it — the backfill is cheap, already planned, and justified
+regardless of any result here. Whether it yields a publication is genuinely uncertain.
+
+**UNDETERMINED — 55/45 toward continuing.** Next round: **GO — 85/15.**

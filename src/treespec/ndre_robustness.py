@@ -20,8 +20,16 @@ reproducible rather than ad hoc:
 
 NDRE is standardised WITHIN species throughout, so every estimate is a within-species effect.
 
+(C) A PLACEBO TEST, which is the one that decides the finding. NDRE is measured over the
+    2021-2023 seasons. Growth over 2015->2020 happened BEFORE that, so NDRE cannot have caused
+    it. If NDRE predicts the pre-period as strongly as the post-period, it is not measuring a
+    seasonal response at all -- it is measuring a persistent trait of the tree or its site that
+    correlates with growth in any window. It does, and more strongly, so the physiological
+    reading of the NDRE result is withdrawn (see RESULTS_INTERPRETATION.md section 2).
+
 Outputs: output/growth_phenology/ndre_wild_cluster_bootstrap.csv
          output/growth_phenology/ndre_site_control_ladder.csv
+         output/growth_phenology/ndre_placebo_preperiod.csv
 
 Usage: python -m treespec.ndre_robustness
 """
@@ -52,8 +60,9 @@ def crve(X, y, gidx, ng):
 def panel():
     from treespec.growth_tests import assemble
     d = assemble(OUT)
-    P = d.dropna(subset=["growth_residual", "d_p95_2025", "ndre_peak_tree",
-                         "knn_d_med", "district"]).copy()
+    # Keep every crown with a predictor; each analysis drops on its own response, so the
+    # placebo can reach the 2015-2020 columns that the 2020-2025 analyses do not require.
+    P = d.dropna(subset=["ndre_peak_tree", "district"]).copy()
     P["ndre_z"] = P.groupby("species").ndre_peak_tree.transform(
         lambda s: (s - s.mean()) / s.std())
     for m in (1000, 250, 100):
@@ -119,6 +128,52 @@ def ladder(P):
     return pd.DataFrame(rows)
 
 
+def placebo(P):
+    """NDRE (2021-23) against growth that PRECEDES it (2015->2020) versus growth that follows.
+
+    The 2015 epoch is only usable where the tile was flown with the canopy in a comparable
+    state, so the pre-registered leaf-state filter applies. Both windows are fitted on the
+    SAME crowns so the comparison is paired.
+    """
+    import statsmodels.formula.api as smf
+    Q = P[P.leafstate_2015.isin(["leaf-on", "autumn (early droppers bare)"])]
+    Q = Q.dropna(subset=["d_agb_jucker_1520", "d_agb_jucker_2025",
+                         "d_p95_1520", "d_p95_2025"])
+    rows = []
+    for resp, win in (("d_agb_jucker_1520", "2015-2020 (PLACEBO — precedes NDRE)"),
+                      ("d_p95_1520", "2015-2020 (PLACEBO — precedes NDRE)"),
+                      ("d_agb_jucker_2025", "2020-2025 (real)"),
+                      ("d_p95_2025", "2020-2025 (real)")):
+        m = smf.ols(f"{resp} ~ ndre_z + C(species)", data=Q).fit(
+            cov_type="cluster", cov_kwds={"groups": Q.species})
+        m0 = smf.ols(f"{resp} ~ C(species)", data=Q).fit()
+        mf = smf.ols(f"{resp} ~ ndre_z + C(species)", data=Q).fit()
+        pr = (mf.rsquared - m0.rsquared) / (1 - m0.rsquared)
+        sdw = Q.groupby("species")[resp].transform(lambda s: s.std()).mean()
+        rows.append(dict(response=resp, window=win, n=len(Q), n_species=Q.species.nunique(),
+                         beta_within_sp_sd=m.params["ndre_z"] / sdw,
+                         p=float(m.pvalues["ndre_z"]), partial_r2=pr,
+                         sample_defensible="no",
+                         sample_caveat="WODN gap; per-species retention 25-82%, palustris 42% "
+                                       "(below the 50% floor)"))
+        print(f"  {win:38s} {resp:20s} beta={rows[-1]['beta_within_sp_sd']:+7.3f} SD "
+              f"p={rows[-1]['p']:9.6f} partialR2={pr:.4f}")
+    # does anything period-specific survive conditioning on pre-period growth?
+    for resp, pre in (("d_agb_jucker_2025", "d_agb_jucker_1520"),
+                      ("d_p95_2025", "d_p95_1520")):
+        m = smf.ols(f"{resp} ~ ndre_z + {pre} + C(species)", data=Q).fit(
+            cov_type="cluster", cov_kwds={"groups": Q.species})
+        sdw = Q.groupby("species")[resp].transform(lambda s: s.std()).mean()
+        rows.append(dict(response=resp, window="2020-2025, conditioned on pre-period growth",
+                         n=len(Q), n_species=Q.species.nunique(),
+                         beta_within_sp_sd=m.params["ndre_z"] / sdw,
+                         p=float(m.pvalues["ndre_z"]), partial_r2=np.nan,
+                         sample_defensible="no", sample_caveat="see above"))
+        print(f"  {'conditioned on pre-period growth':38s} {resp:20s} "
+              f"beta={rows[-1]['beta_within_sp_sd']:+7.3f} SD p={rows[-1]['p']:9.6f}")
+    return pd.DataFrame(rows)
+
+
 def main():
     P = panel()
     print(f"panel n={len(P)}  species={P.species.nunique()}  "
@@ -127,10 +182,13 @@ def main():
     a = bootstrap(P)
     print("\n(B) site-control ladder")
     b = ladder(P)
+    print("\n(C) PLACEBO — NDRE vs growth that precedes its own measurement")
+    c = placebo(P)
     os.makedirs(OUT, exist_ok=True)
     a.to_csv(f"{OUT}/ndre_wild_cluster_bootstrap.csv", index=False)
     b.to_csv(f"{OUT}/ndre_site_control_ladder.csv", index=False)
-    print(f"\nwrote {OUT}/ndre_wild_cluster_bootstrap.csv and {OUT}/ndre_site_control_ladder.csv")
+    c.to_csv(f"{OUT}/ndre_placebo_preperiod.csv", index=False)
+    print(f"\nwrote 3 CSVs to {OUT}/")
 
 
 if __name__ == "__main__":

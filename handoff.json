@@ -1,16 +1,16 @@
 {
   "generated": "2026-09-22",
-  "project": "ACT tree species — prompt4: leaf-on duration, canopy intensity and growth in oaks",
+  "project": "ACT tree species \u2014 prompt4: leaf-on duration, canopy intensity and growth in oaks",
   "pipeline": {
-    "stage": "prompt4 Stage 8 complete — awaiting external review",
-    "next_step": "Read output/growth_phenology/EXTERNAL_REVIEW.md and reconcile it against RESULTS_INTERPRETATION.md; if the reviewer's verdict differs from GO 75/25, record both and tell John rather than silently adopting either.",
-    "last_action": "Wrote Stage 8 RESULTS_INTERPRETATION.md (verdict GO, 75/25), copied to prompts/prompt4_RESULTS.md + .docx, added Stage 8 section to the notebook, wrote output/EXPERIMENT_LOG.md.",
+    "stage": "prompt4 Stage 8 complete, revision 2 after external review",
+    "next_step": "Run the four pre-backfill gates in RESULTS_INTERPRETATION.md section 7 \u2014 they are cheap, use data in hand, and decide whether anything survives: (1) apply the placebo test to every predictor, (2) re-cluster inference on space not species and add order/tile fixed effects, (3) run cv_r2_lodo, the Moran remediation refits and the McPherson arm, all of which silently never ran, (4) test NDRE against growth_p95_slope.",
+    "last_action": "External review returned 6.4 (fails the 7.0 Rigor floor) and proposed a placebo test. I ran it: NDRE predicts 2015-2020 growth (+0.254 SD) better than 2020-2025 growth (+0.204 SD) on identical crowns, so the headline finding is withdrawn. Report rewritten as revision 2; verdict moved from GO 80/20 to UNDETERMINED 55/45.",
     "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
-    "verdict": "GO — roughly 80/20 toward publication, conditional on the WODN backfill, separating irrigation from physiology, and reframing from duration-only to duration-versus-intensity."
+    "verdict": "UNDETERMINED \u2014 55/45 toward continuing. Next round GO at 85/15 (the backfill is justified independently). Publishing the pre-registered study: NO-GO. Publishing duration-vs-intensity: NO-GO, placebo failed."
   },
   "recovery": {
     "human_checkpoint_needed": true,
-    "why": "John asked to be told the go/no-go as an explicit token. It is GO at 80/20, but the paper that is viable is NOT the one pre-registered — the headline moves from leaf-on duration (null) to duration-versus-intensity (positive on intensity). That reframing is his call.",
+    "why": "The headline finding from revision 1 is retracted. John needs to know the project's value proposition changed: the positive result is confounded, the duration null is loosely bounded (CI -13 to +21 kg/SD, which does not exclude an effect as large as the strongest signal in the study), and H1/H3 are permanently underpowered.",
     "read_first": [
       "output/growth_phenology/RESULTS_INTERPRETATION.md",
       "output/growth_phenology/EXTERNAL_REVIEW.md",
@@ -18,15 +18,22 @@
       "prompts/PREREGISTRATION_LEAFON_GROWTH.md"
     ],
     "resume_skill": "paper-writing-pipeline (only after John confirms the reframing)",
-    "do_not_rerun": ["Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 7"]
+    "do_not_rerun": [
+      "Stage 1",
+      "Stage 2",
+      "Stage 3",
+      "Stage 4",
+      "Stage 7"
+    ]
   },
   "review_state": {
-    "external_review": "peer-reviewer invoked 2026-09-22 on RESULTS_INTERPRETATION.md",
+    "external_review": "COMPLETE \u2014 output/growth_phenology/EXTERNAL_REVIEW.md, score 6.4 (N6.5 R5.5 L6.5 C7.5 I7.0), fails Rigor floor 7.0",
     "pending_fixes": [
-      "Finish separating irrigation from physiology. The zone-scale version is already ruled out (site fixed effects to 250 m leave the coefficient unchanged); what remains needs external ACT watering data or a wet-vs-dry temporal falsification. Note the register watering_coil field is populated for 1 of 11,096 oaks and is useless.",
-      "Switch the primary response from growth_residual (sd/robust-sd 5.3, because Jucker allometry squares height noise) to growth_p95_slope (1.68) or d_p95_2025 (2.62), and use robust or winsorised estimation.",
-      "Retire H1 and H3 as headline claims — 17 species with ~9 usable is a permanent ceiling, not a sample-size problem.",
-      "mcpherson_coeffs.csv still not supplied; that sensitivity arm has never run."
+      "Apply the placebo test to EVERY predictor as a standing gate, not just NDRE.",
+      "Re-cluster inference on space rather than species; add PlanetScope order and LiDAR tile fixed effects. Order footprints and per-cell LiDAR bias (-0.104 to +0.080 m, 40-50% of the median increment) are two spatially coherent bias fields on the same geography that a species-clustered bootstrap cannot see.",
+      "Run the three pre-registered diagnostics that never ran and were not reported missing: cv_r2_lodo (empty in all 144 rows), the Moran remediation refits, the McPherson allometry arm.",
+      "Test NDRE against growth_p95_slope \u2014 the response revision 1 recommended promoting, against which it has never been tested; the four omitted bootstrap rows for it are all negative.",
+      "DONE: defensibility denominator bug fixed (src/treespec/growth_tests.py:291). Per-species retention was computed against an already-filtered pool; Q. palustris is 42%, not 99%, and moves to sample_defensible = no."
     ]
   },
   "experiment_results": {
@@ -35,18 +42,19 @@
     "crowns_with_phenology_fit": 5996,
     "retention_core": 0.637,
     "retention_full": 0.541,
-    "retention_gate": 0.80,
+    "retention_gate": 0.8,
     "gate_met": false,
     "models_fitted": 144,
     "models_flagged_undefensible": 72,
     "primary_tests": "8 of 8 null, 8 of 8 flagged sample_defensible = no",
-    "headline_positive": "peak NDRE -> growth: 20/24 models significant, 20/20 positive; wild cluster bootstrap p=0.0027 (size-adjusted dAGB) and p=0.0039 (LiDAR apex height, independent instrument); effect invariant to site fixed effects down to 250 m (+0.201 -> +0.197)",
-    "error_budget": "passes all 6 pair-surface combinations; 2015 arm sigma 0.092 m vs GA spec 0.3 m"
+    "headline_positive": "WITHDRAWN. Peak NDRE predicts growth (+0.124 to +0.188 within-species SD, partial R2 0.012-0.032) but FAILS a pre-period placebo: it predicts 2015-2020 growth more strongly than 2020-2025 growth on the same crowns, so it indexes persistent tree vigour, not a seasonal response.",
+    "error_budget": "passes all 6 pair-surface combinations; 2015 arm sigma 0.092 m vs GA spec 0.3 m",
+    "duration_bound": "+3.8 kg per SD of leaf-on length, 95% CI (-13.3, +20.8). Loosely bounded \u2014 does not exclude an effect as large as the NDRE one."
   },
   "blocking_data_issue": {
-    "what": "WODN PlanetScope gap — dbee3e21 ends 2021-03-15; 270b35fb has one scene 2022-07-03 then resumes January 2023. Breaks three analysis seasons.",
+    "what": "WODN PlanetScope gap \u2014 dbee3e21 ends 2021-03-15; 270b35fb has one scene 2022-07-03 then resumes January 2023. Breaks three analysis seasons.",
     "impact": "5156 oaks (46%) have no usable phenology fit; loss is non-random and phylogenetically aligned (macrocarpa 25%, borealis 35% vs cerris 82%, lobata 95%).",
-    "not_affected": "LiDAR — all three epochs complete, error budget passes.",
+    "not_affected": "LiDAR \u2014 all three epochs complete, error budget passes.",
     "order": "WODN, 2021-03-16 to 2022-12-31, lon 149.0286-149.1571, lat -35.4172 to -35.3024; March-June 2021 first.",
     "expected_gain": "usable crowns 5996 -> 11078 (x1.85); species with n>=300 for the within-species arm 6 -> 9; also serves as a held-out confirmation sample for the exploratory NDRE finding.",
     "quota_note": "Basic tier 3000 km^2/month needs ~30 months for the full backfill; an Education/Research allocation would remove the constraint."
