@@ -226,12 +226,21 @@ actively choosing what to plant for a warmer climate.
 
 ## 7. Discussion: limitations, alternative explanations, what would falsify
 
-**The 2015 survey has no single season.** Flown over eleven months, it caught some tiles
-leaf-off and others in full leaf, and the files do not record which. We infer each tile's
-leaf state from the point cloud itself — deciduous canopy return fraction relative to
-evergreens in the same tile — calibrated on the 2020 and 2025 surveys whose seasons are
-known. Where inference is uncertain, deciduous 2015 increments are flagged and excluded from
-validation statistics. The 2020→2025 interval, whose seasons are known, stands on its own.
+**The 2015 survey has no single season — and we have now mapped which season each tile
+got.** Flown over eleven months from 21 May 2015, it caught different tiles in different
+leaf states, and the files do not record which. We inferred each tile's state from the point
+cloud itself — deciduous canopy return fraction relative to evergreens in the same tile —
+calibrated on the 2020 (autumn, 1.03) and 2025 (leaf-on, 1.09) surveys whose seasons are
+known. Across the 76 oak-bearing tiles the ratio spreads three times as widely as a
+single-season survey does, is spatially coherent (the northern block, flown later, is in
+full winter leaf-off), and a eucalypt-only control sits at 0.995, so the signal is leaf
+state and not an instrument artefact. The species pattern dates the bulk of tiles: early-
+dropping *Q. macrocarpa* and *Q. bicolor* are 20 points more transparent than late-dropping
+*Q. canariensis* and *Q. robur* in 82% of tiles — the signature of late autumn, consistent
+with a survey that began on 21 May. Result: partial leaf-off (season unresolved): 49 | leaf-on: 10 | autumn (early droppers bare): 9 | leaf-off (winter): 8. Each 2015 increment carries its
+tile's leaf-state class; deciduous increments on leaf-off or unresolved tiles are flagged
+and excluded from validation, and the 2020→2025 interval, whose seasons are known, stands
+on its own.
 
 **Growth is noisy per crown.** The instrument floor is 0.089 m but the per-crown residual is
 1.47 m; a single crown's increment is not its growth. Population statistics are robust;

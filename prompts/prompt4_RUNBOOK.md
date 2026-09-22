@@ -36,7 +36,7 @@ datasets join, are complete, and carry signal — nothing more.
 | P1 Crown layer | 11,096 *Quercus* crowns load with `lab`, `sp_list`, geometry | `preflight.json` |
 | P2 LiDAR coverage | 100% of oak crowns inside 2015, 2020 and 2025 tile sets (established 2026-09-22; re-verify) | `preflight.json` |
 | P3 PlanetScope | ≥ 95% of oak crowns have ≥ 25 clear scenes in each of seasons 2021, 2022, 2023 | `preflight.json` |
-| P4 2015 leaf state | `act2015_leafstate_by_tile.csv` exists from the v4 inference job (179569986) or is regenerated; every oak-bearing 2015 tile has a leaf-state class and confidence | `preflight.json` |
+| P4 2015 leaf state | **Done 2026-09-22** (`output/growth_phenology/act2015_leafstate_by_tile.csv`, 76 tiles, job 179569986): partial leaf-off (season unresolved): 49 | leaf-on: 10 | autumn (early droppers bare): 9 | leaf-off (winter): 8. Re-verify the file loads and every oak-bearing tile has a class | `preflight.json` |
 | P5 Tree assets | `WATERING_COIL` joins to ≥ 60% of oak crowns by point-in-polygon after reprojection to EPSG:7855 | `preflight.json` |
 | P6 Environment | laspy reads one tile per epoch; `gdal-ecw` runs `gdalinfo` | `preflight.json` |
 
@@ -68,10 +68,17 @@ computed. Amendments go in a dated appendix only. Contents:
   saturation-robust sensitivity index.
 - **Season convention:** season year 1 Jul → 30 Jun, DOS from 1 Jul, labelled by the
   January's calendar year (confirmed by John 2026-09-22).
-- **2015 leaf-state rule:** per-tile class from the deciduous/evergreen cover ratio and the
-  early-vs-late-dropper pattern; 2015→2020 increments for deciduous crowns on tiles classed
-  *leaf-off* or *uncertain* are delivered with the flag set and are **not** used in any
-  validation statistic.
+- **2015 leaf-state rule (empirical, fixed 2026-09-22):** per-tile deciduous/evergreen canopy
+  cover ratio *r*, calibrated on the known-season epochs (leaf-on 1.09, autumn 1.03, single-
+  season spread ≈ ±0.05). *r* < 0.80 → **leaf-off (winter)**; *r* ≥ 1.00 → **leaf-on**;
+  otherwise **autumn** if early droppers (*macrocarpa*, *bicolor*) sit ≥ 0.08 below late
+  droppers relative to evergreens, else **partial (unresolved)**. Confidence from crown
+  counts; ratios < 0.5 flagged for verification. Across the 76 oak-bearing tiles the ratio
+  spreads sd 0.15 (three times a single-season survey), is spatially coherent (ρ with
+  northing −0.46: the northern block was flown in winter), and the eucalypt-only control sits
+  at 0.995. 2015→2020 increments for deciduous crowns on *leaf-off* or *partial* tiles are
+  delivered flagged and excluded from validation statistics; canopy-density metrics from
+  2015 are not compared across leaf habits at all.
 - **Analyses not performed by the agent:** H1–H4 hypothesis tests. The agent stops at
   dataset validation.
 
