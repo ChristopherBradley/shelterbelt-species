@@ -38,6 +38,13 @@ for attempt in $(seq 1 60); do
     find $D -type f -size 0 -delete 2>/dev/null
   fi
 
+  # A file can be full-size-looking and still unreadable: one scene in this order survived at
+  # 247 MB of 333 MB with a broken TIFF directory. Size alone misses that class, and because
+  # the file exists the client would skip it forever. Verify and drop the unreadable ones.
+  if [ $attempt -gt 1 ]; then
+    python -m treespec.check_order "$SITE" "$ORDER" --verify --delete-corrupt --stale-min 999999 >> $LOG 2>&1
+  fi
+
   N0=$(find $D -type f 2>/dev/null | wc -l)
   echo "--- attempt $attempt  $(date '+%H:%M')  starting from $N0 files" | tee -a $LOG
 

@@ -26,6 +26,13 @@ Exit codes are meant for an `until` polling loop:
 An order can settle one or two files short of its manifest for benign reasons, so --tolerate
 allows a small shortfall to still count as done.
 
+SIZE IS NOT ENOUGH. A dropped connection can leave a raster at its full declared size with a
+broken internal TIFF directory -- one such file survived in this order at 247 MB and failed
+only on open, and because it existed the client would have skipped it forever. --verify opens
+every raster and reports the unreadable ones; --delete-corrupt removes them so the next pass
+re-fetches. Run --verify before extraction, always: a corrupt scene that reaches the pipeline
+is either a crash or, worse, silent garbage for that date.
+
 Usage:
     python -m treespec.check_order WODN a74286e6-254c-412e-9dd2-7bce289d8ac5 [--stale-min 45]
     python -m treespec.check_order --path /g/data/.../WODN/<uuid>
@@ -58,6 +65,47 @@ def _scan(order_dir):
             if st.st_size == 0:
                 empty.append(f)
     return n, bytes_, newest, empty
+
+
+def verify_rasters(order_dir, delete=False, quiet=False, in_flight_sec=300):
+    """Open every raster; a file can be full-size and still be unreadable.
+
+    Files written within `in_flight_sec` are skipped -- they may be downloading right now.
+    Returns the list of (name, size, error) for the unreadable ones.
+    """
+    import rasterio
+    d = os.path.join(order_dir, "PSScene")
+    if not os.path.isdir(d):
+        return []
+    now = time.time()
+    bad, ok, inflight = [], 0, 0
+    for f in sorted(os.listdir(d)):
+        if not f.endswith(("SR_8b_clip.tif", "udm2_clip.tif")):
+            continue
+        p = os.path.join(d, f)
+        try:
+            if now - os.path.getmtime(p) < in_flight_sec:
+                inflight += 1
+                continue
+            with rasterio.open(p) as s:
+                _ = s.bounds, s.count, s.height
+            ok += 1
+        except OSError:
+            continue
+        except Exception as e:
+            bad.append((f, os.path.getsize(p), str(e).split(":")[-1].strip()[:70]))
+    if not quiet:
+        print(f"VERIFY       {ok} readable, {len(bad)} corrupt"
+              + (f", {inflight} skipped (in flight)" if inflight else ""))
+        for f, sz, err in bad:
+            print(f"               {sz/1e6:8.1f} MB  {f}")
+            print(f"                          {err}")
+    if delete:
+        for f, _, _ in bad:
+            os.remove(os.path.join(d, f))
+        if bad and not quiet:
+            print(f"               deleted {len(bad)} corrupt file(s) for re-fetch")
+    return bad
 
 
 def check(order_dir, tolerate=0, quiet=False, stale_min=45):
@@ -140,6 +188,10 @@ def main():
                     help="allow this many outstanding files and still call it complete")
     ap.add_argument("--stale-min", type=int, default=45,
                     help="minutes with no write before a manifest-less order counts as stalled")
+    ap.add_argument("--verify", action="store_true",
+                    help="open every raster and report unreadable ones (size cannot catch these)")
+    ap.add_argument("--delete-corrupt", action="store_true",
+                    help="with --verify, delete unreadable rasters so they are re-fetched")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
 
@@ -149,6 +201,11 @@ def main():
         d = os.path.join(a.root, a.site, a.order)
     else:
         ap.error("give SITE ORDER or --path")
+
+    if a.verify:
+        bad = verify_rasters(d, delete=a.delete_corrupt, quiet=a.json)
+        if bad and not a.delete_corrupt:
+            sys.exit(5)
 
     code, info = check(d, tolerate=a.tolerate, quiet=a.json, stale_min=a.stale_min)
     if a.json:

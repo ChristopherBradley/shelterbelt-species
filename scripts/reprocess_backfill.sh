@@ -42,7 +42,13 @@ if ! python -m treespec.check_order $SITE $ORDER --stale-min 999999 >> $LOG 2>&1
   say "ABORT: order is not complete. Run check_order $SITE $ORDER for detail."
   exit 1
 fi
-say "order complete; proceeding"
+say "order complete; verifying every raster opens (size cannot catch a broken TIFF directory)"
+if ! python -m treespec.check_order $SITE $ORDER --verify --stale-min 999999 >> $LOG 2>&1; then
+  say "ABORT: corrupt rasters present. Re-run planet_resume.sh to re-fetch them, then retry."
+  say "       (check_order --verify --delete-corrupt will list and remove them)"
+  exit 2
+fi
+say "all rasters readable; proceeding"
 
 PRE='source /g/data/xe2/John/geospatenv/bin/activate
 cd '"$REPO"'
