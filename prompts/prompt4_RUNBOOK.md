@@ -1,6 +1,6 @@
 # Prompt 4 — RUNBOOK: leaf-on season and structural growth in Canberra oaks
 
-**Status: awaiting John's go.** Do not execute until he says so. This is the agent-facing
+**Status: GO given by John 2026-09-22 — executing.** This is the agent-facing
 instruction set; the science is argued in `prompts/prompt4_PROPOSAL.md`, and the design
 history is in `prompts/prompt4.md`. All three are tracked in git; `output/` is not, so every
 report written under `output/` is also copied to `prompts/` when it is final.
@@ -19,7 +19,7 @@ can re-analyse independently.
 | Setting | Value |
 |---|---|
 | Compute ceiling | 1 KSU. Halt and report if projected spend exceeds it. Estimate for this run: 80–150 SU. |
-| Concurrent jobs | 20 |
+| Concurrent jobs | 40 (raised from 20 by John, 2026-09-22) |
 | Code | `src/treespec/` in this repo; every new module has a docstring stating what it produces and why |
 | Bulk / intermediate | `/scratch/xe2/jb5097/tree-species-full-nora/growth/` |
 | Deliverables | `output/growth_phenology/` (mirrored to `prompts/` for tracked reports) |

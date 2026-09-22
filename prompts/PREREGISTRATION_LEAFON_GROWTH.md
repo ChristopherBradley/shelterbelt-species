@@ -1,0 +1,141 @@
+# Pre-registration — leaf-on season and structural growth in Canberra oaks (Prompt 4)
+
+**Frozen 2026-09-22 before any growth increment, allometric value or phenology parameter was
+computed for this study.** Written under `prompts/prompt4_RUNBOOK.md` §2. Nothing above the
+appendix is edited after this commit; amendments go in the dated appendix with their reason.
+
+Facts already known when this was written, and therefore *not* outcomes of this study:
+the Stage A 2020→2025 error budget (σ 0.089 m), the 2020→2025 apex-growth distribution and its
+flatness across starting height and crown area, the per-species leaf-drop dates, and the
+per-tile 2015 leaf-state classification. No 2015 height, no three-epoch slope, no allometric
+biomass, no double-logistic parameter and no test statistic existed at the time of freezing.
+
+---
+
+## 1. Unit of analysis
+
+The individual crown, using the fixed ACTGOV 2020 single-species polygon in all three LiDAR
+epochs (2015, 2020, 2025). Crowns are never re-segmented.
+
+## 2. Population and panels
+
+**Full panel:** all 11,096 *Quercus* crowns in the ACTGOV 2020 singles layer.
+
+**Core panel:** crowns with `agree == True`, `n_stem == 1`, `area_m2 ≥ 150`, `knn_d_med ≥ 36 m`,
+≥ 500 canopy returns (≥ 2 m) in **each** of the three epochs after density matching, ≥ 10 m
+from any tile edge in every epoch, and no overlap with another crown polygon.
+`tier`, `watering_coil`, `district` are covariates, never filters.
+
+Results are always reported for both panels side by side.
+
+## 3. Responses — LiDAR only
+
+No response derives from any PlanetScope quantity.
+
+| Symbol | Definition |
+|---|---|
+| Δp95 | change in 95th-percentile normalised height inside the polygon, density-matched clouds |
+| Δvol | change in crown volume from the 0.5 m CHM inside the polygon |
+| ΔAGB_J | change in above-ground biomass from the Jucker et al. 2017 remote-sensing allometry, AGB = a·(H·CD)^b with the published pan-tropical/temperate angiosperm coefficients, H = p95, CD = 2·√(area/π) |
+| ΔAGB_M | change in AGB from the McPherson et al. 2016 urban *Quercus* group equation (DBH from height and crown diameter, then biomass) |
+| slope_X | least-squares slope of X through the three epochs (t = 2015.7, 2020.3, 2025.1), with SE and R² |
+| **growth_residual** | **PRIMARY.** ΔAGB_J over 2020→2025 minus the null-model expectation (§4) |
+| growth_efficiency | ΔAGB_J (2020→2025) / area_m2 |
+
+The 2020→2025 interval is primary because both seasons are known. The 2015 interval is used
+only where the tile's leaf state permits (§6).
+
+## 4. Expected-growth null model
+
+Fitted once, on **stable** crowns (Stage A class) of **all genera** on oak-bearing tiles:
+
+`ΔAGB_J ~ s(p95_2020) + s(log area_m2) + genus + leaf_habit` (thin-plate splines, k = 5)
+
+Expected growth is the prediction for each oak; `growth_residual = observed − expected`. The
+null model absorbs size and taxon; phenology predictors are then tested against what a crown of
+that size and kind would be expected to add.
+
+## 5. Error-budget gates
+
+Measured on ground/pavement returns (class 2; buildings are unclassified in 2015) after
+identical processing and pulse-thinning of every epoch to the 2015 realised density.
+`bias` = median apparent Δ, `σ` = 1.4826 × MAD.
+
+| Pair | Pass | Qualified | Fail (stop) |
+|---|---|---|---|
+| 2020↔2025 | \|bias\| < 0.15, σ < 0.25 m | < 0.40, < 0.50 | σ ≥ 0.50 |
+| 2015↔2020 | same rule, **derived here** — GA's 0.3 m vertical spec for 2015 means Qualified is expected | | |
+| 2015↔2025 | same | | |
+
+A Fail on 2020↔2025 stops the study. A Fail on a 2015 pair removes that pair from delivery but
+does not stop the 2020→2025 arm.
+
+## 6. 2015 leaf state (already inferred; rule restated so it cannot drift)
+
+Per-tile class from `act2015_leafstate_by_tile.csv`: *r* = deciduous/evergreen canopy cover
+ratio. *r* < 0.80 → leaf-off; *r* ≥ 1.00 → leaf-on; else autumn if early droppers sit ≥ 0.08
+below late droppers, else unresolved. Deciduous-oak increments involving 2015 are **delivered
+with the class attached** and are **excluded from every validation statistic and every Stage 7
+model unless the tile is leaf-on or autumn-dated**. Canopy-density metrics from 2015 are never
+compared across leaf habits.
+
+## 7. Phenology and physiology predictors — PlanetScope only
+
+Fitted per crown per season on **crown-minus-ring** series; season year 1 Jul → 30 Jun, labelled
+by the January; day-of-season from 1 Jul.
+
+- Model: double logistic (Beck et al. 2006 form), fitted by bounded least squares; ≥ 25 clear
+  observations per season with both limbs sampled; bootstrap (200) for SEs.
+- Primary index NDVI_cmr; sensitivity index kNDVI_cmr.
+- Transitions: 50%-amplitude threshold (**primary**) and curvature-change-rate (secondary).
+- `los = eos − sos`. `greenness_integral_fit` = ∫(fitted − baseline) over the season;
+  `greenness_integral_raw` = trapezoid over observations. `gpp_proxy_lue` = Σ ε·fAPAR(NDVI)·PAR
+  with ε fixed and PAR from a daily climatology.
+- Per-tree predictors for Stage 7 = means over seasons **2021, 2022, 2023** after removing a
+  season fixed effect (the between-season shift is ≈ 16 days and is not between-tree variation).
+- Stability: `los_sd`, `sos_sd`, `eos_sd` across those three seasons.
+
+## 8. Stage 7 — pre-registered tests
+
+α = 0.05 for the **one primary test per hypothesis**; everything else is reported as effect
+sizes with 95% CIs and is not a significance claim. Individual crowns are the rows in every
+model. Core panel primary; Full panel alongside.
+
+| | Primary model | Primary term | Pre-listed secondaries |
+|---|---|---|---|
+| **H1** | `growth_residual ~ los_species_mean + (1 \| species)` | slope on species-mean LOS; **df = n species** | replace LOS by `greenness_integral_fit`; species-means OLS as cross-check only |
+| **H2** | pooled `growth_residual ~ los + watering + knn_d_med + district + (los \| species)` | fixed slope on LOS | per-species models (n ≥ 300): `growth_residual ~ los + greenness_integral_fit + ndre_peak + watering + knn_d_med + district`; block-1 km CV R²; leave-district-out R² |
+| **H3** | `growth_residual ~ los × phenology_control + (1 \| species)` | LOS × control interaction | premise check `los_sd ~ phenology_control + (1 \| species)`; interaction with `los_sd` in place of `phenology_control` |
+| **H4** | within species: `growth_residual ~ Δlos + Δintegral + watering + knn_d_med + district`, Δ = season 2023 − mean(2021, 2022) | slope on Δlos | interval contrast `d_agb_1520` vs `d_agb_2025` by species with `leafstate_2015` covariate, leaf-on/autumn tiles only |
+
+**Sensitivity arms (pre-listed, all reported):** *lusitanica* merged into *canariensis*; kNDVI for
+NDVI; curvature for threshold transitions; raw for fitted integral; McPherson for Jucker
+allometry; Full for Core. **Spatial diagnostic:** Moran's I on every model's residuals; if
+p < 0.05, refit with a district random intercept and report both.
+
+**Not permitted:** any predictor, filter, response transform or model not listed here as a
+primary or secondary claim. Exploratory analyses may be run but are labelled exploratory in
+every table and figure and never promoted.
+
+## 9. Predictions written down
+
+| Outcome | Reading |
+|---|---|
+| H2 slope > 0 in both control groups (H3 interaction ≈ 0) | source limitation at the individual scale |
+| H2 slope > 0 only in temperature-controlled species | growth tracks microsite, not season length |
+| H2 slope > 0 only in photoperiod-controlled species | season length per se drives growth |
+| H2 slope ≈ 0 everywhere with passed gates | sink limitation; lengthening is carbon-neutral for wood |
+| slope on integral but not on LOS | intensity matters, duration does not |
+| H4 Δlos slope > 0 | drought-season loss translates to growth loss |
+
+## 10. What stops the study
+
+2020↔2025 error-budget Fail; phenology convergence < 80% on the core panel in 2021–2023; any
+dataset short of its acceptance count; projected spend > 1 KSU; any result that would require a
+filter chosen after seeing an outcome.
+
+---
+
+## Appendix — amendments
+
+*(none)*
