@@ -7,11 +7,11 @@
 ## Pipeline Status
 
 ```
-Active idea:     [not set — fill in RESEARCH_PLAN.md]
-Stage:           not started
-Last action:     —
-Review score:    —/10
-Sections done:   0/7
+Active idea:     prompt4 — leaf-on duration, canopy intensity and growth in Canberra's oaks
+Stage:           Stage 8 complete (interpretation + go/no-go); external review pending
+Last action:     Wrote RESULTS_INTERPRETATION.md — verdict GO 75/25; logged + handoff written
+Review score:    —/10 (peer-reviewer running)
+Sections done:   0/7 (paper not started — awaiting John's call on the reframing)
 ```
 
 ---

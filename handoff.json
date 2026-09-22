@@ -1,0 +1,59 @@
+{
+  "generated": "2026-09-22",
+  "project": "ACT tree species — prompt4: leaf-on duration, canopy intensity and growth in oaks",
+  "pipeline": {
+    "stage": "prompt4 Stage 8 complete — awaiting external review",
+    "next_step": "Read output/growth_phenology/EXTERNAL_REVIEW.md and reconcile it against RESULTS_INTERPRETATION.md; if the reviewer's verdict differs from GO 75/25, record both and tell John rather than silently adopting either.",
+    "last_action": "Wrote Stage 8 RESULTS_INTERPRETATION.md (verdict GO, 75/25), copied to prompts/prompt4_RESULTS.md + .docx, added Stage 8 section to the notebook, wrote output/EXPERIMENT_LOG.md.",
+    "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
+    "verdict": "GO — roughly 75/25 toward publication, conditional on the WODN backfill, separating irrigation from physiology, and reframing from duration-only to duration-versus-intensity."
+  },
+  "recovery": {
+    "human_checkpoint_needed": true,
+    "why": "John asked to be told the go/no-go as an explicit token. It is GO at 75/25, but the paper that is viable is NOT the one pre-registered — the headline moves from leaf-on duration (null) to duration-versus-intensity (positive on intensity). That reframing is his call.",
+    "read_first": [
+      "output/growth_phenology/RESULTS_INTERPRETATION.md",
+      "output/growth_phenology/EXTERNAL_REVIEW.md",
+      "output/EXPERIMENT_LOG.md",
+      "prompts/PREREGISTRATION_LEAFON_GROWTH.md"
+    ],
+    "resume_skill": "paper-writing-pipeline (only after John confirms the reframing)",
+    "do_not_rerun": ["Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 7"]
+  },
+  "review_state": {
+    "external_review": "peer-reviewer invoked 2026-09-22 on RESULTS_INTERPRETATION.md",
+    "pending_fixes": [
+      "Separate irrigation from physiology before the NDRE finding can be called physiological — it is the leading alternative explanation and is currently untestable with data in hand.",
+      "Switch the primary response from growth_residual (sd/robust-sd 5.3, because Jucker allometry squares height noise) to growth_p95_slope (1.68) or d_p95_2025 (2.62), and use robust or winsorised estimation.",
+      "Retire H1 and H3 as headline claims — 17 species with ~9 usable is a permanent ceiling, not a sample-size problem.",
+      "mcpherson_coeffs.csv still not supplied; that sensitivity arm has never run."
+    ]
+  },
+  "experiment_results": {
+    "crowns_total": 11096,
+    "crowns_with_growth_response": 11078,
+    "crowns_with_phenology_fit": 5996,
+    "retention_core": 0.637,
+    "retention_full": 0.541,
+    "retention_gate": 0.80,
+    "gate_met": false,
+    "models_fitted": 144,
+    "models_flagged_undefensible": 72,
+    "primary_tests": "8 of 8 null, 8 of 8 flagged sample_defensible = no",
+    "headline_positive": "peak NDRE -> growth: 20/24 models significant, 20/20 positive; wild cluster bootstrap p=0.0043 (size-adjusted dAGB) and p=0.0050 (LiDAR apex height, independent instrument)",
+    "error_budget": "passes all 6 pair-surface combinations; 2015 arm sigma 0.092 m vs GA spec 0.3 m"
+  },
+  "blocking_data_issue": {
+    "what": "WODN PlanetScope gap — dbee3e21 ends 2021-03-15; 270b35fb has one scene 2022-07-03 then resumes January 2023. Breaks three analysis seasons.",
+    "impact": "5156 oaks (46%) have no usable phenology fit; loss is non-random and phylogenetically aligned (macrocarpa 25%, borealis 35% vs cerris 82%, lobata 95%).",
+    "not_affected": "LiDAR — all three epochs complete, error budget passes.",
+    "order": "WODN, 2021-03-16 to 2022-12-31, lon 149.0286-149.1571, lat -35.4172 to -35.3024; March-June 2021 first.",
+    "expected_gain": "usable crowns 5996 -> 11078 (x1.85); species with n>=300 for the within-species arm 6 -> 9; also serves as a held-out confirmation sample for the exploratory NDRE finding.",
+    "quota_note": "Basic tier 3000 km^2/month needs ~30 months for the full backfill; an Education/Research allocation would remove the constraint."
+  },
+  "prompt3_backlog": [
+    "error_budget_stable_surfaces.csv",
+    "fig08_* figures",
+    "external review of the Stage A/B reports"
+  ]
+}
