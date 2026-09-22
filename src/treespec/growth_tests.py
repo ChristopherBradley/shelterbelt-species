@@ -113,6 +113,34 @@ def cv_r2(df, formula, scheme, k=5):
     return float(1 - ((y[ok] - pred[ok]) ** 2).sum() / ((y[ok] - y[ok].mean()) ** 2).sum()) if ok.sum() > 50 else np.nan
 
 
+# ------------------------------------------------------------------ Amendment 3: defensibility
+def defensibility(n_used, n_eligible, group_retention=None, differential=False):
+    """Mechanical verdict on whether the sample can defend a model. Never editorial.
+
+    Rule fixed in pre-registration Amendment 3:
+      no         retention < 0.50, or any compared group < 0.40, or the loss is differential
+      qualified  retention < 0.80
+      yes        otherwise
+    `group_retention` is {group: retention} for the groups a model contrasts; `differential`
+    marks a model whose comparison is itself between groups that lost data unequally.
+    """
+    ret = (n_used / n_eligible) if n_eligible else float("nan")
+    worst = min(group_retention.values()) if group_retention else 1.0
+    why = []
+    if differential:
+        why.append("loss is differential across the compared groups")
+    if np.isfinite(ret) and ret < 0.50:
+        why.append(f"retention {ret:.0%} < 50%")
+    if worst < 0.40:
+        g = min(group_retention, key=group_retention.get)
+        why.append(f"group '{g}' retained only {worst:.0%}")
+    if why:
+        return ret, "no", "; ".join(why)
+    if np.isfinite(ret) and ret < 0.80:
+        return ret, "qualified", f"retention {ret:.0%} < 80%"
+    return ret, "yes", ""
+
+
 def record(rows, **kw):
     rows.append(kw); log(f"  {kw.get('hypothesis')} {kw.get('panel')} {kw.get('label')}: est {kw.get('estimate')} p {kw.get('p')}")
 
@@ -128,6 +156,19 @@ def mixed(df, formula, groups, re_formula=None, term=None):
 def run_tests(d, out):
     rows = []; os.makedirs(f"{out}/model_summaries", exist_ok=True)
     panels = {"core": d[d.core_panel.astype(bool)], "full": d}
+    # eligibility = crowns with a growth response, regardless of whether phenology survived;
+    # retention = the share of those that also carry a usable predictor
+    elig = {k: int(P.growth_residual.notna().sum()) for k, P in panels.items()}
+    sp_ret = {}
+    for k, P in panels.items():
+        g = P.groupby("species").agg(e=("growth_residual", lambda v: v.notna().sum()),
+                                     u=("los_thr_tree", lambda v: v.notna().sum()))
+        sp_ret[k] = {sp: (r.u / r.e if r.e else np.nan) for sp, r in g.iterrows()}
+    ctl_ret = {}
+    for k, P in panels.items():
+        g = P.groupby("control2").agg(e=("growth_residual", lambda v: v.notna().sum()),
+                                      u=("los_thr_tree", lambda v: v.notna().sum()))
+        ctl_ret[k] = {c: (r.u / r.e if r.e else np.nan) for c, r in g.iterrows()}
     for pname, P in panels.items():
         for resp in RESPONSES:
             prim = resp == "growth_residual"
@@ -141,10 +182,12 @@ def run_tests(d, out):
                 if b.species.nunique() < 5: continue
                 m, est, se, p = mixed(b, f"growth_residual ~ {pred}", "species", term=pred)
                 I, pI = morans_i(b.x.values, b.y.values, m.resid.values)
+                ret, verdict, why = defensibility(len(b), elig[pname], sp_ret[pname])
                 record(rows, hypothesis="H1", panel=pname, response=resp, label=f"between-species {lab}",
                        claim=claim if lab == "LOS" else "secondary", n=len(b), n_species=int(b.species.nunique()),
                        df_note="df = n species", estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
-                       moran_I=I, moran_p=pI)
+                       moran_I=I, moran_p=pI, n_eligible=elig[pname], sample_retention=round(ret, 4),
+                       sample_defensible=verdict, sample_caveat=why)
                 open(f"{out}/model_summaries/H1_{pname}_{resp}_{lab}.txt", "w").write(str(m.summary()))
                 sm = b.groupby("species").agg(y=("growth_residual", "mean"), x=(pred, "first"), n=("lab", "size"))
                 from scipy import stats
@@ -159,9 +202,12 @@ def run_tests(d, out):
             try:
                 m, est, se, p = mixed(b, f2, "species", re_formula="~los_thr_tree", term="los_thr_tree")
                 I, pI = morans_i(b.x.values, b.y.values, m.resid.values)
+                ret, verdict, why = defensibility(len(b), elig[pname], sp_ret[pname])
                 record(rows, hypothesis="H2", panel=pname, response=resp, label="pooled random-slope LOS", claim=claim,
                        n=len(b), n_species=int(b.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se,
                        ci_hi=est + 1.96 * se, p=p, moran_I=I, moran_p=pI,
+                       n_eligible=elig[pname], sample_retention=round(ret, 4),
+                       sample_defensible=verdict, sample_caveat=why,
                        slope_sd_between_species=float(np.sqrt(max(m.cov_re.iloc[1, 1], 0))) if m.cov_re.shape[0] > 1 else np.nan)
                 open(f"{out}/model_summaries/H2_pooled_{pname}_{resp}.txt", "w").write(str(m.summary()))
             except Exception as ex:
@@ -175,8 +221,11 @@ def run_tests(d, out):
                 g = g.assign(**{c: (g[c] - g[c].mean()) / g[c].std() for c in ("los_thr_tree", "greenness_integral_fit_tree", "ndre_peak_tree")})
                 m = smf.ols(fsp, data=g).fit(cov_type="HC1")
                 I, pI = morans_i(g.x.values, g.y.values, m.resid.values)
+                e_sp = int(base[base.species == sp].growth_residual.notna().sum())
+                ret, verdict, why = defensibility(len(g), e_sp)
                 record(rows, hypothesis="H2", panel=pname, response=resp, label=f"per-species {sp}", claim="secondary",
-                       n=len(g), n_species=1, estimate=float(m.params["los_thr_tree"]), se=float(m.bse["los_thr_tree"]),
+                       n=len(g), n_species=1, n_eligible=e_sp, sample_retention=round(ret, 4),
+                       sample_defensible=verdict, sample_caveat=why, estimate=float(m.params["los_thr_tree"]), se=float(m.bse["los_thr_tree"]),
                        ci_lo=float(m.conf_int().loc["los_thr_tree", 0]), ci_hi=float(m.conf_int().loc["los_thr_tree", 1]),
                        p=float(m.pvalues["los_thr_tree"]), r2=float(m.rsquared),
                        est_integral=float(m.params["greenness_integral_fit_tree"]), p_integral=float(m.pvalues["greenness_integral_fit_tree"]),
@@ -190,9 +239,14 @@ def run_tests(d, out):
                 try:
                     m, est, se, p = mixed(b3, "growth_residual ~ los_thr_tree * C(control2)", "species",
                                           term="los_thr_tree:C(control2)[T.photoperiod]")
+                    cr = {k: v for k, v in ctl_ret[pname].items() if k in ("photoperiod", "temperature", "red_oak")}
+                    spread = (max(cr.values()) - min(cr.values())) if cr else 0.0
+                    ret, verdict, why = defensibility(len(b3), elig[pname], cr, differential=spread > 0.20)
                     record(rows, hypothesis="H3", panel=pname, response=resp, label="LOS x photoperiod-vs-temperature", claim=claim,
                            n=len(b3), n_species=int(b3.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se,
                            ci_hi=est + 1.96 * se, p=p, df_note="interaction; species df",
+                           n_eligible=elig[pname], sample_retention=round(ret, 4), sample_defensible=verdict,
+                           sample_caveat=why or "control groups lost data unequally", control_retention={k: round(v, 3) for k, v in cr.items()},
                            slope_temperature=float(m.params.get("los_thr_tree", np.nan)),
                            slope_photoperiod=float(m.params.get("los_thr_tree", np.nan) + est) if np.isfinite(est) else np.nan,
                            slope_red_oak=float(m.params.get("los_thr_tree", np.nan) + m.params.get("los_thr_tree:C(control2)[T.red_oak]", np.nan)))
@@ -213,8 +267,10 @@ def run_tests(d, out):
                 try:
                     m, est, se, p = mixed(b4, "growth_residual ~ dlos + dintegral + z_knn + C(district) + n_seasons", "species", term="dlos")
                     I, pI = morans_i(b4.x.values, b4.y.values, m.resid.values)
+                    ret, verdict, why = defensibility(len(b4), elig[pname], sp_ret[pname])
                     record(rows, hypothesis="H4", panel=pname, response=resp, label="wet->dry change in LOS", claim=claim, n=len(b4),
                            n_species=int(b4.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
+                           n_eligible=elig[pname], sample_retention=round(ret, 4), sample_defensible=verdict, sample_caveat=why,
                            est_dintegral=float(m.params["dintegral"]), p_dintegral=float(m.pvalues["dintegral"]), moran_I=I, moran_p=pI)
                     open(f"{out}/model_summaries/H4_{pname}_{resp}.txt", "w").write(str(m.summary()))
                 except Exception as ex:
@@ -252,6 +308,22 @@ def run_tests(d, out):
 
 
 # ------------------------------------------------------------------ figures
+def _flag(R, hyp, panel="core", resp="growth_residual", label=None):
+    """The Amendment 3 banner for a figure: retention and verdict of the model being shown."""
+    q = R[(R.hypothesis == hyp) & (R.panel == panel) & (R.response == resp)]
+    if label:
+        q = q[q.label == label]
+    if not len(q):
+        return "SAMPLE: unknown."
+    r = q.iloc[0]
+    v = str(r.get("sample_defensible", "?")).upper()
+    ret = r.get("sample_retention", float("nan"))
+    why = r.get("sample_caveat", "") or ""
+    return (f"PROVISIONAL — sample retention {ret:.0%}, defensible: {v}."
+            + (f" {why}." if why else "")
+            + " WODN imagery gap; re-run required before publication.")
+
+
 def figures(d, R, out):
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     from treespec.pilotlib import plt_, titled, C1, C2, C3, INK2, INK3
@@ -266,7 +338,8 @@ def figures(d, R, out):
         ax.axvline(0, color=INK3, lw=1); ax.set_yticks(range(len(per))); ax.set_yticklabels([l.replace("per-species Quercus_", "Q. ") for l in per.label])
         ax.set_xlabel("standardised slope of growth residual on leaf-on length (core panel, 95% CI)")
         titled(fig, "H2 — within-species: does a longer leaf-on season predict growth?",
-               "One OLS per species (n ≥ 300) with integral, NDRE, isolation and district as covariates; slopes standardised; HC1 errors.")
+               "One OLS per species (n ≥ 300) with integral, NDRE, isolation and district as covariates; slopes standardised; HC1 errors. "
+               + _flag(R, "H2", label="pooled random-slope LOS"))
         fig.tight_layout(); fig.savefig(f"{fig_dir}/fig10_h2_species_forest.png", dpi=170); plt.close(fig)
     # fig10_2: H3 interaction — partial residual by control group
     fig, ax = plt.subplots(figsize=(7.5, 4.5))
@@ -279,7 +352,8 @@ def figures(d, R, out):
     ax.axhline(0, color=INK3, lw=1); ax.set_xlabel("leaf-on length, season-adjusted tree mean (days)"); ax.set_ylabel("growth residual, 2020→2025 (kg ΔAGB vs null model)")
     ax.set_ylim(core.growth_residual.quantile(.01), core.growth_residual.quantile(.99)); ax.legend(frameon=False, fontsize=8)
     titled(fig, "H3 — does the leaf-on → growth slope differ by phenology control?",
-           "Core panel. Photoperiod = continental N American white oaks; temperature = Mediterranean/Atlantic oaks; red oaks separate. Lines are OLS per group for display; the test is the mixed-model interaction.")
+           "Core panel. Photoperiod = continental N American white oaks; temperature = Mediterranean/Atlantic oaks; red oaks separate. "
+           "Lines are OLS per group for display; the test is the mixed-model interaction. " + _flag(R, "H3"))
     fig.tight_layout(); fig.savefig(f"{fig_dir}/fig10_h3_interaction.png", dpi=170); plt.close(fig)
     # fig10_3: H4 wet->dry change vs growth
     h4 = core.dropna(subset=["dlos"])
@@ -291,7 +365,7 @@ def figures(d, R, out):
         ax.axhline(0, color=INK3, lw=1); ax.axvline(0, color=INK3, lw=1)
         ax.set_xlabel("change in leaf-on length, dry 2023 minus wet 2021–22 (days)"); ax.set_ylabel("growth residual, 2020→2025 (kg)")
         titled(fig, "H4 — did trees that held their season through the drought grow more?",
-               "Core panel; darker = more crowns. Negative x = the season shortened in the dry year.")
+               "Core panel; darker = more crowns. Negative x = the season shortened in the dry year. " + _flag(R, "H4"))
         fig.tight_layout(); fig.savefig(f"{fig_dir}/fig10_h4_wet_dry.png", dpi=170); plt.close(fig)
     # fig10_4: H1 species means with the mixed-model line
     sm = core.groupby("species").agg(y=("growth_residual", "mean"), yse=("growth_residual", lambda v: v.std() / np.sqrt(len(v))), x=("los_species_mean", "first"), n=("lab", "size"))
@@ -305,7 +379,9 @@ def figures(d, R, out):
             xs = np.array([sm.x.min(), sm.x.max()]); ax.plot(xs, sm.y.mean() + h1.estimate.iloc[0] * (xs - sm.x.mean()), color=C1, lw=2, label=f"mixed-model slope {h1.estimate.iloc[0]:+.2f} kg/day, p={h1.p.iloc[0]:.3f}, df={int(h1.n_species.iloc[0])} species")
             ax.legend(frameon=False, fontsize=8)
         ax.axhline(0, color=INK3, lw=1); ax.set_xlabel("species-mean leaf-on length (days)"); ax.set_ylabel("mean growth residual ± s.e. (kg)")
-        titled(fig, "H1 — between species: season length vs growth", "Core panel. Points are species means for display; the test is a mixed model on individual crowns with species random intercepts, and its degrees of freedom are the number of species.")
+        titled(fig, "H1 — between species: season length vs growth",
+               "Core panel. Points are species means for display; the test is a mixed model on individual crowns with species random "
+               "intercepts, and its degrees of freedom are the number of species. " + _flag(R, "H1", label="between-species LOS"))
         fig.tight_layout(); fig.savefig(f"{fig_dir}/fig10_h1_species.png", dpi=170); plt.close(fig)
 
 
@@ -316,7 +392,11 @@ def main():
     R.to_csv(f"{a.out}/hypothesis_tests.csv", index=False)
     figures(d, R, a.out)
     prim = R[R.claim == "primary"]
-    log(f"{len(R)} models; primary rows:\n" + prim[["hypothesis", "panel", "label", "n", "n_species", "estimate", "p"]].to_string(index=False))
+    cols = ["hypothesis", "panel", "label", "n", "n_species", "estimate", "p", "sample_retention", "sample_defensible"]
+    cols = [c for c in cols if c in prim.columns]
+    log(f"{len(R)} models; primary rows:\n" + prim[cols].to_string(index=False))
+    if "sample_defensible" in R:
+        log("defensibility across all models: " + str(R.sample_defensible.value_counts().to_dict()))
 
 
 if __name__ == "__main__":
