@@ -5,9 +5,12 @@ instruction set; the science is argued in `prompts/prompt4_PROPOSAL.md`, and the
 history is in `prompts/prompt4.md`. All three are tracked in git; `output/` is not, so every
 report written under `output/` is also copied to `prompts/` when it is final.
 
-The deliverable of this run is **four analysable datasets plus their engineering log**, not
-the hypothesis tests. John runs the analysis. The agent runs a validation pass to prove the
-datasets join, are complete, and carry signal — nothing more.
+The deliverables of this run are **four analysable datasets with their engineering log, the
+pre-registered tests of H1–H4, and a report interpreting the results against the proposal
+and the literature.** Because the agent now runs the tests, every model form is fixed in the
+Stage 0 pre-registration before any growth or phenology value exists; anything not written
+there is exploratory and labelled so. The datasets are still delivered on their own so John
+can re-analyse independently.
 
 ---
 
@@ -79,15 +82,27 @@ computed. Amendments go in a dated appendix only. Contents:
   at 0.995. 2015→2020 increments for deciduous crowns on *leaf-off* or *partial* tiles are
   delivered flagged and excluded from validation statistics; canopy-density metrics from
   2015 are not compared across leaf habits at all.
-- **Analyses not performed by the agent:** H1–H4 hypothesis tests. The agent stops at
-  dataset validation.
+- **Pre-registered model forms for Stage 7** (exact formulas, link functions, covariate sets,
+  panels, CV schemes, and the one *primary* test per hypothesis — everything else is
+  exploratory and labelled so). Written here in full before any value is computed; §8 below
+  is the template. **Primary response:** growth residual on Jucker ΔAGB, 2020→2025 interval
+  (known seasons). **Primary predictor:** `los_thr` averaged over seasons 2021–2023 after
+  removing the season fixed effect. Secondary predictors (`greenness_integral_fit`,
+  `gpp_proxy_lue`, `ndre_peak`) are pre-listed, not added later.
+- **Multiplicity rule:** one primary test per hypothesis at α = 0.05; secondary predictors and
+  sensitivity arms reported with effect sizes and CIs, not as additional significance claims.
 
 ## 3. Stage 1 — Tree table → `oaks.gpkg`
 
 **Module:** `src/treespec/growth_trees.py`. **Input:** ACTGOV singles layer, register QA, tree
-assets. **Output:** `output/growth_phenology/oaks.gpkg` (EPSG:7855), one row per oak crown,
-plus `evergreen_controls.gpkg` — all evergreen crowns (*Eucalyptus*, *Casuarina*, conifers)
-on oak-bearing tiles, needed as the within-tile control for leaf state and for the null model.
+assets. **Output:** `output/growth_phenology/oaks.gpkg` (EPSG:7855), one row per oak crown.
+
+*Intermediate, not a deliverable:* `growth/intermediate/evergreen_controls.gpkg` on scratch —
+all evergreen crowns (*Eucalyptus*, *Casuarina*, conifers) on oak-bearing tiles. Three internal
+steps need it: the 2015 leaf-state inference (evergreens are the within-tile reference), the
+expected-growth null model (fitted across all genera so a species is judged against the
+population), and the flight-season artefact check (evergreens are the unaffected group). It is
+kept on scratch and documented in the engineering log; John can promote it if he wants it.
 
 | Column | Definition |
 |---|---|
@@ -181,7 +196,7 @@ columns, parameters, literature basis, module and commit hash. Plus the season-c
 helper (`dos ↔ date`), the allometry equations and coefficients used, the density-matching
 target, and the leaf-state classification rule. Copied to `prompts/` at the end.
 
-## 8. Stage 6 — Validation pass (not the hypothesis tests)
+## 8. Stage 6 — Validation pass (gate before Stage 7)
 
 `output/growth_phenology/VALIDATION.md` + figures `fig09_*`:
 
@@ -191,9 +206,67 @@ target, and the leaf-state classification rule. Copied to `prompts/` at the end.
 - phenology-fit diagnostics (convergence, method agreement, example fits);
 - **the one sanity relationship the study depends on:** greenness integral vs LOS per crown,
   to show the predictors are not degenerate;
-- explicit statement that no H1–H4 test was run.
+- **Gate:** Stage 7 runs only if every acceptance criterion in §3–§6 is met and the error
+  budget passed on the 2020→2025 pair.
 
 Update `notebooks/explore_core_products.ipynb` with a section loading the four files.
+
+## 8a. Stage 7 — Hypothesis tests (pre-registered forms only)
+
+**Module:** `src/treespec/growth_tests.py`. **Input:** the four datasets joined on `lab`.
+**Common preparation:** phenology predictors are per-tree means over seasons 2021–2023 after a
+season fixed effect is removed (the year effect is ≈ 16 days and must not enter as
+between-tree variation); the response is the Stage 2 growth residual (primary) with raw ΔAGB,
+Δp95 and growth efficiency reported alongside; `H₀` and crown area are already in the null
+model; `watering_coil`, `knn_d_med`, `district` and `tier` are covariates. Every model is fitted
+on the Core panel (primary) and the Full panel. Individual crowns are the unit throughout.
+
+| Test | Pre-registered form | What is reported |
+|---|---|---|
+| **H1 between species** | `growth_residual ~ los_species_mean + (1 \| species)`, crowns as rows | slope, SE, CI, p; **n species as the df**; species-means regression as cross-check only; repeated with `greenness_integral_fit` |
+| **H2 within species** | per species with ≥ 300 crowns: `growth_residual ~ los + integral + ndre_peak + watering + knn_d_med + district`; then pooled `growth_residual ~ los + (los \| species)` (random slopes) | standardised slopes with CIs per species; pooled slope and its between-species SD; **block-1 km CV and leave-district-out R²** for any predictive claim |
+| **H3 mechanism** | `growth_residual ~ los × phenology_control + (1 \| species)`; plasticity check `los_sd ~ phenology_control + (1 \| species)` | interaction term with CI; whether photoperiod species have lower `los_sd` (the premise) |
+| **H4 between years** | within species: `growth_residual_2025 ~ Δlos_wet→dry + Δintegral_wet→dry + covariates`, where Δ = season 2023 − mean(2021, 2022); interval contrast `d_agb_1520` vs `d_agb_2025` with `leafstate_2015` as covariate, evergreen-tile-dated crowns only | slopes with CIs; interval difference by species with the leaf-state flag honoured |
+
+**Sensitivity arms (all pre-listed):** *lusitanica* merged with *canariensis*; kNDVI in place of
+NDVI; curvature transitions in place of threshold; raw integral in place of fitted;
+McPherson allometry in place of Jucker; Full vs Core. **Spatial diagnostics:** Moran's I on
+every model's residuals; any model whose residuals are spatially autocorrelated at p < 0.05
+is refitted with a district random effect and both versions are reported.
+
+**Outputs:** `output/growth_phenology/hypothesis_tests.csv` (one row per fitted model:
+hypothesis, panel, response, predictors, n crowns, n species, estimate, SE, CI, p, R², CV R²,
+Moran's I), `model_summaries/` (full tables), figures `fig10_*` (partial-residual plots per
+hypothesis; species-slope forest plot for H2; interaction plot for H3; wet→dry change vs growth
+for H4). **Acceptance:** every pre-registered model fitted or its failure documented; no model
+present that was not pre-registered unless labelled exploratory.
+
+## 8b. Stage 8 — Interpretation report
+
+**Output:** `output/growth_phenology/RESULTS_INTERPRETATION.md`, copied to
+`prompts/prompt4_RESULTS.md` and rendered to `.docx`. Structure fixed in advance:
+
+1. **Results by hypothesis**, each read against the proposal's §6 outcome matrix — which row
+   of the matrix did the data land in, and how confidently.
+2. **The source–sink reading.** What the pattern across H1–H4 says about whether season
+   length or canopy intensity predicts increment, and whether that differs between
+   photoperiod-fixed and temperature-plastic species.
+3. **Against the literature.** Explicit comparison with Dow et al. 2022 (no growth gain from
+   earlier spring), Keenan et al. 2014 (ecosystem uptake gain), Körner 2015 (sink
+   limitation), Zohner et al. 2023 (autumn timing), Stephenson et al. 2014 (size and growth),
+   Way & Montgomery 2015 (photoperiod constraint) — agreement, disagreement, and why.
+4. **Robustness.** Which conclusions survive every sensitivity arm and which do not; the
+   spatial diagnostics; Core vs Full.
+5. **Limitations, honestly.** The 2015 leaf-state coverage (deciduous 2015 increments valid
+   on 19 of 76 tiles); per-crown growth noise; label provenance; unknown planting dates;
+   the flight-season artefact; anything that turned out to be a filter chosen after the fact.
+6. **Implications** for carbon models, allocation, individual phenology, urban provenance
+   choice; and **what the paper would claim**.
+7. **Next steps**, including the field validation survey and the eucalypt extension.
+
+**External review:** per `EXTERNAL_REVIEW: true`, the `peer-reviewer` subagent scores the report
+on the five NORA dimensions in a fresh context. The writer does not score its own work. Score
+and response are appended; up to two revision rounds.
 
 ## 9. Required outputs (the checklist John signs off)
 
@@ -201,7 +274,6 @@ Update `notebooks/explore_core_products.ipynb` with a section loading the four f
 prompts/PREREGISTRATION_LEAFON_GROWTH.md          frozen before compute
 output/growth_phenology/preflight.json
 output/growth_phenology/oaks.gpkg                  11,096 rows
-output/growth_phenology/evergreen_controls.gpkg
 output/growth_phenology/oak_lidar_features.csv     11,096 rows, 3 epochs, growth, QC
 output/growth_phenology/error_budget_by_pair.csv
 output/growth_phenology/act2015_leafstate_by_tile.csv
@@ -209,23 +281,34 @@ output/growth_phenology/oak_timeseries.nc          raw per-scene, crown/ring/cmr
 output/growth_phenology/oak_phenology_features.csv crown x season
 output/growth_phenology/FEATURE_ENGINEERING_LOG.md (also prompts/)
 output/growth_phenology/VALIDATION.md + output/figures/fig09_*.png
+output/growth_phenology/hypothesis_tests.csv       one row per pre-registered model
+output/growth_phenology/model_summaries/           full model tables
+output/figures/fig10_*.png                         H1-H4 figures
+output/growth_phenology/RESULTS_INTERPRETATION.md  + prompts/prompt4_RESULTS.md + .docx
+output/growth_phenology/EXTERNAL_REVIEW.md         peer-reviewer scores and responses
 notebooks/explore_core_products.ipynb              updated
+
+Intermediate (scratch, documented, not sign-off items):
+/scratch/.../growth/intermediate/evergreen_controls.gpkg, per-tile CHMs, per-tile stats
 output/PROJ_NOTES.md, output/EXPERIMENT_LOG.md, handoff.json
 ```
 
 ## 10. Order, gates, and estimate
 
 P1–P6 → Stage 0 (commit) → Stage 1 → Stage 2 (error-budget **gate**) → Stage 3 → Stage 4
-(convergence **gate**) → Stage 5 continuous → Stage 6 → report. Stages 1, 3 and 4 do not
-depend on Stage 2 and may run concurrently once Stage 0 is committed.
+(convergence **gate**) → Stage 5 continuous → Stage 6 (validation **gate**) → Stage 7 → Stage 8
+→ external review → report to John. Stages 1, 3 and 4 do not depend on Stage 2 and may run
+concurrently once Stage 0 is committed. Stage 7 starts only after Stage 6 passes.
 
 Compute: Stage 2 ≈ 60–100 SU (330 tile-epochs at 2 km, 48 GB jobs); Stage 3 ≈ 5 SU; Stage 4
-≈ 10–20 SU (≈ 100k double-logistic fits); total well under the ceiling. Wall-clock ≈ one
-overnight run plus a morning for validation.
+≈ 10–20 SU (≈ 100k double-logistic fits); Stage 7 ≈ 5 SU (mixed models on ~11k rows, CV
+folds); total well under the ceiling. Wall-clock ≈ one overnight run for Stages 1–6, then
+half a day for Stages 7–8 and review.
 
 ## 11. Stop conditions
 
 Any pre-flight failure; error-budget fail on any pair whose increments would be delivered;
 phenology convergence < 80% on the core panel; any dataset short of its acceptance row count;
 projected spend > 1 KSU; any quantity that turns out to need a filter chosen after seeing an
-outcome.
+outcome; **any Stage 7 model not present in the Stage 0 pre-registration** (it is dropped or
+labelled exploratory — never promoted to a primary claim).
