@@ -116,6 +116,12 @@ measuring the ground the tree sits in), and **interior** (an eroded crown) — p
 counts. Orders are keyed `SITE/PREFIX`; the two relevant to this study are the ARBO and WODN
 order families.
 
+Coverage is not assumed anywhere — `python -m treespec.coverage_report` recomputes it from
+whatever orders are on disk and writes `COVERAGE_REPORT.md` plus `fig13_coverage.png`. Re-run
+it whenever new imagery lands. It reports **structural holes** (a contiguous stretch with no
+imagery) and never ordinary sparseness, because only a hole corresponds to an order that could
+be placed.
+
 **The imagery has a hole, and it drives the whole sampling story.** `WODN_dbee3e21` ends
 2021-03-15; `WODN_270b35fb` contributes one scene on 2022-07-03 and then resumes in January
 2023. Double-logistic fitting needs both limbs of the seasonal curve, so three analysis seasons
@@ -572,6 +578,7 @@ Per-species retention is **strongly unequal**, which is why H3 in particular is 
 | fig10_* (H1–H4) | `output/figures/` | `python -m treespec.growth_tests` |
 | fig11 (phylogeny) | `output/figures/` | `python -m treespec.oak_phylogeny_fig` |
 | fig12 (duration vs intensity) | `output/figures/` | `python -m treespec.fig_duration_vs_intensity` |
+| **Coverage statistics, gaps, fig13** | `COVERAGE_REPORT.md`, `coverage_by_month.csv`, `coverage_by_season.csv`, `coverage_gaps.csv` | `python -m treespec.coverage_report` |
 
 ### Full rebuild, in order
 
@@ -588,9 +595,10 @@ qsub $W/stage3.pbs                                                 # Stage 3   ~
 for i in $(seq 0 19); do qsub -v SHARD=$i,NSHARDS=20 $W/stage4.pbs; done
 qsub -W depend=afterany:<shard ids> $W/post.pbs                    # Stages 4-collect, 2-post, 6
 qsub $W/stage7.pbs                                                 # Stage 7   ~40 min
-python -m treespec.ndre_robustness                                 # Stage 8   ~25 min
+python -m treespec.ndre_robustness                                 # Stage 8   ~35 min
 python -m treespec.fig_duration_vs_intensity
 python -m treespec.oak_phylogeny_fig
+python -m treespec.coverage_report                                 # coverage, gaps, fig13
 ```
 
 Stage-2 shards and Stage-4 shards are independent and run 40-wide. `post.pbs` is chained with
