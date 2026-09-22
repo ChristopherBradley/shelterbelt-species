@@ -83,6 +83,17 @@ variation is plastic, tracking each tree's microsite. If a longer season buys gr
 the plastic group, growth is tracking site quality, not season length. If it buys growth in
 the photoperiod group, the season itself is doing the work.
 
+**H4 (between years — the climate axis).** Seasons 2021 and 2022 were La Niña wet, 2023
+and 2024 El Niño dry. Phenology and in-season physiology are measured every season, so the
+same trees can be compared across a wet–dry contrast: how much does each tree's leaf-on
+duration and greenness integral move between years, and does that plasticity itself
+predict growth? Growth is measured on two epoch intervals only — 2015→2020 (which spans the
+2017–2019 drought and the 2019–20 Black Summer) and 2020→2025 (La Niña then El Niño) — so
+"between years" for growth means comparing those two intervals, while for phenology it is
+season-resolved. That gives three comparison axes: **between species, within species, and
+between years**, with the within-tree year-to-year plasticity of phenology as the link
+between the last two.
+
 **Corollary being tested against the literature.** The default in vegetation and carbon models
 is that a longer growing season means more carbon uptake means more growth — source
 limitation. The best individual-tree evidence (Dow et al. 2022, *Nature*: warmer springs
@@ -118,7 +129,23 @@ species, in a common garden, with growth measured structurally rather than from 
    stem cross-section. If height growth and radial growth respond differently to season
    length, that is itself a finding about allocation.
 
-5. **It has a direct model consequence.** If a longer leaf-on season does not translate to
+5. **It is a carbon-allocation question, not just a phenology one.** A longer canopy
+   season adds assimilate; whether that becomes height, crown volume, stem wood, roots or
+   reserves is the allocation problem, and it is exactly where source- and sink-limited
+   models diverge. Measuring height and crown-volume increment separately, and converting
+   both to biomass through allometry, lets the study say *where* any extra carbon went —
+   or that it did not arrive.
+
+6. **It tests whether individual phenology matters at all.** Growth models are
+   parameterised at the species or plant-functional-type level; individual-level phenology
+   is treated as noise around a species mean. If among-individual variation in leaf-on
+   duration predicts among-individual growth within a species, that noise is signal that
+   models are discarding. If it does not — which is what the sink-limitation view predicts
+   — then the very large individual variation in phenology this project has documented
+   (ICC 0.30; SD 9 days between trees within a species) is decoupled from growth, and
+   models are right to ignore it. Either outcome is informative.
+
+7. **It has a direct model consequence.** If a longer leaf-on season does not translate to
    growth even in a common garden that removes site climate, the phenology-driven
    productivity gains in ESMs are overstated for mature trees.
 
@@ -132,9 +159,24 @@ species, in a common garden, with growth measured structurally rather than from 
   against a 0.089 m hard-surface floor. The 2015 epoch is what makes this tractable: three
   points give a per-tree slope with an error estimate, and the signal accumulates over 10
   years rather than 5.
-- **Height increment slows with size.** Mature trees add crown volume laterally more than
-  apex height. Growth should be measured as both apex increment and crown-volume increment,
-  with 2020 size as a covariate.
+- **No circularity between response and predictor.** Growth is measured **only** from
+  LiDAR — height, crown volume, and allometric biomass derived from them. No growth quantity
+  is derived from a PlanetScope index, its trend, or its integral. Every phenology and
+  physiology predictor comes from PlanetScope. Any intermediate quantity built from NDVI
+  (a light-use-efficiency GPP proxy, for instance) sits on the predictor side only. This is
+  stated so the independence is visible, not assumed.
+- **Starting height is not the confound it was feared to be — measured, not assumed.** On
+  the 10,812 stable oaks, median 2020→2025 apex increment is flat across starting height:
+  0.46 m for 8 m trees, 0.41–0.47 m from 10 to 16 m, 0.48–0.56 m from 18 to 25 m. Within
+  species the rank correlation of increment with starting height is ≈ 0 (*borealis* +0.01,
+  *canariensis* +0.03, *macrocarpa* −0.02; *bicolor* +0.24 is the one exception). So
+  **absolute apex increment is the right response, with starting height as a covariate**;
+  *relative* growth (Δ/H₀) would manufacture a spurious size dependence (5.9% → 2.5% across
+  the same bins) out of a constant absolute increment. Two things to carry forward: the
+  mid-canopy (Δp50) increment *does* rise with starting height (0.52 → 1.06 m), which is
+  crown densification rather than apex growth and is partly the phenology artefact; and
+  the flat apex result is for trees already 8–25 m tall — there are essentially no small
+  oaks in the dataset, so this says nothing about juveniles.
 - **The current leaf-drop metric is contaminated by background grass.** It is computed from
   raw crown NDVI, and the 16-day year effect between 2021 and 2023 has the wrong sign for
   biology (dry year later) and the right sign for a winter-grass-floor artefact. Every
@@ -152,6 +194,46 @@ species, in a common garden, with growth measured structurally rather than from 
   `xy_only` 0.314 vs 0.174). Within-species analyses must carry spatial blocking and district
   as a covariate, or the phenology→growth relation will be a planting-scheme map.
 
+## 3a. Measuring growth: three estimates, none from NDVI
+
+**(i) Apex increment.** Δp95 per epoch pair and the three-point slope, as in Stage A. Direct,
+but a single twig's-worth of the tree.
+
+**(ii) Crown-volume increment.** Volume from the density-matched CHM within the fixed
+polygon. Integrates lateral expansion, which is how mature trees mostly grow, and is what
+the Δp50 result above says is happening.
+
+**(iii) Allometric biomass increment — the estimate that speaks to carbon.** Convert
+height and crown dimensions to above-ground biomass with allometries built for remote
+sensing: Jucker et al. 2017 (*Global Change Biology*) give AGB as a power function of
+height × crown diameter, calibrated across biomes specifically so LiDAR-measurable
+dimensions can stand in for DBH; McPherson et al. 2016 (USDA *Urban Tree Database*) give
+species-group equations for open-grown urban trees including *Quercus*, which is the growth
+form here. Run both, report the disagreement as the allometric uncertainty, and treat ΔAGB
+as the primary carbon response with (i) and (ii) as its components. The allometry is a
+transformation of LiDAR dimensions only; nothing spectral enters it.
+
+**(iv) An expected-growth null model.** Fit expected increment as a smooth function of
+starting height, species and epoch interval across all crowns; the residual — observed
+minus expected — is what the phenology predictors are tested against. This absorbs whatever
+size dependence survives and makes the between-species and within-species tests use the
+same yardstick. Pre-registered as the primary response form, with raw increment reported
+alongside.
+
+**A process-based option, on the predictor side.** A light-use-efficiency proxy for
+seasonal carbon gain — GPP ≈ ε · fAPAR(NDVI) · PAR, summed over the season — is the
+mechanistic version of the greenness integral and is worth computing as a predictor. It
+does **not** replace the LiDAR response; it sharpens the question to "does modelled
+assimilate predict measured increment?", which is the source-limitation hypothesis stated
+in its own currency.
+
+**Point-density QC — yes, flag it.** Per-crown realised density on the density-matched
+clouds: 2020 median 53.7 returns/m² (MAD-σ 9.2), 2025 median 42.2 (MAD-σ 13.2); crowns
+more than 3 MAD-σ off are 0.4% and 2.0% respectively. Flag them (`density_flag_<epoch>`),
+and additionally flag tiles whose *pre-thinning* density is anomalous, which is the
+flight-line-gap signature rather than a crown-level one. 2015's 14 pts/m² is the matching
+target for all three epochs, so its own density anomalies matter most.
+
 ---
 
 ## 4. Handling the Southern Hemisphere season
@@ -165,7 +247,8 @@ falls around DOS 60–120 (Sept–Oct), peak greenness DOS 150–240 (Dec–Feb)
 July 2021 to June 2022 — so that "season 2022" and "PlanetScope coverage in 2022" refer to
 overlapping periods rather than disjoint ones.
 
-Every phenology feature is reported in DOS with its season label. A helper converts
+**Convention confirmed by John, 2026-09-22.** Every phenology feature is reported in DOS
+with its season label. A helper converts
 DOS ↔ calendar date and is part of the feature-engineering log. Seasons 2021, 2022 and 2023
 have full autumn coverage and are the analysis seasons; 2020 and 2024 are partial and are
 carried with a coverage flag; 2025 is absent.
@@ -187,8 +270,10 @@ polygon**: `p50, p95, p99, hmean, hsd, cover, gapfrac, rumple, crown_volume, cro
 n_returns, returns_per_pulse, hard_surface_flag`. Then the growth block:
 `growth_p95_slope_m_per_yr` and `growth_volume_slope` fitted by least squares through the
 three epochs with `growth_se` and `growth_r2`; `d_p95_2015_2020, d_p95_2020_2025` separately;
-`n_epochs_valid`; the Stage A `cls`; and the per-epoch-pair error-budget sigma so John can
-weight. Include `season_2015` once the ELVIS metadata is read.
+`n_epochs_valid`; the Stage A `cls`; the per-epoch-pair error-budget sigma so John can
+weight; `agb_jucker_<epoch>`, `agb_mcpherson_<epoch>` and their Δ; `expected_growth`
+and `growth_residual` from the null model (§3a iv); `density_flag_<epoch>` and
+`tile_density_flag_<epoch>`; and `leafstate_2015` (inferred, §0) with its confidence.
 
 ### 5.3 `oak_timeseries.nc` — the raw series
 An xarray Dataset, NetCDF4, dims `(tree, time)`, coords `lab`, `time` (datetime64),
@@ -202,9 +287,11 @@ Per crown × season, from crown-minus-ring NDVI (and a second index as sensitivi
 
 - **Season timing:** `sos` (start of season), `eos` (end), `los` (length = eos − sos),
   `peak_dos`, all in DOS; each with a fit standard error.
-- **Season magnitude:** `amplitude`, `peak_value`, `baseline_min`, `greenness_integral`
-  (area under the fitted curve above baseline — the closest remote-sensing proxy for
-  seasonal carbon gain), `greenup_rate`, `senescence_rate`.
+- **Season magnitude:** `amplitude`, `peak_value`, `baseline_min`,
+  `greenness_integral_fit` (area under the fitted curve above baseline) **and**
+  `greenness_integral_raw` (trapezoid over the observations) — both, per John; the fitted
+  one is primary and the data decide — plus `gpp_proxy_lue` (§3a), `greenup_rate`,
+  `senescence_rate`.
 - **In-season physiology:** `ndre_peak`, `cire_peak` (chlorophyll), `psri_onset_dos`
   (carotenoid/senescence onset), `ndyi_max` and its date, `summer_dip_depth` (the Dec–Jan
   NDVI depression eucalypts show; test whether oaks show it under heat), `red_edge_slope`.
@@ -242,15 +329,18 @@ growth.
 
 ## 7. Analysis sketch — for John, not the agent
 
-Growth = per-tree slope of p95 and of crown volume across 2015/2020/2025, with size-at-2020
-as covariate. Phenology = season-mean LOS, greenness integral, and physiology features over
+Growth = the §3a residual (primary), with raw Δp95, Δvolume and ΔAGB alongside; starting
+height enters the null model, so it is controlled by construction. Three axes: Phenology = season-mean LOS, greenness integral, and physiology features over
 seasons 2021–2023, **year-adjusted**. H1: mixed model, individual crowns, species random
 intercept, species-mean LOS as fixed effect (~8–10 species df; report the cross-check on
 means alongside, never instead). H2: within each of the eight well-sampled species,
 growth ~ LOS + integral + size + isolation + district + watering, block-1 km folds,
 leave-district-out as the transfer test. H3: the H2 slope as a function of
 `phenology_control`, and within-tree `los_sd` as the empirical check that photoperiod
-species really are less plastic. Sensitivity arms: *lusitanica* merged with *canariensis*;
+species really are less plastic. **H4 (between years):** per-tree phenology change from the
+wet seasons (2021, 2022) to the dry one (2023) as a predictor of 2020→2025 growth — do trees
+that held their season through the drought grow more? — and the 2015→2020 vs 2020→2025
+increments compared as two climate intervals, with the 2015 leaf-state covariate. Sensitivity arms: *lusitanica* merged with *canariensis*;
 core panel vs full; NDVI vs kNDVI; threshold vs curvature transitions.
 
 ## 8. Pre-registered gates before any growth is interpreted
@@ -278,4 +368,9 @@ coverage shortfall. Native/exotic is not a variable anywhere in this study.
    The crown-level join rate is measured at execution.
 3. Decide whether the greenness integral uses the fitted curve or the raw observations
    (recommend fitted, with raw as sensitivity).
-4. John to confirm the season-year labelling convention in §4.
+4. ~~Season-year labelling~~ — confirmed 2026-09-22.
+5. ~~Greenness integral: fitted or raw~~ — both, fitted primary (John, 2026-09-22).
+6. ~~Density QC flag~~ — yes; per-crown and per-tile flags specified in §3a.
+7. John's message of 2026-09-22 ends "Also try" — the rest is missing and is requested.
+8. Choice of allometry set (Jucker 2017 global vs McPherson 2016 urban) is not a decision
+   to make in advance: run both and report the spread.
