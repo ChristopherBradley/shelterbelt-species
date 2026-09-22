@@ -257,6 +257,134 @@ ax.set_title("removal and dieback candidates (first 2,000)"); ax.set_axis_off()
 plt.show()
 """)
 
+md("""
+---
+
+# Part 2 — Prompt 4: leaf-on season and growth
+
+Four datasets, all keyed on `lab`, plus the frozen pre-registration
+(`prompts/PREREGISTRATION_LEAFON_GROWTH.md`) and the feature log
+(`output/growth_phenology/FEATURE_ENGINEERING_LOG.md`).
+
+**Three things to know before using them.**
+
+1. **Growth comes only from LiDAR; phenology only from PlanetScope.** Nothing on the growth side
+   is derived from a vegetation index, so a phenology-growth correlation is not circular by
+   construction.
+2. **The 2015 epoch has no single season.** It was flown 21 May 2015 - 5 Apr 2016, so each 2 km
+   cell carries an inferred `leafstate_2015`. Deciduous 2015 increments are only interpretable
+   where that is `leaf-on` or `autumn ...`; on `leaf-off` and `unresolved` cells they are flagged.
+   The 2020->2025 interval, whose seasons are known, stands on its own.
+3. **Season year runs 1 Jul - 30 Jun and is labelled by its January**, and `dos` counts days from
+   1 July, so the southern growing season is a contiguous window rather than split across New Year.
+""")
+
+code("""
+GROWTH    = REPO / "output/growth_phenology"
+OAKS      = GROWTH / "oaks.gpkg"                       # 11,096 crowns: labels, priors, panel flags
+OAK_LIDAR = GROWTH / "oak_lidar_features.csv"          # structure 2015/2020/2025 + growth + QC
+OAK_TS    = GROWTH / "oak_timeseries.nc"               # raw per-scene PlanetScope (tree x time)
+OAK_PHEN  = GROWTH / "oak_phenology_features.csv"      # crown x season phenology + physiology
+TESTS     = GROWTH / "hypothesis_tests.csv"            # Stage 7, one row per pre-registered model
+for p in (OAKS, OAK_LIDAR, OAK_TS, OAK_PHEN, TESTS):
+    print(f"{p.name:34s} {'yes' if p.exists() else 'NOT YET'}")
+""")
+
+md("## P4.1 Trees, structure and growth")
+
+code("""
+import geopandas as gpd
+oaks = gpd.read_file(OAKS, layer="oaks")
+lid  = pd.read_csv(OAK_LIDAR, low_memory=False)
+d = oaks.drop(columns="geometry").merge(lid.drop(columns=[c for c in lid.columns if c in oaks.columns and c != "lab"]), on="lab")
+print(f"{len(d):,} oaks | core panel {int(d.core_panel.sum()):,} | 3 valid epochs {int((d.n_epochs_valid_p95==3).sum()):,}")
+d[["lab","sp_list","section","phenology_control","p95_2015","p95_2020","p95_2025",
+   "d_p95_2025","d_agb_jucker_2025","growth_residual","leafstate_2015","core_panel"]].head()
+""")
+
+md("""### Growth distribution
+
+`growth_residual` is the primary response: biomass increment minus what the null model expects for
+a crown of that size, species and leaf habit. Use it rather than raw increment when comparing
+species, and remember the per-crown noise floor - population statistics are sound, a single
+crown's number is not.
+""")
+
+code("""
+core = d[d.core_panel.astype(bool)]
+fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+for ax, col in zip(axes, ["d_p95_2025", "d_agb_jucker_2025", "growth_residual"]):
+    v = core[col].dropna(); lo, hi = v.quantile(.01), v.quantile(.99)
+    ax.hist(v.clip(lo, hi), bins=70, color="#2a78d6"); ax.axvline(0, color="#52514e", lw=1)
+    ax.set_title(f"{col} | median {v.median():+.2f}", fontsize=9)
+plt.tight_layout(); plt.show()
+core.groupby("sp_list")["growth_residual"].agg(["size","median"]).query("size >= 100").round(1)
+""")
+
+md("## P4.2 Phenology, and the season convention in practice")
+
+code("""
+ph = pd.read_csv(OAK_PHEN, low_memory=False)
+an = ph[ph.season_year.isin([2021, 2022, 2023]) & ph.fit_converged.fillna(False)]
+print(f"{len(ph):,} crown-seasons | converged in 2021-23: {ph[ph.season_year.isin([2021,2022,2023])].fit_converged.mean():.1%}")
+print("season-year meaning: season 2023 = 1 Jul 2022 -> 30 Jun 2023; dos 0 = 1 July")
+an.groupby("season_year")[["sos_thr","eos_thr","los_thr","greenness_integral_fit"]].median().round(1)
+""")
+
+md("""**Season effects are large.** Before comparing trees, remove the season fixed effect - the
+between-season shift in leaf-off date is of order two weeks and is not between-tree variation.
+""")
+
+code("""
+per_tree = []
+for v in ["los_thr", "greenness_integral_fit"]:
+    s = an[["lab","season_year",v]].dropna()
+    eff = s.groupby("season_year")[v].mean(); grand = s[v].mean()
+    adj = s.assign(a=s[v] - s.season_year.map(eff) + grand).groupby("lab").a.mean().rename(v + "_tree")
+    per_tree.append(adj)
+pt = pd.concat(per_tree, axis=1).reset_index()
+m = core.merge(pt, on="lab")
+print(f"{len(m):,} crowns with both growth and phenology")
+m.plot.scatter("los_thr_tree", "growth_residual", s=3, alpha=.15, figsize=(6,4));
+plt.axhline(0, color="#52514e", lw=1); plt.xlabel("leaf-on length, season-adjusted (days)"); plt.show()
+""")
+
+md("## P4.3 The raw time series for one tree")
+
+code("""
+import netCDF4
+with netCDF4.Dataset(OAK_TS) as nc:
+    labs = nc["lab"][:]; sy = nc["season_year"][:]; dos = nc["dos"][:]
+    i = int(np.flatnonzero(labs == int(core.lab.iloc[0]))[0])
+    cmr = np.ma.filled(nc["ndvi_cmr"][i, :], np.nan)
+    crown = np.ma.filled(nc["ndvi_crown"][i, :], np.nan)
+    ring = np.ma.filled(nc["ndvi_ring"][i, :], np.nan)
+fig, ax = plt.subplots(figsize=(9, 4))
+for s, c in zip([2021, 2022, 2023], ["#2a78d6", "#eb6834", "#1baf7a"]):
+    k = (sy == s) & np.isfinite(cmr)
+    ax.scatter(dos[k], cmr[k], s=8, color=c, label=f"season {s} (crown-minus-ring)")
+k = (sy == 2023) & np.isfinite(crown)
+ax.scatter(dos[k], crown[k], s=8, color="#8a8a85", alpha=.4, label="2023 crown (raw)")
+ax.set_xlabel("day of season (0 = 1 July)"); ax.set_ylabel("NDVI"); ax.legend(fontsize=8, frameon=False)
+ax.set_title(f"lab {int(core.lab.iloc[0])}  {core.sp_list.iloc[0]}"); plt.show()
+""")
+
+md("""## P4.4 Stage 7 results
+
+One row per pre-registered model. `claim` separates the **primary** test of each hypothesis from
+secondaries, cross-checks and sensitivity arms - only the primary rows carry a significance claim,
+and H1's degrees of freedom are the number of species, not the number of crowns.
+""")
+
+code("""
+if TESTS.exists():
+    R = pd.read_csv(TESTS)
+    print(R.groupby(["hypothesis","claim"]).size().to_string())
+    display(R[R.claim == "primary"][["hypothesis","panel","label","n","n_species","estimate","ci_lo","ci_hi","p"]].round(4))
+else:
+    print("Stage 7 has not run yet.")
+""")
+
 nb["cells"] = C
 nb.metadata["kernelspec"] = {"display_name": "Python 3", "language": "python", "name": "python3"}
 with open("notebooks/explore_core_products.ipynb", "w") as f:
