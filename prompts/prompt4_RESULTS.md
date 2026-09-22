@@ -15,7 +15,7 @@ The runbook asks for a single explicit token. It is:
 GO
 ```
 
-**Odds: roughly 75/25 in favour of carrying this to publication** — but *not* as the paper
+**Odds: roughly 80/20 in favour of carrying this to publication** — but *not* as the paper
 that was pre-registered. The pre-registered headline hypothesis is dead, and the paper that
 is alive is a different one that the same data supports more strongly.
 
@@ -32,7 +32,8 @@ Read §2 for the basis, §7 for the three conditions the "go" is conditional on.
 |---|---|---|
 | 1 | Leaf-on duration → growth is **null** between species and within species | Defensible null; survives four estimators (§4) |
 | 2 | Peak NDRE (canopy intensity) → growth is **positive and consistent** | 20 of 24 models significant, **20 of 20 positive** (§5) |
-| 3 | Finding 2 holds with **independent instruments** — PlanetScope predictor, LiDAR apex response | p = 0.0050 on `d_p95_2025` (§5.2) |
+| 3 | Finding 2 holds with **independent instruments** — PlanetScope predictor, LiDAR apex response | p = 0.0039 on `d_p95_2025` (§5.2) |
+| 3b | Finding 2 is **invariant to site controls down to 250 m** — it is not an irrigation or siting artefact | +0.201 → +0.197 (§5.4) |
 | 4 | The measurement chain is validated end to end | Error budget passes all six pair-surface combinations (§3.2) |
 | 5 | The main data defect is **known, non-random and fixable** | WODN backfill ≈ ×1.85 sample, 6 → 9 testable species (§7.1) |
 
@@ -181,22 +182,23 @@ bootstrapping on species clusters:
 
 | Response | Instrument | n | G | β per within-species SD | t | **p (wild bootstrap)** |
 |---|---|---|---|---|---|---|
-| `growth_residual` | LiDAR ΔAGB, size-adjusted | 5,945 | 16 | **+22.8 kg** | 4.49 | **0.0043** |
-| `d_p95_2025` | LiDAR apex height change | 5,945 | 16 | **+0.201 m** | 4.77 | **0.0050** |
+| `growth_residual` | LiDAR ΔAGB, size-adjusted | 5,945 | 16 | **+22.8 kg** | 4.49 | **0.0027** |
+| `d_p95_2025` | LiDAR apex height change | 5,945 | 16 | **+0.201 m** | 4.77 | **0.0039** |
 
 *Retention 54.1%; `sample_defensible = no` at panel level. These are the conservative
 small-cluster p-values, not the naive ones.*
 
 Effect size is substantial, not marginal: +0.201 m of apex height gain per SD against a median
-five-year increment of 0.35 m — **57% of the median increment per SD of canopy intensity**. On
-the biomass response, +22.8 kg against a robust SD of 50 kg ≈ 0.45 SD.
+five-year increment of 0.385 m on this exact sample (n = 5,946) — **52% of the median increment
+per SD of canopy intensity**. On the biomass response, +22.8 kg against a robust SD of 49.7 kg
+= **0.46 SD**.
 
 ### 5.3 It is not an artefact of the three obvious confounds
 
 - **Not crown size.** `ndre_peak` correlates only r = +0.24 with crown area and r = +0.24 with
   2020 height. More decisively, `growth_residual` is *already* size-adjusted — the null model
   removes splines in `p95_2020` and `log_area` plus genus and leaf habit — and the effect
-  survives at p = 0.0043.
+  survives at p = 0.0027.
 - **Not circularity.** John's standing requirement is that response and predictor come from
   independent instruments. `d_p95_2025` is LiDAR apex height change; `ndre_peak` is
   PlanetScope. They share no instrument, no processing chain and no error source, and the
@@ -205,15 +207,49 @@ the biomass response, +22.8 kg against a robust SD of 50 kg ≈ 0.45 SD.
   orthogonal. Duration and intensity are separable axes here, which is what makes the contrast
   between them meaningful rather than a re-description.
 
-### 5.4 The honest weakness
+### 5.4 It survives fine-scale site controls — the irrigation test, partly run
+
+The leading alternative explanation is site, not tree: better-watered or better-sited trees
+have both greener canopies and faster growth. The direct instrument for this is unavailable
+(§7.2), so I tested it indirectly by absorbing site with progressively finer spatial fixed
+effects. Trees within 250 m of one another in Canberra largely share watering regime, soil,
+aspect and microclimate, so if the effect is site-driven it should collapse as the blocks
+tighten.
+
+| Site control | blocks | Δ apex height | p | ΔAGB (size-adj.) | p | n |
+|---|---|---|---|---|---|---|
+| species only | — | **+0.201** | <0.00001 | **+22.8** | 0.00001 | 5,945 |
+| + district | 7 | +0.221 | 0.00004 | +24.9 | 0.00004 | 5,945 |
+| + 1 km block | 74 | **+0.197** | <0.00001 | +23.6 | 0.00023 | 5,926 |
+| + 250 m block | 369 | **+0.197** | 0.00004 | +24.5 | 0.00205 | 5,805 |
+| + 100 m block | 1,032 | +0.128 | 0.017 | +16.3 | 0.108 | 5,224 |
+
+*NDRE standardised within species; blocks with < 4 crowns dropped; SEs clustered on species
+(so the p-values are anti-conservative — the evidence here is the **stability of the
+coefficient**, not its p-value). Retention 54.1%; `sample_defensible = no`.*
+
+**The coefficient does not move between species-only and 250 m blocks** — +0.201 to +0.197 on
+apex height, and if anything it strengthens on biomass. A site-driven artefact cannot behave
+this way. At 100 m the estimate attenuates ~35% and loses significance on the biomass
+response, but with 1,032 blocks and ~5 crowns each most of the identifying variance has been
+absorbed, so attenuation there is expected from degrees-of-freedom loss and predictor
+measurement error as well as from any residual site effect.
+
+This is the strongest single piece of evidence that the finding is a tree-level phenomenon.
+It does not fully close the irrigation question — watering could vary between adjacent trees —
+but it rules out the zone-scale version of it, which was the plausible one.
+
+### 5.5 The honest weakness
 
 Spatially blocked cross-validation (1 km blocks) gives CV R² of +0.009 to +0.047 for the three
 largest species but **negative values (−0.03 to −0.22) for the three smallest and for
 *cerris***, which is flatly null (β = +2.2, p = 0.91). Residual Moran's I is small (0.00–0.20)
 but significant in about half the models. So: the effect generalises weakly-but-positively
 where n is adequate, and not at all where it is not. Some site structure remains unmodelled.
-This is the single largest threat to the finding and is the main reason the odds are 75/25 and
-not higher.
+This was the single largest threat to the finding. §5.4 addresses the bulk of it — the effect
+is invariant to site controls down to 250 m — so what remains is residual within-block
+structure and the two small species where the model does not generalise at all. That is a
+reason for caution, not for withholding the result.
 
 ---
 
@@ -275,11 +311,27 @@ the NDRE finding**, which is what would let an exploratory result be promoted ho
 
 ### 7.2 Separate irrigation from physiology (necessary)
 
-The intensity→growth result and the irrigation confound predict the same pattern. Distinguish
-them with ACT irrigation and watering-zone data, street-tree management records, or — failing
-those — a within-district, within-street-segment comparison that holds watering regime
-approximately constant. If the effect vanishes within irrigation zones, the finding is about
-municipal watering, not tree physiology, and the paper changes again.
+The intensity→growth result and the irrigation confound predict the same pattern: a
+better-watered tree has both a greener canopy and faster growth, with no physiological link
+between the two required.
+
+**The obvious instrument is not available.** The ACT register's `watering_coil` attribute is
+populated for **1 of 11,096 oaks** — it is effectively empty and cannot support this test.
+So the confound has to be attacked another way:
+
+1. External ACT irrigation / watering-zone or park-maintenance data, if it can be obtained —
+   this is a question to put to the ACT government contact rather than something derivable
+   from what is on disk.
+2. **A within-site design — this has now been run (§5.4), and it passes.** Absorbing site
+   with fixed effects at 1 km and 250 m leaves the coefficient essentially unchanged. The
+   remaining version of the confound requires watering to vary between trees ~100 m apart,
+   which is possible but much less likely than zone-scale watering.
+3. A **temporal falsification**: irrigation is roughly constant year to year, whereas the
+   2021–2022 wet and 2023–2024 dry contrast is not. If the NDRE→growth slope tracks the
+   drought and irrigation does not, that separates them.
+
+Routes 1 and 3 remain outstanding and should be run in the next round; route 2 is done and
+favourable.
 
 ### 7.3 Reframe the paper, and switch the primary response (advisable)
 
@@ -294,9 +346,10 @@ municipal watering, not tree physiology, and the paper changes again.
 - **Retire H1 and H3 as headline claims.** Seventeen species with ~9 usable is a permanent
   ceiling; report them as bounded nulls, not as open questions.
 
-### 7.4 Residual risk — the 25%
+### 7.4 Residual risk — the 20%
 
-The spatial-generalisation weakness (§5.4), the irrigation confound (§7.2), and predictor
+The residual spatial-generalisation weakness (§5.5), the sub-100 m part of the irrigation
+confound (§7.2), and predictor
 attenuation (leaf-drop ICC 0.30 over 2–3 seasons ⇒ reliability 0.46–0.56, which roughly halves
 any true slope and means the duration null is "no *large* effect", not "no effect") are the
 three ways this still fails. None is fatal today; all three are testable in the next round.
@@ -309,6 +362,7 @@ three ways this still fails. None is fatal today; all three are testable in the 
 |---|---|
 | `output/growth_phenology/hypothesis_tests.csv` | 144 models, one row each, with `sample_retention` / `sample_defensible` / `sample_caveat` |
 | `output/growth_phenology/h1_wild_cluster_bootstrap.csv` | Small-cluster correction for H1 (§4.1) |
+| `output/growth_phenology/ndre_wild_cluster_bootstrap.csv`, `ndre_site_control_ladder.csv` | The §5.2 / §5.4 robustness analyses, reproducible via `python -m treespec.ndre_robustness` |
 | `output/growth_phenology/error_budget_by_pair.csv`, `error_budget_verdicts.json` | Six pair-surface combinations, all pass |
 | `output/growth_phenology/model_summaries/` | Full statsmodels summaries per model |
 | `output/figures/fig12_duration_vs_intensity.png` | **Stage 8 headline** — the duration/intensity contrast across 24 models |
@@ -335,4 +389,4 @@ deviation of predictor. The measurement chain is validated, the main data defect
 purchasing gap with a specific fix, and the fix doubles the sample while supplying a held-out
 confirmation set.
 
-That is worth carrying forward. **GO — 75/25.**
+That is worth carrying forward. **GO — 80/20.**

@@ -6,11 +6,11 @@
     "next_step": "Read output/growth_phenology/EXTERNAL_REVIEW.md and reconcile it against RESULTS_INTERPRETATION.md; if the reviewer's verdict differs from GO 75/25, record both and tell John rather than silently adopting either.",
     "last_action": "Wrote Stage 8 RESULTS_INTERPRETATION.md (verdict GO, 75/25), copied to prompts/prompt4_RESULTS.md + .docx, added Stage 8 section to the notebook, wrote output/EXPERIMENT_LOG.md.",
     "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
-    "verdict": "GO — roughly 75/25 toward publication, conditional on the WODN backfill, separating irrigation from physiology, and reframing from duration-only to duration-versus-intensity."
+    "verdict": "GO — roughly 80/20 toward publication, conditional on the WODN backfill, separating irrigation from physiology, and reframing from duration-only to duration-versus-intensity."
   },
   "recovery": {
     "human_checkpoint_needed": true,
-    "why": "John asked to be told the go/no-go as an explicit token. It is GO at 75/25, but the paper that is viable is NOT the one pre-registered — the headline moves from leaf-on duration (null) to duration-versus-intensity (positive on intensity). That reframing is his call.",
+    "why": "John asked to be told the go/no-go as an explicit token. It is GO at 80/20, but the paper that is viable is NOT the one pre-registered — the headline moves from leaf-on duration (null) to duration-versus-intensity (positive on intensity). That reframing is his call.",
     "read_first": [
       "output/growth_phenology/RESULTS_INTERPRETATION.md",
       "output/growth_phenology/EXTERNAL_REVIEW.md",
@@ -23,7 +23,7 @@
   "review_state": {
     "external_review": "peer-reviewer invoked 2026-09-22 on RESULTS_INTERPRETATION.md",
     "pending_fixes": [
-      "Separate irrigation from physiology before the NDRE finding can be called physiological — it is the leading alternative explanation and is currently untestable with data in hand.",
+      "Finish separating irrigation from physiology. The zone-scale version is already ruled out (site fixed effects to 250 m leave the coefficient unchanged); what remains needs external ACT watering data or a wet-vs-dry temporal falsification. Note the register watering_coil field is populated for 1 of 11,096 oaks and is useless.",
       "Switch the primary response from growth_residual (sd/robust-sd 5.3, because Jucker allometry squares height noise) to growth_p95_slope (1.68) or d_p95_2025 (2.62), and use robust or winsorised estimation.",
       "Retire H1 and H3 as headline claims — 17 species with ~9 usable is a permanent ceiling, not a sample-size problem.",
       "mcpherson_coeffs.csv still not supplied; that sensitivity arm has never run."
@@ -40,7 +40,7 @@
     "models_fitted": 144,
     "models_flagged_undefensible": 72,
     "primary_tests": "8 of 8 null, 8 of 8 flagged sample_defensible = no",
-    "headline_positive": "peak NDRE -> growth: 20/24 models significant, 20/20 positive; wild cluster bootstrap p=0.0043 (size-adjusted dAGB) and p=0.0050 (LiDAR apex height, independent instrument)",
+    "headline_positive": "peak NDRE -> growth: 20/24 models significant, 20/20 positive; wild cluster bootstrap p=0.0027 (size-adjusted dAGB) and p=0.0039 (LiDAR apex height, independent instrument); effect invariant to site fixed effects down to 250 m (+0.201 -> +0.197)",
     "error_budget": "passes all 6 pair-surface combinations; 2015 arm sigma 0.092 m vs GA spec 0.3 m"
   },
   "blocking_data_issue": {

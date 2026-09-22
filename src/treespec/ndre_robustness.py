@@ -1,0 +1,137 @@
+"""Stage 8 robustness for the peak-NDRE -> growth finding.
+
+Two analyses that are load-bearing in RESULTS_INTERPRETATION.md and therefore must be
+reproducible rather than ad hoc:
+
+(A) Restricted wild cluster bootstrap, clustering on species. Stage 7's cluster-robust SEs
+    are computed over 15-17 species clusters, where the sandwich estimator is sharply
+    downward-biased -- that is what made H1 look significant at p=0.0001 when it is not.
+    Cameron, Gelbach & Miller (2008) is the standard remedy: impose the null, resample the
+    residuals with Rademacher weights at the cluster level, and compare the observed t to the
+    bootstrap distribution of t.
+
+(B) A site-control ladder. The leading alternative explanation for the NDRE result is site --
+    better-watered trees have both greener canopies and faster growth. The ACT register's
+    watering attribute is populated for 1 of 11,096 oaks and cannot test this, so site is
+    absorbed with progressively finer spatial fixed effects instead. If the effect is
+    site-driven it should collapse as the blocks tighten; if it is a tree-level phenomenon
+    the coefficient should hold. The evidence is the STABILITY OF THE COEFFICIENT, not the
+    p-values, which remain anti-conservative at 16 clusters.
+
+NDRE is standardised WITHIN species throughout, so every estimate is a within-species effect.
+
+Outputs: output/growth_phenology/ndre_wild_cluster_bootstrap.csv
+         output/growth_phenology/ndre_site_control_ladder.csv
+
+Usage: python -m treespec.ndre_robustness
+"""
+import os
+import numpy as np, pandas as pd
+
+OUT = "output/growth_phenology"
+B = 9999
+SEED = 20260922
+RESPONSES = ("growth_residual", "d_p95_2025")
+
+
+def crve(X, y, gidx, ng):
+    """Cluster-robust covariance with the usual finite-sample correction."""
+    A = np.linalg.pinv(X.T @ X)
+    b = A @ (X.T @ y)
+    u = y - X @ b
+    M = np.zeros((X.shape[1], X.shape[1]))
+    for k in range(ng):
+        m = gidx == k
+        s = X[m].T @ u[m]
+        M += np.outer(s, s)
+    n, p = X.shape
+    c = (ng / (ng - 1)) * ((n - 1) / (n - p))
+    return b, np.sqrt(np.diag(c * (A @ M @ A)))
+
+
+def panel():
+    from treespec.growth_tests import assemble
+    d = assemble(OUT)
+    P = d.dropna(subset=["growth_residual", "d_p95_2025", "ndre_peak_tree",
+                         "knn_d_med", "district"]).copy()
+    P["ndre_z"] = P.groupby("species").ndre_peak_tree.transform(
+        lambda s: (s - s.mean()) / s.std())
+    for m in (1000, 250, 100):
+        P[f"blk{m}"] = (np.floor(P.x / m).astype(int).astype(str) + "_"
+                        + np.floor(P.y / m).astype(int).astype(str))
+    return P.dropna(subset=["ndre_z"])
+
+
+def bootstrap(P):
+    from scipy import stats
+    rng = np.random.default_rng(SEED)
+    rows = []
+    for resp in RESPONSES:
+        Q = P.dropna(subset=[resp])
+        y = Q[resp].values.astype(float)
+        X = np.c_[np.ones(len(Q)), Q.ndre_z.values.astype(float)]
+        codes, un = pd.factorize(Q.species.values)
+        ng = len(un)
+        b, se = crve(X, y, codes, ng)
+        t = b[1] / se[1]
+        X0 = X[:, :1]
+        f0 = X0 @ (np.linalg.pinv(X0.T @ X0) @ (X0.T @ y))
+        r0 = y - f0
+        ts = np.empty(B)
+        for i in range(B):
+            w = rng.choice([-1.0, 1.0], size=ng)[codes]
+            bb, ss = crve(X, f0 + r0 * w, codes, ng)
+            ts[i] = bb[1] / ss[1]
+        med = float(np.median(Q[resp]))
+        rows.append(dict(response=resp, n=len(Q), n_species=ng, beta_per_within_sp_sd=b[1],
+                         se_cluster=se[1], t=t,
+                         p_naive_normal=float(2 * stats.norm.sf(abs(t))),
+                         p_wild_cluster_bootstrap=(np.sum(np.abs(ts) >= abs(t)) + 1) / (B + 1),
+                         median_response=med, beta_as_pct_of_median=100 * b[1] / med,
+                         sample_defensible="no",
+                         sample_caveat="WODN imagery gap; retention 54% < 80% gate (Amendment 3)"))
+        print(f"  {resp:18s} beta={b[1]:+8.3f}  p_wcb={rows[-1]['p_wild_cluster_bootstrap']:.4f}")
+    return pd.DataFrame(rows)
+
+
+def ladder(P):
+    import statsmodels.formula.api as smf
+    rows = []
+    specs = [("C(species)", "species only", None),
+             ("C(species) + C(district)", "+ district", "district"),
+             ("C(species) + C(blk1000)", "+ 1 km block", "blk1000"),
+             ("C(species) + C(blk250)", "+ 250 m block", "blk250"),
+             ("C(species) + C(blk100)", "+ 100 m block", "blk100")]
+    for resp in RESPONSES:
+        for fe, name, col in specs:
+            sub = P.dropna(subset=[resp])
+            if col and col.startswith("blk"):
+                sub = sub[sub.groupby(col)[resp].transform("size") >= 4]
+            m = smf.ols(f"{resp} ~ ndre_z + {fe}", data=sub).fit(
+                cov_type="cluster", cov_kwds={"groups": sub.species})
+            rows.append(dict(response=resp, site_control=name, n=len(sub),
+                             n_blocks=(sub[col].nunique() if col else np.nan),
+                             beta=float(m.params["ndre_z"]), se=float(m.bse["ndre_z"]),
+                             p=float(m.pvalues["ndre_z"]), sample_defensible="no",
+                             sample_caveat="p anti-conservative at 16 clusters; read the "
+                                           "coefficient stability, not the p-value"))
+            print(f"  {resp:18s} {name:14s} beta={m.params['ndre_z']:+8.3f} p={m.pvalues['ndre_z']:.5f}")
+    return pd.DataFrame(rows)
+
+
+def main():
+    P = panel()
+    print(f"panel n={len(P)}  species={P.species.nunique()}  "
+          f"blocks 1km={P.blk1000.nunique()} 250m={P.blk250.nunique()} 100m={P.blk100.nunique()}")
+    print("\n(A) wild cluster bootstrap")
+    a = bootstrap(P)
+    print("\n(B) site-control ladder")
+    b = ladder(P)
+    os.makedirs(OUT, exist_ok=True)
+    a.to_csv(f"{OUT}/ndre_wild_cluster_bootstrap.csv", index=False)
+    b.to_csv(f"{OUT}/ndre_site_control_ladder.csv", index=False)
+    print(f"\nwrote {OUT}/ndre_wild_cluster_bootstrap.csv and {OUT}/ndre_site_control_ladder.csv")
+
+
+if __name__ == "__main__":
+    main()
