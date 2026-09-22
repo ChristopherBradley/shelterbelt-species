@@ -7,20 +7,31 @@ written. Comparing on-disk size against the manifest catches both missing files 
 ones, which is the failure that would otherwise flow silently into the extraction as a corrupt
 scene.
 
+manifest.json is written at the END of a delivery, not the start. So its absence does not mean
+the order has not begun -- an order can have tens of gigabytes on disk and no manifest. Getting
+this backwards is why the first version of this module reported a stalled 19 GB download as
+"NOT STARTED" for five hours.
+
+That makes a STALL the state worth detecting: files present, no manifest, and nothing written
+for --stale-min minutes. A stall needs human action (restart the delivery), so it exits
+non-zero-but-distinct rather than being folded into "in progress", and a polling loop should
+break on it exactly as it breaks on completion.
+
 Exit codes are meant for an `until` polling loop:
     0  complete      every manifest file present at its declared size
-    2  in progress   manifest present, files still missing or short
-    3  not started   the order directory or its manifest does not exist yet
+    2  in progress   actively downloading, or manifest present with files still landing
+    3  not started   the order directory does not exist yet
+    4  STALLED       files on disk, no manifest, nothing written recently -- needs attention
 
-Note the manifest may appear before the data — it is written early — so the presence of
-manifest.json is NOT completion. Note also that an order can settle one or two files short of
-its manifest for benign reasons, so --tolerate allows a small shortfall to still count as done.
+An order can settle one or two files short of its manifest for benign reasons, so --tolerate
+allows a small shortfall to still count as done.
 
 Usage:
-    python -m treespec.check_order WODN a74286e6-254c-412e-9dd2-7bce289d8ac5 [--tolerate 0]
+    python -m treespec.check_order WODN a74286e6-254c-412e-9dd2-7bce289d8ac5 [--stale-min 45]
     python -m treespec.check_order --path /g/data/.../WODN/<uuid>
 """
 import argparse
+import glob
 import json
 import os
 import sys
@@ -29,17 +40,51 @@ import time
 ROOT = "/g/data/xe2/datasets/Planet/Farms"
 
 
-def check(order_dir, tolerate=0, quiet=False):
+def _scan(order_dir):
+    """Files on disk, newest mtime, total bytes, and the obviously-dead ones."""
+    n = bytes_ = 0
+    newest = 0.0
+    empty = []
+    for root, _, fs in os.walk(order_dir):
+        for f in fs:
+            p = os.path.join(root, f)
+            try:
+                st = os.stat(p)
+            except OSError:
+                continue
+            n += 1
+            bytes_ += st.st_size
+            newest = max(newest, st.st_mtime)
+            if st.st_size == 0:
+                empty.append(f)
+    return n, bytes_, newest, empty
+
+
+def check(order_dir, tolerate=0, quiet=False, stale_min=45):
     man = os.path.join(order_dir, "manifest.json")
     if not os.path.isdir(order_dir):
         if not quiet:
             print(f"NOT STARTED  no such directory: {order_dir}")
         return 3, {}
+
     if not os.path.exists(man):
-        n = sum(len(f) for _, _, f in os.walk(order_dir))
+        n, b, newest, empty = _scan(order_dir)
+        idle = (time.time() - newest) / 60 if newest else 0.0
+        scenes = len(glob.glob(os.path.join(order_dir, "PSScene", "*_SR_8b_clip.tif")))
+        info = dict(files_on_disk=n, gb_have=round(b / 1e9, 1), scenes=scenes,
+                    idle_minutes=round(idle), zero_byte=len(empty),
+                    last_write=time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else None)
+        if n and idle >= stale_min:
+            if not quiet:
+                print(f"STALLED      no manifest; nothing written for {idle/60:.1f} h "
+                      f"(last {info['last_write']}). {n} files, {scenes} scenes, "
+                      f"{info['gb_have']} GB on disk"
+                      + (f", {len(empty)} zero-byte" if empty else ""))
+            return 4, info
         if not quiet:
-            print(f"NOT STARTED  manifest.json absent ({n} files present so far)")
-        return 3, dict(files_on_disk=n)
+            print(f"IN PROGRESS  no manifest yet; {n} files, {scenes} scenes, "
+                  f"{info['gb_have']} GB, last write {idle:.0f} min ago")
+        return 2, info
 
     try:
         files = json.load(open(man)).get("files", [])
@@ -93,6 +138,8 @@ def main():
     ap.add_argument("--root", default=ROOT)
     ap.add_argument("--tolerate", type=int, default=0,
                     help="allow this many outstanding files and still call it complete")
+    ap.add_argument("--stale-min", type=int, default=45,
+                    help="minutes with no write before a manifest-less order counts as stalled")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
 
@@ -103,10 +150,10 @@ def main():
     else:
         ap.error("give SITE ORDER or --path")
 
-    code, info = check(d, tolerate=a.tolerate, quiet=a.json)
+    code, info = check(d, tolerate=a.tolerate, quiet=a.json, stale_min=a.stale_min)
     if a.json:
-        print(json.dumps(dict(status={0: "complete", 2: "in_progress", 3: "not_started"}[code],
-                              order_dir=d, **info)))
+        names = {0: "complete", 2: "in_progress", 3: "not_started", 4: "stalled"}
+        print(json.dumps(dict(status=names[code], order_dir=d, **info)))
     sys.exit(code)
 
 
