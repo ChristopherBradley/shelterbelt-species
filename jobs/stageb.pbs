@@ -1,0 +1,20 @@
+#!/bin/bash
+#PBS -N treespec_stageb
+#PBS -l ncpus=8
+#PBS -l mem=32GB
+#PBS -l jobfs=2GB
+#PBS -l walltime=04:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+#PBS -j oe
+set -euo pipefail
+source /g/data/xe2/John/geospatenv/bin/activate
+cd "${TREESPEC_REPO:-/g/data/xe2/cb8590/repos/tree-species-full-nora-opus}"
+export PYTHONPATH=src:/g/data/xe2/jb5097/pylibs:${PYTHONPATH:-}
+export TREESPEC_LIDAR_WORK=/scratch/xe2/jb5097/tree-species-full-nora
+export OMP_NUM_THREADS=${NCPUS:-8}
+echo "job $PBS_JOBID target=$TARGET scheme=$SCHEME start=$(date)"
+python -u -m treespec.lidar_classify --target "$TARGET" --scheme "$SCHEME" \
+       --out "$TREESPEC_LIDAR_WORK/stageb"
+echo "end=$(date)"
