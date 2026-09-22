@@ -45,12 +45,38 @@ T0 = time.time()
 def log(m): print(f"[{(time.time() - T0) / 60:6.1f} min] {m}", flush=True)
 
 
+_T2015 = None
+
+
+def _index_2015():
+    """Spatial index of the 2015 tiles, built from LAS HEADERS, not from filenames.
+
+    Filenames are not a safe key for this survey. The 4 ppm territory layer (740 tiles) encodes
+    its SW corner correctly, but of the 79 city-centre 8 ppm tiles THREE do not: e.g.
+    ACT2015_8ppm-...6826100... sits at E 658000 / N 6066000, nowhere near the 682000 / 6100000 its
+    name implies. Globbing by name therefore silently returns the wrong tile for those, and the
+    extent mask in read_epoch() then discards every point, leaving a cell with no 2015 data and no
+    error. Indexing on the header bounds removes the failure mode entirely.
+
+    The index ships with the package (act2015_tile_index.csv, built by scripts in the engineering
+    log) so a re-run does not have to open 819 headers.
+    """
+    global _T2015
+    if _T2015 is None:
+        import pandas as pd
+        f = os.path.join(os.path.dirname(__file__), "act2015_tile_index.csv")
+        _T2015 = pd.read_csv(f) if os.path.exists(f) else None
+    return _T2015
+
+
 def tiles_for(epoch, e, n):
     """LAZ paths covering the 2 km cell with SW corner (e, n)."""
     if epoch == 2015:
-        # the 2015 survey has a 4 ppm territory-wide layer and an 8 ppm city-centre layer, named
-        # ACT2015_4ppm-... and ACT2015_8ppm-...; the density token must be globbed, not assumed
-        return sorted(glob.glob(f"{LAZ[2015]}/ACT2015_*ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_*.laz"))
+        t = _index_2015()
+        if t is None:      # no index available: fall back to the (fragile) name glob
+            return sorted(glob.glob(f"{LAZ[2015]}/ACT2015_*ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_*.laz"))
+        m = (t.xmin < e + CELL) & (t.xmax > e) & (t.ymin < n + CELL) & (t.ymax > n)
+        return sorted(t.loc[m, "path"].tolist())
     out = []
     for de in (0, 1000):
         for dn in (0, 1000):
