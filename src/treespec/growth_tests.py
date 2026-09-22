@@ -145,11 +145,42 @@ def record(rows, **kw):
     rows.append(kw); log(f"  {kw.get('hypothesis')} {kw.get('panel')} {kw.get('label')}: est {kw.get('estimate')} p {kw.get('p')}")
 
 
+def safe_resid(m):
+    """Residuals from a mixed model whose random-effects covariance may be singular.
+
+    A species-level predictor can absorb all the between-species variance, driving the random
+    intercept to the boundary; statsmodels then cannot invert cov_re and `.resid` raises. That is
+    a fact about the fit, not a reason to lose the model, so fall back to fixed-effects residuals
+    and say which was used.
+    """
+    try:
+        return np.asarray(m.resid), "conditional"
+    except Exception:
+        try:
+            return np.asarray(m.model.endog) - np.asarray(m.model.exog @ m.fe_params), "marginal (singular RE)"
+        except Exception:
+            return None, "unavailable"
+
+
 def mixed(df, formula, groups, re_formula=None, term=None):
     import statsmodels.formula.api as smf
     m = smf.mixedlm(formula, df, groups=df[groups], re_formula=re_formula).fit(reml=True, method=["lbfgs", "powell"])
     est, se, p = (float(m.params[term]), float(m.bse[term]), float(m.pvalues[term])) if term in m.params else (np.nan, np.nan, np.nan)
-    return m, est, se, p
+    singular = False
+    try:
+        singular = bool(np.linalg.matrix_rank(np.atleast_2d(m.cov_re)) < np.atleast_2d(m.cov_re).shape[0])
+    except Exception:
+        pass
+    return m, est, se, p, singular
+
+
+def guarded(rows, hypothesis, panel, response, label, claim, fn):
+    """Run one model; record its failure as a row rather than aborting the whole stage."""
+    try:
+        fn()
+    except Exception as ex:
+        record(rows, hypothesis=hypothesis, panel=panel, response=response, label=label, claim=claim,
+               error=f"{type(ex).__name__}: {str(ex)[:160]}")
 
 
 # ------------------------------------------------------------------ tests
@@ -178,17 +209,42 @@ def run_tests(d, out):
             # ---------------- H1 between species
             for pred, lab in (("los_species_mean", "LOS"), ("losw_species_mean", "LOS_PAR_weighted"),
                               ("integral_species_mean", "integral")):
+                if pred not in base: continue
                 b = base.dropna(subset=[pred])
                 if b.species.nunique() < 5: continue
-                m, est, se, p = mixed(b, f"growth_residual ~ {pred}", "species", term=pred)
-                I, pI = morans_i(b.x.values, b.y.values, m.resid.values)
-                ret, verdict, why = defensibility(len(b), elig[pname], sp_ret[pname])
-                record(rows, hypothesis="H1", panel=pname, response=resp, label=f"between-species {lab}",
-                       claim=claim if lab == "LOS" else "secondary", n=len(b), n_species=int(b.species.nunique()),
-                       df_note="df = n species", estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
-                       moran_I=I, moran_p=pI, n_eligible=elig[pname], sample_retention=round(ret, 4),
-                       sample_defensible=verdict, sample_caveat=why)
-                open(f"{out}/model_summaries/H1_{pname}_{resp}_{lab}.txt", "w").write(str(m.summary()))
+                try:
+                    m, est, se, p, sing = mixed(b, f"growth_residual ~ {pred}", "species", term=pred)
+                    rr, rkind = safe_resid(m)
+                    I, pI = morans_i(b.x.values, b.y.values, rr) if rr is not None else (np.nan, np.nan)
+                    ret, verdict, why = defensibility(len(b), elig[pname], sp_ret[pname])
+                    record(rows, hypothesis="H1", panel=pname, response=resp, label=f"between-species {lab}",
+                           claim=claim if lab == "LOS" else "secondary", n=len(b), n_species=int(b.species.nunique()),
+                           df_note="df = n species", estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
+                           moran_I=I, moran_p=pI, resid_kind=rkind, re_singular=sing,
+                           n_eligible=elig[pname], sample_retention=round(ret, 4),
+                           sample_defensible=verdict, sample_caveat=why)
+                    open(f"{out}/model_summaries/H1_{pname}_{resp}_{lab}.txt", "w").write(str(m.summary()))
+                    if sing or not np.isfinite(se):
+                        # The pre-registered primary is degenerate here: with ~15 species the
+                        # species random-intercept variance sits on the boundary, so no standard
+                        # error exists. Report a cluster-robust OLS alongside it so there is a
+                        # valid interval, LABELLED EXPLORATORY because it is not pre-registered.
+                        import statsmodels.formula.api as _smf
+                        mo = _smf.ols(f"growth_residual ~ {pred}", data=b).fit(
+                            cov_type="cluster", cov_kwds={"groups": b.species})
+                        ci = mo.conf_int().loc[pred]
+                        record(rows, hypothesis="H1", panel=pname, response=resp,
+                               label=f"between-species {lab} (cluster-robust OLS)", claim="exploratory",
+                               n=len(b), n_species=int(b.species.nunique()),
+                               df_note="species-clustered SE; NOT pre-registered — the pre-registered mixed model is singular",
+                               estimate=float(mo.params[pred]), se=float(mo.bse[pred]),
+                               ci_lo=float(ci[0]), ci_hi=float(ci[1]), p=float(mo.pvalues[pred]),
+                               n_eligible=elig[pname], sample_retention=round(ret, 4),
+                               sample_defensible=verdict, sample_caveat=why)
+                except Exception as ex:
+                    record(rows, hypothesis="H1", panel=pname, response=resp, label=f"between-species {lab}",
+                           claim=claim if lab == "LOS" else "secondary", n=len(b),
+                           n_species=int(b.species.nunique()), error=f"{type(ex).__name__}: {str(ex)[:160]}")
                 sm = b.groupby("species").agg(y=("growth_residual", "mean"), x=(pred, "first"), n=("lab", "size"))
                 from scipy import stats
                 if len(sm) >= 4:
@@ -200,12 +256,13 @@ def run_tests(d, out):
             f2 = "growth_residual ~ los_thr_tree + z_knn + C(district)"
             b = base
             try:
-                m, est, se, p = mixed(b, f2, "species", re_formula="~los_thr_tree", term="los_thr_tree")
-                I, pI = morans_i(b.x.values, b.y.values, m.resid.values)
+                m, est, se, p, sing = mixed(b, f2, "species", re_formula="~los_thr_tree", term="los_thr_tree")
+                rr, rkind = safe_resid(m)
+                I, pI = morans_i(b.x.values, b.y.values, rr) if rr is not None else (np.nan, np.nan)
                 ret, verdict, why = defensibility(len(b), elig[pname], sp_ret[pname])
                 record(rows, hypothesis="H2", panel=pname, response=resp, label="pooled random-slope LOS", claim=claim,
                        n=len(b), n_species=int(b.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se,
-                       ci_hi=est + 1.96 * se, p=p, moran_I=I, moran_p=pI,
+                       ci_hi=est + 1.96 * se, p=p, moran_I=I, moran_p=pI, resid_kind=rkind, re_singular=sing,
                        n_eligible=elig[pname], sample_retention=round(ret, 4),
                        sample_defensible=verdict, sample_caveat=why,
                        slope_sd_between_species=float(np.sqrt(max(m.cov_re.iloc[1, 1], 0))) if m.cov_re.shape[0] > 1 else np.nan)
@@ -219,7 +276,12 @@ def run_tests(d, out):
                 g = g.dropna(subset=["greenness_integral_fit_tree", "ndre_peak_tree"])
                 if len(g) < MIN_SP: continue
                 g = g.assign(**{c: (g[c] - g[c].mean()) / g[c].std() for c in ("los_thr_tree", "greenness_integral_fit_tree", "ndre_peak_tree")})
-                m = smf.ols(fsp, data=g).fit(cov_type="HC1")
+                try:
+                    m = smf.ols(fsp, data=g).fit(cov_type="HC1")
+                except Exception as ex:
+                    record(rows, hypothesis="H2", panel=pname, response=resp, label=f"per-species {sp}",
+                           claim="secondary", n=len(g), n_species=1, error=f"{type(ex).__name__}: {str(ex)[:160]}")
+                    continue
                 I, pI = morans_i(g.x.values, g.y.values, m.resid.values)
                 e_sp = int(base[base.species == sp].growth_residual.notna().sum())
                 ret, verdict, why = defensibility(len(g), e_sp)
@@ -237,8 +299,8 @@ def run_tests(d, out):
             if b3.control2.nunique() >= 2 and b3.species.nunique() >= 4:
                 b3["control2"] = pd.Categorical(b3.control2, ["temperature", "photoperiod", "red_oak"])
                 try:
-                    m, est, se, p = mixed(b3, "growth_residual ~ los_thr_tree * C(control2)", "species",
-                                          term="los_thr_tree:C(control2)[T.photoperiod]")
+                    m, est, se, p, sing = mixed(b3, "growth_residual ~ los_thr_tree * C(control2)", "species",
+                                                term="los_thr_tree:C(control2)[T.photoperiod]")
                     cr = {k: v for k, v in ctl_ret[pname].items() if k in ("photoperiod", "temperature", "red_oak")}
                     spread = (max(cr.values()) - min(cr.values())) if cr else 0.0
                     ret, verdict, why = defensibility(len(b3), elig[pname], cr, differential=spread > 0.20)
@@ -256,7 +318,7 @@ def run_tests(d, out):
                 if prim:
                     bb = b3.dropna(subset=["los_sd"])
                     if len(bb) > 100:
-                        m, est, se, p = mixed(bb, "los_sd ~ C(control2)", "species", term="C(control2)[T.photoperiod]")
+                        m, est, se, p, _sing = mixed(bb, "los_sd ~ C(control2)", "species", term="C(control2)[T.photoperiod]")
                         record(rows, hypothesis="H3", panel=pname, response="los_sd", label="premise: photoperiod species less plastic",
                                claim="secondary (premise check)", n=len(bb), n_species=int(bb.species.nunique()), estimate=est, se=se,
                                ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
@@ -265,8 +327,9 @@ def run_tests(d, out):
             b4 = base.dropna(subset=["dlos", "dintegral"])
             if len(b4) > 200:
                 try:
-                    m, est, se, p = mixed(b4, "growth_residual ~ dlos + dintegral + z_knn + C(district) + n_seasons", "species", term="dlos")
-                    I, pI = morans_i(b4.x.values, b4.y.values, m.resid.values)
+                    m, est, se, p, sing = mixed(b4, "growth_residual ~ dlos + dintegral + z_knn + C(district) + n_seasons", "species", term="dlos")
+                    rr, rkind = safe_resid(m)
+                    I, pI = morans_i(b4.x.values, b4.y.values, rr) if rr is not None else (np.nan, np.nan)
                     ret, verdict, why = defensibility(len(b4), elig[pname], sp_ret[pname])
                     record(rows, hypothesis="H4", panel=pname, response=resp, label="wet->dry change in LOS", claim=claim, n=len(b4),
                            n_species=int(b4.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p,
@@ -297,7 +360,7 @@ def run_tests(d, out):
             b = b.dropna(subset=[pred])
             if len(b) < 200: continue
             try:
-                m, est, se, p = mixed(b, f"growth_residual ~ {pred} + z_knn + C(district)", "species", re_formula=f"~{pred}", term=pred)
+                m, est, se, p, _sing = mixed(b, f"growth_residual ~ {pred} + z_knn + C(district)", "species", re_formula=f"~{pred}", term=pred)
                 record(rows, hypothesis="H2", panel=pname, response="growth_residual", label=f"sensitivity: {arm}", claim="sensitivity arm",
                        n=len(b), n_species=int(b.species.nunique()), estimate=est, se=se, ci_lo=est - 1.96 * se, ci_hi=est + 1.96 * se, p=p)
             except Exception as ex:
