@@ -210,3 +210,43 @@ stomatal downregulation.
 alongside raw LOS and the greenness integral) and as a named sensitivity arm for H2. Together the
 three form a ladder of increasing mechanistic weighting: raw days → radiation-weighted days →
 fAPAR × radiation.
+
+### Amendment 3 — 2026-09-22, before any Stage 7 model was fitted
+
+**Decision by John**, after being shown that the WODN imagery gap leaves 54.5% of oaks and
+63.7% of the core panel with a usable phenology fit, against the §10 stop condition of 80%
+convergence on the core panel:
+
+> "I agree going with 4 [run now as provisional, re-run when the backfill lands], but make sure
+> to flag the tests that can't be defended with the sample every time they are shown in outputs.
+> We should be able to supplement the planetscope data next week. I think we'll get enough from
+> this analysis to test whether this project is worth carrying through to publication."
+
+**What changes.**
+
+1. **The §10 stop condition is suspended for this pass only.** Stage 7 proceeds on the available
+   sample. The convergence figure is not waved away: it is reported as the headline constraint of
+   the run and reproduced in every results artefact.
+2. **The purpose of this pass is re-scoped.** It is a **feasibility assessment** — does the signal
+   exist, is the design sound, is the study worth carrying to publication — **not** the analysis
+   the paper would report. No result from this pass may be published without a re-run on the
+   backfilled imagery.
+3. **Mandatory per-row defensibility labelling.** Every row of `hypothesis_tests.csv` carries
+   `n_eligible`, `sample_retention`, `sample_defensible` ∈ {yes, qualified, no} and
+   `sample_caveat` giving the reason. Every figure repeats it in its subtitle. Every line of the
+   Stage 8 report that quotes an estimate repeats it. The rule is mechanical, not editorial:
+
+   - **no** — retention < 0.50, **or** any group being compared has retention < 0.40, **or** the
+     loss is differential across the groups the model contrasts;
+   - **qualified** — retention < 0.80;
+   - **yes** — otherwise.
+
+4. **H3 is declared undefensible in advance on this sample.** The loss is not random: it removes
+   75% of *Q. macrocarpa* and 65% of *Q. borealis* — the photoperiod and photoperiod-leaning arms —
+   while leaving *Q. cerris* at 83% and *Q. lobata* at 95%. The surviving contrast is ~371 crowns
+   across 4 photoperiod species against ~2,937 across 4 temperature species. The interaction is
+   still fitted and reported, marked `no`, because withholding it is its own distortion.
+
+**Nothing else moves.** No threshold, panel definition, response, predictor or model form is
+altered, and the primary predictor remains `los_thr`. When the WODN imagery arrives the whole
+pipeline re-runs unchanged and the flags recompute from the new retention.
