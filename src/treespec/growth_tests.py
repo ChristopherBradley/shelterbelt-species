@@ -20,8 +20,9 @@ import numpy as np, pandas as pd
 
 T0 = time.time()
 ANALYSIS = (2021, 2022, 2023)
-PHEN = ["los_thr", "sos_thr", "eos_thr", "los_cur", "los_thr_kndvi", "greenness_integral_fit",
-        "greenness_integral_raw", "gpp_proxy_lue", "ndre_peak", "cire_peak", "amplitude", "peak_value"]
+PHEN = ["los_thr", "los_par_weighted", "sos_thr", "eos_thr", "los_cur", "los_thr_kndvi",
+        "greenness_integral_fit", "greenness_integral_raw", "gpp_proxy_lue", "ndre_peak", "cire_peak",
+        "amplitude", "peak_value"]
 RESPONSES = ["growth_residual", "d_agb_jucker_2025", "d_p95_2025", "growth_efficiency"]
 MIN_SP = 300
 warnings.filterwarnings("ignore")
@@ -66,6 +67,8 @@ def assemble(out):
     d["block_1km"] = (np.floor(d.x / 1000)).astype(int).astype(str) + "_" + (np.floor(d.y / 1000)).astype(int).astype(str)
     sp_mean = d.groupby("species").los_thr_tree.mean(); d["los_species_mean"] = d.species.map(sp_mean)
     sp_int = d.groupby("species").greenness_integral_fit_tree.mean(); d["integral_species_mean"] = d.species.map(sp_int)
+    if "los_par_weighted_tree" in d:
+        sp_w = d.groupby("species").los_par_weighted_tree.mean(); d["losw_species_mean"] = d.species.map(sp_w)
     d["z_knn"] = (d.knn_d_med - d.knn_d_med.mean()) / d.knn_d_med.std()
     log(f"assembled {len(d)} oaks; with response {d.growth_residual.notna().sum()}; with LOS {d.los_thr_tree.notna().sum()}")
     return d
@@ -132,7 +135,8 @@ def run_tests(d, out):
             base["growth_residual"] = base[resp]                    # the helpers read growth_residual
             claim = "primary" if prim else "secondary-response"
             # ---------------- H1 between species
-            for pred, lab in (("los_species_mean", "LOS"), ("integral_species_mean", "integral")):
+            for pred, lab in (("los_species_mean", "LOS"), ("losw_species_mean", "LOS_PAR_weighted"),
+                              ("integral_species_mean", "integral")):
                 b = base.dropna(subset=[pred])
                 if b.species.nunique() < 5: continue
                 m, est, se, p = mixed(b, f"growth_residual ~ {pred}", "species", term=pred)
@@ -229,7 +233,8 @@ def run_tests(d, out):
                     per.to_csv(f"{out}/model_summaries/H4_interval_contrast_{pname}.csv")
         # ---------------- sensitivity arms (primary response only)
         base = P.dropna(subset=["growth_residual", "knn_d_med", "district"]).copy()
-        arms = {"lusitanica merged": (base.assign(species=base.species_merged), "los_thr_tree"),
+        arms = {"radiation-weighted LOS (A2)": (base, "los_par_weighted_tree"),
+                "lusitanica merged": (base.assign(species=base.species_merged), "los_thr_tree"),
                 "kNDVI LOS": (base, "los_thr_kndvi_tree"), "curvature LOS": (base, "los_cur_tree"),
                 "raw integral (H1)": (base, "greenness_integral_raw_tree")}
         for arm, (b, pred) in arms.items():

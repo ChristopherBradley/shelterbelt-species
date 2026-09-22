@@ -184,13 +184,41 @@ def main():
     log(f"shard {a.shard}: {len(df)} crown-seasons written; converged {df.fit_converged.mean():.3f}")
 
 
+def par_weighted_season(sos, eos):
+    """Season length in EQUIVALENT PEAK DAYS: sum of daily PAR while in leaf, over peak daily PAR.
+
+    A day in leaf is not a day of carbon gain. At 35.3 S daily PAR spans 2.89x from the winter to
+    the summer solstice, and the two shoulders of the oak season are not symmetric: at the median
+    green-up (DOS 98, 7 Oct) a marginal day is worth 77% of a solstice day, but at the median
+    leaf-off (DOS 319, 16 May) only 42%. Because between-tree variation in this dataset sits mostly
+    in the AUTUMN limb, unweighted leaf-on length systematically over-credits the cheapest days.
+
+    Computed as a deterministic function of the fitted transition dates, so no refit is needed.
+    CAVEAT recorded in the log: this weights by light alone. Canberra's highest-PAR days are also
+    its driest, and the project already measures a summer NDVI depression, so a purely radiative
+    weighting will over-credit mid-summer wherever trees are stomatally limited. That is why this
+    is a SECONDARY predictor and `los_thr` remains primary.
+    """
+    t = np.arange(0, 366)
+    par = par_climatology(t); peak = par.max()
+    s = np.clip(np.nan_to_num(sos, nan=-1), 0, 365).astype(int)
+    e = np.clip(np.nan_to_num(eos, nan=-1), 0, 365).astype(int)
+    cum = np.concatenate([[0.0], np.cumsum(par)])
+    out = (cum[np.maximum(e, s)] - cum[s]) / peak
+    return np.where(np.isfinite(sos) & np.isfinite(eos) & (eos > sos), out, np.nan)
+
+
 def collect(out="output/growth_phenology"):
     """Concatenate shards, add per-tree stability over the analysis seasons, write the CSV."""
     import glob
     df = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(f"{out}/phen_shards/phen_*.parquet"))], ignore_index=True)
+    # Amendment A2: radiation-weighted season length, a deterministic function of the fitted dates
+    df["los_par_weighted"] = par_weighted_season(df.sos_thr.values, df.eos_thr.values)
+    df["par_per_leafon_day"] = df.los_par_weighted / df.los_thr.replace(0, np.nan)
     an = df[df.season_year.isin(ANALYSIS) & df.fit_converged.fillna(False)]
     st = an.groupby("lab").agg(n_seasons=("season_year", "nunique"), los_sd=("los_thr", "std"), sos_sd=("sos_thr", "std"),
-                               eos_sd=("eos_thr", "std"), integral_cv=("greenness_integral_fit", lambda v: v.std() / v.mean() if v.mean() else np.nan))
+                               eos_sd=("eos_thr", "std"), los_par_weighted_sd=("los_par_weighted", "std"),
+                               integral_cv=("greenness_integral_fit", lambda v: v.std() / v.mean() if v.mean() else np.nan))
     df = df.merge(st, on="lab", how="left")
     df.to_csv(f"{out}/oak_phenology_features.csv", index=False)
     core = an.groupby("lab").size()

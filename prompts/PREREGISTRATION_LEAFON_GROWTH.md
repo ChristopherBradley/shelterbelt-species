@@ -164,3 +164,49 @@ mature. The covariate has no variance and is **removed from all §8 models**. `t
 `maintained_by` are carried in `oaks.gpkg` as descriptive fields only; neither enters a model
 unless a later dated amendment says so.
 
+### Amendment 2 — 2026-09-22, before any Stage 7 model was fitted
+
+Raised by John: "Each day that a tree has photosynthetic leaves is not necessarily equal in terms
+of conversion of CO2 to carbon. Longer days versus shorter days... It could potentially wash out
+the signal because the early/late days will be less important to total growth." No hypothesis test
+had been run when this was made; Stage 4 was still computing and `hypothesis_tests.csv` did not
+exist.
+
+**What is added.** One new **secondary** predictor, `los_par_weighted` — season length in
+*equivalent peak days*, the sum of daily photosynthetically active radiation while the crown is in
+leaf, divided by peak daily PAR. It is a deterministic function of the already-fitted transition
+dates (no refit), on the same PAR climatology already used by `gpp_proxy_lue`. Also
+`par_per_leafon_day` (its ratio to raw LOS) and `los_par_weighted_sd`.
+
+**`los_thr` remains the PRIMARY predictor for H1–H4.** Nothing about the primary tests changes.
+
+**Why it is justified on mechanism, before any outcome.** At 35.3 S daily PAR spans **2.89×**
+between solstices (daylength 9.6–14.4 h), and the two shoulders of the oak season are **not
+symmetric**: at the median green-up (DOS 98, 7 Oct) a marginal day is worth **77%** of a solstice
+day, but at the median leaf-off (DOS 319, 16 May) only **42%**. Ten extra days at leaf-off buy 4.0
+equivalent peak days; ten at green-up buy 7.4. Because this project's between-species phenological
+variation sits overwhelmingly in the **autumn** limb (leaf-drop dates spread DOY 114–163),
+unweighted leaf-on length systematically over-credits the cheapest days of the year.
+
+**On John's concern that this washes out the signal.** Simulated at realistic transition-date
+spreads, radiation weighting compresses relative between-tree variation by about a quarter
+(CV 0.064 → 0.048 at SOS/EOS sd = 10 d) and the two measures correlate at r = 0.96. So the effect
+is a mild rescaling, not a destroyed signal — but the concern is directionally right and is the
+reason this enters as a secondary rather than replacing the primary. More importantly, the
+comparison is **itself diagnostic**: if growth tracks radiation-weighted season better than raw
+days, that is evidence the relationship runs through carbon supply; if raw days predict better,
+the season-length effect is not operating through assimilate. Both are reportable.
+
+**Declared limitation, recorded now rather than discovered later.** This weights by light alone.
+Canberra's highest-PAR days are also its driest and highest-VPD, and this project has already
+measured a summer NDVI depression in eucalypts, so a purely radiative weighting will *over*-credit
+mid-summer wherever trees are stomatally limited. A water-limitation weighting would need VPD or
+soil-moisture data that is not on disk, and is not invented here. The per-tree `summer_dip_depth`
+feature measures the phenomenon empirically and is available as a covariate. `gpp_proxy_lue`
+partially addresses it through fAPAR but holds light-use efficiency constant, which assumes no
+stomatal downregulation.
+
+**Where it appears.** A pre-listed secondary in H1 (species-mean radiation-weighted season
+alongside raw LOS and the greenness integral) and as a named sensitivity arm for H2. Together the
+three form a ladder of increasing mechanistic weighting: raw days → radiation-weighted days →
+fAPAR × radiation.
