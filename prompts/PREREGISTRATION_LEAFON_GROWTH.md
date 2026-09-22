@@ -138,4 +138,29 @@ filter chosen after seeing an outcome.
 
 ## Appendix — amendments
 
-*(none)*
+### Amendment 1 — 2026-09-22, at pre-flight, before any Stage 1–8 value was computed
+
+Approved by John ("P3 a, yes on p4/5 amendment"). All three are coverage- or variance-driven;
+no growth, allometric, phenology or test value existed when they were made.
+
+**A1.1 — PlanetScope coverage rule (P3).** The frozen rule required ≥ 25 clear scenes in *each*
+of seasons 2021, 2022, 2023; 57.1% of oaks met it, because no imagery order covered Woden
+Valley, Weston Creek or Tuggeranong (and 36% of Canberra Central) between July 2021 and June
+2022. Amended to **≥ 25 clear scenes in any two of the three seasons** (98.3% of oaks pass).
+Consequences, stated now: per-tree phenology predictors are means over the seasons a tree has
+(two for 41% of oaks); `los_sd`/`sos_sd`/`eos_sd` are computed from two seasons for those trees
+and carry `n_seasons`; the H4 wet→dry contrast uses Δ = 2023 − mean(available wet seasons),
+i.e. 2023 − 2021 where 2022 is absent, with `n_seasons` as a covariate. Season 2022 is still
+used wherever present. The season fixed effect in §7 is unchanged.
+
+**A1.2 — 2015 leaf state (P4).** 7 of 62 oak-bearing 2 km cells (59 oaks, 0.53%) hold too few
+deciduous or evergreen crowns for the inference. They are assigned the conservative class
+**unresolved** with confidence *low (uninferred)*, which under §6 flags their 2015 increments
+out of every validation statistic and Stage 7 model. No rule threshold changes.
+
+**A1.3 — watering coil (P5).** The join succeeded for every oak crown, but 1 crown in 11,096
+has a coil: coils are installed to establish young street trees, and every crown here is
+mature. The covariate has no variance and is **removed from all §8 models**. `tree_grate` and
+`maintained_by` are carried in `oaks.gpkg` as descriptive fields only; neither enters a model
+unless a later dated amendment says so.
+

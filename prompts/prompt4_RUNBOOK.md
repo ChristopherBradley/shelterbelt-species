@@ -38,9 +38,9 @@ can re-analyse independently.
 |---|---|---|
 | P1 Crown layer | 11,096 *Quercus* crowns load with `lab`, `sp_list`, geometry | `preflight.json` |
 | P2 LiDAR coverage | 100% of oak crowns inside 2015, 2020 and 2025 tile sets (established 2026-09-22; re-verify) | `preflight.json` |
-| P3 PlanetScope | ≥ 95% of oak crowns have ≥ 25 clear scenes in each of seasons 2021, 2022, 2023 | `preflight.json` |
-| P4 2015 leaf state | **Done 2026-09-22** (`output/growth_phenology/act2015_leafstate_by_tile.csv`, 76 tiles, job 179569986): leaf-off (winter) 8 · leaf-on 10 · autumn (dated by species contrast) 9 · **unresolved 49** (0.80–1.00 band, too few early+late droppers to date). Re-verify the file loads and every oak-bearing tile has a class. Note the majority is unresolved: 2015 deciduous increments are flagged out of validation on 57 of 76 tiles | `preflight.json` |
-| P5 Tree assets | `WATERING_COIL` joins to ≥ 60% of oak crowns by point-in-polygon after reprojection to EPSG:7855 | `preflight.json` |
+| P3 PlanetScope | **Amended A1.1:** ≥ 95% of oak crowns have ≥ 25 clear scenes in **any two of** seasons 2021–2023 (measured 98.3%; the each-season rule failed at 57.1% from an imagery-order gap over Woden/Weston Creek/Tuggeranong in season 2022) | `preflight.json` |
+| P4 2015 leaf state | **Done 2026-09-22; A1.2 assigns the 7 uninferred cells (59 oaks) to *unresolved*** (`output/growth_phenology/act2015_leafstate_by_tile.csv`, 76 tiles, job 179569986): leaf-off (winter) 8 · leaf-on 10 · autumn (dated by species contrast) 9 · **unresolved 49** (0.80–1.00 band, too few early+late droppers to date). Re-verify the file loads and every oak-bearing tile has a class. Note the majority is unresolved: 2015 deciduous increments are flagged out of validation on 57 of 76 tiles | `preflight.json` |
+| P5 Tree assets | `WATERING_COIL` joins (100%) — but **A1.3:** 1 crown in 11,096 has a coil, so the covariate is dropped from all models | `preflight.json` |
 | P6 Environment | laspy reads one tile per epoch; `gdal-ecw` runs `gdalinfo` | `preflight.json` |
 
 If any fails: stop, write the failure to `preflight.json`, report to John.
