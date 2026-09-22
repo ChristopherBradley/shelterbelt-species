@@ -48,15 +48,14 @@ def log(m): print(f"[{(time.time() - T0) / 60:6.1f} min] {m}", flush=True)
 def tiles_for(epoch, e, n):
     """LAZ paths covering the 2 km cell with SW corner (e, n)."""
     if epoch == 2015:
-        p = f"{LAZ[2015]}/ACT2015_4ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_0002_0002.laz"
-        return [p] if os.path.exists(p) else []
+        # the tile-index suffix varies across the survey (not always _0002_0002): glob it
+        return sorted(glob.glob(f"{LAZ[2015]}/ACT2015_4ppm-C3-AHD_{e // 1000:03d}{n // 1000:04d}_55_*.laz"))
     out = []
     for de in (0, 1000):
         for dn in (0, 1000):
             ee, nn = e + de, n + dn
             if epoch == 2020:
-                p = f"{LAZ[2020]}/ACT2020-12ppm-C3-AHD_{ee // 1000:03d}{nn // 1000:04d}_55_0001_0001.laz"
-                if os.path.exists(p): out.append(p)
+                out += sorted(glob.glob(f"{LAZ[2020]}/ACT2020-12ppm-C3-AHD_{ee // 1000:03d}{nn // 1000:04d}_55_*.laz"))
             else:
                 out += glob.glob(f"{LAZ[2025]}/**/ACT-16ppm_2025_SW_{ee}_{nn}_1k_class_AHD.laz", recursive=True)
     return out
