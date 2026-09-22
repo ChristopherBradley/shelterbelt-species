@@ -53,7 +53,26 @@ def log(m): print(f"[{(time.time() - T0) / 60:6.1f} min] {m}", flush=True)
 
 
 # ------------------------------------------------------------------ 1. error budget
-def error_budget(work):
+GROUND_SUBSAMPLE = 17     # keep every Nth open-ground cell before intersecting epochs
+
+
+def _load_stable(path):
+    """Materialise a stable-surface file once. npz members decompress on every access, and the
+    pair loop touches each epoch twice, so reading lazily costs the decompression three times."""
+    with np.load(path) as z:
+        return {k: z[k] for k in ("ground_cells", "roof_cells", "roof_h", "dtm")}
+
+
+def error_budget(work, subsample=GROUND_SUBSAMPLE):
+    """Pairwise bias and sigma on surfaces that cannot have changed.
+
+    Open ground is subsampled before the intersection: a cell holds ~9 million ground cells, and
+    intersecting two such sets costs ~3 s, so the full budget would spend ten minutes doing nothing
+    but set arithmetic. A median and a MAD do not need nine million samples — every 17th cell
+    leaves ~500,000, which is still four orders of magnitude more than either statistic requires.
+    The subsample is systematic on a spatially arbitrary raster index, so it is a scatter across
+    the cell rather than a contiguous block.
+    """
     rows = []
     for f in sorted(glob.glob(f"{work}/stable/stable_*_2020.npz")):
         cell = re.search(r"stable_(\d+_\d+)_2020", f).group(1)
@@ -61,34 +80,47 @@ def error_budget(work):
         for ep in (2015, 2020, 2025):
             p = f"{work}/stable/stable_{cell}_{ep}.npz"
             if os.path.exists(p):
-                S[ep] = np.load(p)
+                S[ep] = _load_stable(p)
         for a, b in PAIRS:
             if a not in S or b not in S:
                 continue
-            ga, gb = S[a]["ground_cells"], S[b]["ground_cells"]
-            common = np.intersect1d(ga, gb)
+            ga = S[a]["ground_cells"][::subsample]
+            gb = S[b]["ground_cells"][::subsample]
+            common = np.intersect1d(ga, gb, assume_unique=True)
             if common.size >= 200:
-                da, db = S[a]["dtm"].reshape(-1)[common], S[b]["dtm"].reshape(-1)[common]
-                d = db - da; d = d[np.isfinite(d)]
-                rows.append(dict(cell=cell, pair=f"{a}_{b}", surface="open_ground_dtm", n=int(d.size),
-                                 bias=float(np.median(d)), sigma=float(1.4826 * np.median(np.abs(d - np.median(d))))))
-            ra, rb = S[a]["roof_cells"], S[b]["roof_cells"]
-            cr, ia, ib = np.intersect1d(ra, rb, return_indices=True)
+                da = S[a]["dtm"].reshape(-1)[common]
+                db = S[b]["dtm"].reshape(-1)[common]
+                d = db - da
+                d = d[np.isfinite(d)]
+                if d.size >= 200:
+                    med = float(np.median(d))
+                    rows.append(dict(cell=cell, pair=f"{a}_{b}", surface="open_ground_dtm", n=int(d.size),
+                                     bias=med, sigma=float(1.4826 * np.median(np.abs(d - med)))))
+            cr, ia, ib = np.intersect1d(S[a]["roof_cells"], S[b]["roof_cells"], return_indices=True,
+                                        assume_unique=True)
             if cr.size >= 50:
-                d = S[b]["roof_h"][ib] - S[a]["roof_h"][ia]; d = d[np.isfinite(d)]
-                rows.append(dict(cell=cell, pair=f"{a}_{b}", surface="roof_like_normh", n=int(d.size),
-                                 bias=float(np.median(d)), sigma=float(1.4826 * np.median(np.abs(d - np.median(d))))))
+                d = S[b]["roof_h"][ib] - S[a]["roof_h"][ia]
+                d = d[np.isfinite(d)]
+                if d.size >= 50:
+                    med = float(np.median(d))
+                    rows.append(dict(cell=cell, pair=f"{a}_{b}", surface="roof_like_normh", n=int(d.size),
+                                     bias=med, sigma=float(1.4826 * np.median(np.abs(d - med)))))
+        del S
     eb = pd.DataFrame(rows)
     verdicts = {}
-    for pair in eb.pair.unique():
-        for surf in eb.surface.unique():
-            s = eb[(eb.pair == pair) & (eb.surface == surf)]
-            if not len(s):
-                continue
-            bias, sigma = float(s.bias.median()), float(s.sigma.median())
-            v = ("PASS" if abs(bias) < 0.15 and sigma < 0.25 else "QUALIFIED" if abs(bias) < 0.40 and sigma < 0.50 else "FAIL")
-            verdicts[f"{pair}:{surf}"] = dict(bias=round(bias, 4), sigma=round(sigma, 4), n_cells=int(len(s)),
-                                              bias_spread_cells=round(float(s.bias.std()), 4), verdict=v)
+    if len(eb):
+        for pair in eb.pair.unique():
+            for surf in eb.surface.unique():
+                s_ = eb[(eb.pair == pair) & (eb.surface == surf)]
+                if not len(s_):
+                    continue
+                bias, sigma = float(s_.bias.median()), float(s_.sigma.median())
+                v = ("PASS" if abs(bias) < 0.15 and sigma < 0.25 else
+                     "QUALIFIED" if abs(bias) < 0.40 and sigma < 0.50 else "FAIL")
+                verdicts[f"{pair}:{surf}"] = dict(bias=round(bias, 4), sigma=round(sigma, 4),
+                                                  n_cells=int(len(s_)),
+                                                  bias_spread_cells=round(float(s_.bias.std()), 4),
+                                                  verdict=v)
     return eb, verdicts
 
 
