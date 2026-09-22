@@ -193,14 +193,17 @@ def null_model(w, habit):
     d = w.merge(habit, on="lab", how="left")
     d["genus"] = d.sp_list.str.split("_").str[0]
     d["log_area"] = np.log(d.area_m2.clip(lower=50))
-    d["y"] = d["d_agb_jucker_2025"]
-    fit = d[(d.cls_2025 == "stable") & d.y.notna() & d.p95_2020.notna() & d.leaf_habit.notna()]
-    m = smf.ols("y ~ bs(p95_2020, df=5) + bs(log_area, df=5) + C(genus) + C(leaf_habit)", data=fit).fit()
+    # NOT "y": the frame carries the crown northing in `y`, and naming the response `y` silently
+    # overwrote it, which fed a nonsense tile-edge distance into the core panel and emptied it.
+    d["_nm_response"] = d["d_agb_jucker_2025"]
+    fit = d[(d.cls_2025 == "stable") & d._nm_response.notna() & d.p95_2020.notna() & d.leaf_habit.notna()]
+    m = smf.ols("_nm_response ~ bs(p95_2020, df=5) + bs(log_area, df=5) + C(genus) + C(leaf_habit)", data=fit).fit()
     pred = m.predict(d.assign(genus=np.where(d.genus.isin(fit.genus.unique()), d.genus, fit.genus.mode()[0]),
                               leaf_habit=d.leaf_habit.fillna(fit.leaf_habit.mode()[0])))
     d["expected_agb_growth_2025"] = pred.values
-    d["growth_residual"] = d.y - d.expected_agb_growth_2025
-    d["growth_efficiency"] = d.y / d.area_m2
+    d["growth_residual"] = d._nm_response - d.expected_agb_growth_2025
+    d["growth_efficiency"] = d._nm_response / d.area_m2
+    d = d.drop(columns="_nm_response")
     return d, dict(n_fit=int(len(fit)), r2=round(float(m.rsquared), 4), formula=str(m.model.formula))
 
 
@@ -273,6 +276,12 @@ def main():
     canopy_ok = np.all([(d.get(f"n_returns_{ep}", pd.Series(0, index=d.index)) * d.get(f"cover_{ep}", pd.Series(0, index=d.index))) >= 500 for ep in (2015, 2020, 2025)], axis=0)
     d["core_panel"] = (d.agree.fillna(False).astype(bool) & (d.n_stem == 1) & (d.area_m2 >= 150) & (d.knn_d_med >= 36)
                        & canopy_ok & (d.edge_dist_m >= 10))
+    if int(d["core_panel"].sum()) == 0:
+        log("WARNING: core panel is EMPTY — check the clause counts below before trusting anything")
+        for nm, v in (("agree", d.agree.fillna(False).astype(bool)), ("n_stem==1", d.n_stem == 1),
+                      ("area>=150", d.area_m2 >= 150), ("knn>=36", d.knn_d_med >= 36),
+                      ("edge>=10", d.edge_dist_m >= 10), ("canopy>=500", canopy_ok)):
+            log(f"    {nm}: {int(pd.Series(v).fillna(False).sum())}/{len(d)}")
     oaks = d[d.sp_list.str.startswith("Quercus", na=False)].copy()
     oaks.to_csv(f"{a.out}/oak_lidar_features.csv", index=False)
     d.to_parquet(f"{a.work}/intermediate/all_crowns_lidar_features.parquet", index=False)
