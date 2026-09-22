@@ -243,6 +243,12 @@ present that was not pre-registered unless labelled exploratory.
 
 ## 8b. Stage 8 — Interpretation report
 
+**Re-scoped by Amendment 3 (John, 2026-09-22).** This pass runs on an incomplete sample, so the
+report is a **feasibility assessment**, not the analysis the paper reports. Its job is to answer
+one question for John — *is this study worth carrying through to publication?* — and every
+estimate in it is marked PROVISIONAL with its sample retention and defensibility verdict, at the
+point the estimate appears rather than in a caveats section.
+
 **Output:** `output/growth_phenology/RESULTS_INTERPRETATION.md`, copied to
 `prompts/prompt4_RESULTS.md` and rendered to `.docx`. Structure fixed in advance:
 
@@ -262,7 +268,15 @@ present that was not pre-registered unless labelled exploratory.
    the flight-season artefact; anything that turned out to be a filter chosen after the fact.
 6. **Implications** for carbon models, allocation, individual phenology, urban provenance
    choice; and **what the paper would claim**.
-7. **Next steps**, including the field validation survey and the eucalypt extension.
+7. **The go / no-go verdict**, stated plainly and up front in the summary as well as here:
+   - is there a detectable phenology-growth relationship at all, on the sample that *can*
+     defend a test;
+   - which hypotheses the backfilled imagery would actually rescue, and which would still be
+     underpowered afterwards (H1 and H3 carry species-many degrees of freedom whatever the
+     imagery does — more crowns do not buy more species);
+   - what a publishable version would need beyond the WODN backfill;
+   - an honest statement of the strongest reason **not** to continue.
+8. **Next steps**, including the field validation survey and the eucalypt extension.
 
 **External review:** per `EXTERNAL_REVIEW: true`, the `peer-reviewer` subagent scores the report
 on the five NORA dimensions in a fresh context. The writer does not score its own work. Score
