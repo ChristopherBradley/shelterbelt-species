@@ -211,7 +211,17 @@ def par_weighted_season(sos, eos):
 def collect(out="output/growth_phenology"):
     """Concatenate shards, add per-tree stability over the analysis seasons, write the CSV."""
     import glob
-    df = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(f"{out}/phen_shards/phen_*.parquet"))], ignore_index=True)
+    files = sorted(glob.glob(f"{out}/phen_shards/phen_*.parquet"))
+    df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    # A re-run with a different --nshards leaves the surplus shards of the previous, wider split
+    # in place, and this glob would happily concatenate them: the same crown twice, once with a
+    # stale fit. Refuse rather than average the two.
+    dup = df.duplicated(["lab", "season_year"]).sum()
+    if dup:
+        raise SystemExit(
+            f"ABORT: {dup} duplicated (lab, season_year) rows across {len(files)} shards in "
+            f"{out}/phen_shards. This is the signature of stale shards from a run with a "
+            f"different --nshards. Move the old shards aside and re-collect.")
     # Amendment A2: radiation-weighted season length, a deterministic function of the fitted dates
     df["los_par_weighted"] = par_weighted_season(df.sos_thr.values, df.eos_thr.values)
     df["par_per_leafon_day"] = df.los_par_weighted / df.los_thr.replace(0, np.nan)
