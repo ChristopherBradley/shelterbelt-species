@@ -220,3 +220,33 @@ noise cannot see it, because both halves share the survey's geometry.
    are kept.
 3. **Sensitivity (reported, not used for selection):** repeat the treatment counts after
    excluding candidates with |Δscan| > 10°.
+
+### Amendment 5 — 2026-09-24 ~02:55, after the candidate distributions (Stage 4, iteration 1) and before any chip was viewed or any threshold applied
+
+**Finding.** Split-half noise is far smaller than real between-epoch variation. The median
+per-tile split-half σ for ΔLAIₑ is 0.015, while candidate ΔLAIₑ has an interquartile range
+of −0.17 to +0.35, so the "z" in §5 spans −90 to +60. Split halves share one flight, so they
+capture pulse sampling but not what differs between flights: view geometry (Amendment 4
+found |ρ| ≈ 0.4–0.5 with Δscan), wind, season and crown delineation. The 3-epoch curvature
+bound put per-flight LAIₑ noise at up to 0.08, five times larger. So §8's "≥ 2 families
+beyond −2σ" would pass almost any change.
+
+**Change.** Each loss metric, after the Amendment 4 residualisation, is re-expressed **relative
+to its peers**:
+
+**rz = (z − tile median) ÷ (1.4826 · tile MAD)**, computed over all large crowns on the tile.
+
+This is a robust population standard deviation, not the noise. The composite is then:
+
+**loss_r = mean(rz_laie, rz_upper_share, rz_vox_loss)**
+
+Within a tile the ranking is unchanged, and the metrics are equally weighted. **§8 is
+restated in these units:**
+
+- **affected** = loss_r ≤ T_aff, **and** ≥ 2 of the three rz ≤ −1.5;
+- **healthy** = every rz ≥ −0.75;
+- **excellent** = the top 20% of a peer-relative gain composite among healthy trees.
+
+T_aff is read from the loss_r distribution, and the blind tail check (≥ 80% purity) decides
+whether it holds. The split-half σ stays in the database as a measured property of the
+instrument, reported in RESULTS.
