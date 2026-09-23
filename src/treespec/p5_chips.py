@@ -24,6 +24,7 @@ WORK = os.environ.get("P5_WORK", "/scratch/xe2/jb5097/tree-species-full-nora/euc
 SVC = "https://tiles.arcgis.com/tiles/E5n4f1VY84i0xSjy/arcgis/rest/services/2023_11_full_75mm/MapServer"
 ORIGIN = (657000.0, 6113000.0); TILE_PX = 512; LEVEL = 12; RES = 0.14929107085191453  # level-12 resolution (m)
 HALF = 30.0
+TILEDIR = os.environ.get("P5_TILEDIR", "tiles_seg")    # per-tile CHMs / side-view points (seg mode, Amendment 2)
 INK, INK2, INK3, SURFACE = "#0b0b0b", "#52514e", "#8a8a85", "#fcfcfb"
 C20, C25 = "#8a8a85", "#0d8a7a"
 
@@ -96,10 +97,20 @@ def prep_tile_ortho(tile, product, buf=40.0):
     return out
 
 
-def ecw_chip(cx, cy, product, tile):
+def ecw_chip(cx, cy, product, tile, cid=None):
+    """Window of the per-tile ortho GeoTIFF if it exists; otherwise a single-crown ECW cut
+    (13 s), cached, so a sample spread over many tiles does not pay a whole-tile decode each."""
     import rasterio
     from rasterio.windows import from_bounds
-    f = prep_tile_ortho(tile, product)
+    f = f"{WORK}/ortho/{product}_{tile}.tif"
+    if not os.path.exists(f):
+        from treespec.lidar_chips import extract_chip
+        f = f"{WORK}/chip_cache/{product}_{cid if cid is not None else f'{cx:.0f}_{cy:.0f}'}.tif"
+        if not os.path.exists(f):
+            tmp = f + ".tmp.tif"
+            if not extract_chip(cx, cy, tmp, product=product, half=HALF + 2):
+                return None
+            os.replace(tmp, f)
     with rasterio.open(f) as src:
         w = from_bounds(cx - HALF, cy - HALF, cx + HALF, cy + HALF, src.transform)
         a = src.read([1, 2, 3], window=w, boundless=True, fill_value=0)
@@ -107,7 +118,9 @@ def ecw_chip(cx, cy, product, tile):
 
 
 def chm_crop(tile, ep, cx, cy):
-    f = f"{WORK}/tiles/chm_{tile}_{ep}.npy"
+    f = f"{WORK}/{TILEDIR}/chm_{tile}_{ep}.npy"
+    if not os.path.exists(f):
+        f = f"{WORK}/tiles/chm_{tile}_{ep}.npy"
     if not os.path.exists(f):
         return None
     c = np.load(f).astype(np.float32)
@@ -124,7 +137,9 @@ _PTS = {}
 
 def side_points(tile, cid):
     if tile not in _PTS:
-        f = f"{WORK}/tiles/pts_{tile}.npz"
+        f = f"{WORK}/{TILEDIR}/pts_{tile}.npz"
+        if not os.path.exists(f):
+            f = f"{WORK}/tiles/pts_{tile}.npz"
         _PTS.clear()
         _PTS[tile] = dict(np.load(f)) if os.path.exists(f) else {}
     z = _PTS[tile]; out = {}
@@ -151,8 +166,8 @@ def render(row, geom, out_png, cache_dir):
         panels["rgb2023"] = fetch_2023(cx, cy, cache_dir)
     except Exception:
         panels["rgb2023"] = None
-    panels["rgb2025"] = ecw_chip(cx, cy, "RGB", tile)
-    panels["cir2025"] = ecw_chip(cx, cy, "CIR", tile)
+    panels["rgb2025"] = ecw_chip(cx, cy, "RGB", tile, cid)
+    panels["cir2025"] = ecw_chip(cx, cy, "CIR", tile, cid)
     panels["chm2020"] = chm_crop(tile, 2020, cx, cy); panels["chm2025"] = chm_crop(tile, 2025, cx, cy)
     sp = side_points(tile, cid)
     np.savez_compressed(out_png.replace(".png", ".npz"), **{k: v for k, v in panels.items() if v is not None})
@@ -197,26 +212,40 @@ def render(row, geom, out_png, cache_dir):
     fig.savefig(out_png, dpi=80, facecolor=SURFACE); plt.close(fig)
 
 
-def cmd_chips(a):
+_G = None
+
+
+def _one(args):
+    r, out, gpath = args
+    global _G
     import geopandas as gpd
+    if _G is None:
+        _G = gpd.read_file(gpath).set_index("crownID").geometry
+    d = f"{out}/{r['treatment']}"; os.makedirs(d, exist_ok=True)
+    tag = r.get("fname_tag", "")
+    png = f"{d}/{r['treatment']}_{int(r['crownID'])}{'_' + str(tag) if isinstance(tag, str) and tag else ''}.png"
+    if os.path.exists(png):
+        return 0
+    try:
+        render(pd.Series(r), _G.loc[int(r["crownID"])], png, f"{WORK}/chip_cache"); return 1
+    except Exception as ex:
+        print("chip failed", r["crownID"], repr(ex), flush=True); return 0
+
+
+def cmd_chips(a):
+    from multiprocessing import Pool
     s = pd.read_csv(a.sample)
     if a.limit:
         s = s.head(a.limit)
-    cache = f"{WORK}/chip_cache"; os.makedirs(cache, exist_ok=True)
-    geoms = gpd.read_file(a.geoms).set_index("crownID").geometry if a.geoms else None
-    done = 0
-    for _, r in s.iterrows():
-        d = f"{a.out}/{r.treatment}"; os.makedirs(d, exist_ok=True)
-        png = f"{d}/{r.treatment}_{int(r.crownID)}_{r.get('fname_tag', '')}.png".replace("_.png", ".png")
-        if os.path.exists(png):
-            continue
-        g = geoms.loc[int(r.crownID)] if geoms is not None else None
-        try:
-            render(r, g, png, cache); done += 1
-        except Exception as ex:
-            print("chip failed", r.crownID, repr(ex), flush=True)
-        if done % 25 == 0:
-            print(f"{done} chips", flush=True)
+    os.makedirs(f"{WORK}/chip_cache", exist_ok=True)
+    jobs = [(r, a.out, a.geoms) for r in s.to_dict("records")]
+    n = 0
+    with Pool(a.procs) as p:
+        for k in p.imap_unordered(_one, jobs, chunksize=2):
+            n += k
+            if n and n % 50 == 0:
+                print(f"{n} chips", flush=True)
+    print(f"done: {n} new chips", flush=True)
 
 
 def cmd_review(a):
@@ -237,7 +266,7 @@ def cmd_review(a):
                 a23 = fetch_2023(r.cx, r.cy, cache)
             except Exception:
                 a23 = None
-            a25 = ecw_chip(r.cx, r.cy, "RGB", r.tile)
+            a25 = ecw_chip(r.cx, r.cy, "RGB", r.tile, cid)
             c20, c25 = chm_crop(r.tile, 2020, r.cx, r.cy), chm_crop(r.tile, 2025, r.cx, r.cy)
             sp = side_points(r.tile, cid)
             ext = (0, 2 * HALF, 0, 2 * HALF)
@@ -297,6 +326,7 @@ def main():
     ap.add_argument("cmd", choices=["chips", "sheets", "ortho", "review"])
     ap.add_argument("--sample", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--geoms", default=None); ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--procs", type=int, default=int(os.environ.get("NCPUS", 4)))
     a = ap.parse_args()
     if a.cmd == "ortho":        # --sample is a comma list of tiles here
         for t in a.sample.replace("+", ",").split(","):
