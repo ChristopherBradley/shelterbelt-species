@@ -204,3 +204,19 @@ affected threshold on its own authority. Relaxations are quantified for John ins
 - trees in small clumps;
 - a lower affected threshold;
 - PlanetScope coverage of rural ACT.
+
+### Amendment 4 — 2026-09-24 ~01:35, before the re-segmented database was built (no condition value seen)
+
+**Why.** Gap fraction is biased by view angle most strongly in open, discontinuous canopies
+(Liu et al. 2018; see `output/euc_sample/LITERATURE_BRIEF.md`), and stand-alone trees are
+exactly that case. Pulse thinning equalises density but not view geometry, and the split-half
+noise cannot see it, because both halves share the survey's geometry.
+
+**Rule, fixed now:**
+1. Report Spearman ρ between Δscan (= mean |scan angle| 2025 − 2020, per crown) and each loss
+   z-score, among candidates.
+2. If |ρ| ≥ 0.10 for any of z_laie, z_upper_share or z_vox_loss, residualise **that** z-score
+   on Δscan by within-tile linear regression before forming the loss composite. Both versions
+   are kept.
+3. **Sensitivity (reported, not used for selection):** repeat the treatment counts after
+   excluding candidates with |Δscan| > 10°.
