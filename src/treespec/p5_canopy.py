@@ -187,18 +187,15 @@ def side_view_points(d, cands, crowns, half_width=1.5, reach=30.0, max_density=1
                 h=np.concatenate(hs).astype(np.float16), id=np.concatenate(ids), axis=np.concatenate(ax))
 
 
-def process_tile(key, crowns_all, out_dir):
+VEG_CLASSES = (1, 3, 4, 5)          # vegetation + unclassified; buildings (6), noise (7, 18), bridges (17) excluded
+
+
+def process_tile(key, crowns_all, out_dir, seg=False, tile_idx=0):
     from scipy import ndimage
     e, n_ = (int(v) for v in key.split("_")); x0, y0 = e, n_
     paths = {ep: lc.tile_path(ep, key) for ep in (2020, 2025)}
     if not all(paths.values()):
         raise SystemExit(f"ABORT {key}: missing LAZ {paths}")
-    cx = crowns_all.geometry.centroid
-    crowns = crowns_all[(cx.x >= x0) & (cx.x < x0 + 1000) & (cx.y >= y0) & (cx.y < y0 + 1000)].reset_index(drop=True)
-    n = len(crowns)
-    log(f"{key}: {n} crowns")
-    poly, fp, ring, dist = rasters(crowns, x0, y0)
-    area = np.bincount(poly.ravel(), minlength=n + 1) * G * G
     D = {}
     for ep in (2020, 2025):
         d = read(paths[ep], ep)
@@ -207,25 +204,43 @@ def process_tile(key, crowns_all, out_dir):
         d["pd"] = np.unique(d["gps"]).size / 1e6
         D[ep] = d
         log(f"{key} {ep}: {d['x'].size:,} returns, pulse density {d['pd']:.1f}/m2")
-    # common target = the lower realised pulse density of the pair; a pair whose lower density is
-    # under FLOOR cannot be thinned up to it, so it is kept and flagged
+    # common target = the lower realised pulse density of the pair (pairs under FLOOR are flagged)
     target = min(D[2020]["pd"], D[2025]["pd"])
-    res = pd.DataFrame({"crownID": crowns.crownID.values, "tile": key, "area_m2": area[1:],
-                        "pd_2020": D[2020]["pd"], "pd_2025": D[2025]["pd"], "pd_target": target,
-                        "pd_below_floor": target < FLOOR})
-    H20 = None; chms = {}
+    chms, vegchms = {}, {}
     for ep in (2020, 2025):
         d = D[ep]
         keep = lc.thin_to_density(d["gps"], target / d["pd"], seed=ep)
         for k in list(d):
             if isinstance(d[k], np.ndarray) and d[k].shape == keep.shape:
                 d[k] = d[k][keep]
-        iy, ix = cell_index(d["x"], d["y"], x0, y0)
-        d["lp"] = poly[iy, ix]; d["lf"] = fp[iy, ix]
-        # pulse parity: rank of the pulse's gps time among unique pulses, mod 2
+        d["iy"], d["ix"] = cell_index(d["x"], d["y"], x0, y0)
         _, inv = np.unique(d["gps"], return_inverse=True); d["par"] = (inv % 2).astype(np.int8)
-        chm = chm_of(iy, ix, d["h"]); chms[ep] = chm
-        np.save(f"{out_dir}/chm_{key}_{ep}.npy", chm.astype(np.float16))
+        chms[ep] = chm_of(d["iy"], d["ix"], d["h"])
+        v = np.isin(d["cls"], VEG_CLASSES)
+        vegchms[ep] = chm_of(d["iy"][v], d["ix"][v], d["h"][v])
+        np.save(f"{out_dir}/chm_{key}_{ep}.npy", chms[ep].astype(np.float16))
+        np.save(f"{out_dir}/chmveg_{key}_{ep}.npy", vegchms[ep].astype(np.float16))
+        log(f"{key} {ep}: thinned to {target:.1f} pulses/m2 ({keep.mean():.2f} of returns kept)")
+    if seg:
+        from treespec.p5_segment import segment_arrays
+        crowns = segment_arrays(vegchms[2020], vegchms[2025], key, tile_idx, write=True)
+        crowns = crowns[crowns.hmax20 >= 8].reset_index(drop=True)
+    else:
+        cx = crowns_all.geometry.centroid
+        crowns = crowns_all[(cx.x >= x0) & (cx.x < x0 + 1000) & (cx.y >= y0) & (cx.y < y0 + 1000)].reset_index(drop=True)
+    n = len(crowns)
+    log(f"{key}: {n} crowns ({'re-segmented' if seg else 'polygon layer'})")
+    poly, fp, ring, dist = rasters(crowns, x0, y0)
+    area = np.bincount(poly.ravel(), minlength=n + 1) * G * G
+    res = pd.DataFrame({"crownID": crowns.crownID.values, "tile": key, "area_m2": area[1:],
+                        "pd_2020": D[2020]["pd"], "pd_2025": D[2025]["pd"], "pd_target": target,
+                        "pd_below_floor": target < FLOOR})
+    H20 = None
+    for ep in (2020, 2025):
+        d = D[ep]
+        iy, ix = d["iy"], d["ix"]
+        d["lp"] = poly[iy, ix]; d["lf"] = fp[iy, ix]
+        chm = chms[ep]
         can = (d["lp"] > 0) & (d["h"] > CANOPY)
         pct = lambda q: group_stats(d["lp"][can], d["h"][can], n, lambda v: np.percentile(v, q) if v.size >= 20 else np.nan)
         for q in (50, 95, 99):
@@ -289,7 +304,6 @@ def process_tile(key, crowns_all, out_dir):
         # voxels (full and halves)
         d["vox"] = voxels(d["lf"], d["x"], d["y"], d["h"], x0, y0, np.ones(d["x"].size, bool))
         d["vox_h"] = [voxels(d["lf"], d["x"], d["y"], d["h"], x0, y0, d["par"] == k) for k in (0, 1)]
-        log(f"{key} {ep}: thinned to {target:.1f} pulses/m2 ({keep.mean():.2f} of returns kept)")
     for k, v in vox_change(D[2020]["vox"], D[2025]["vox"], n, H20).items():
         res[k] = v[1:]
     for half in (0, 1):
@@ -309,7 +323,8 @@ def process_tile(key, crowns_all, out_dir):
                               g.bounds[1] >= y0 + FP_BUF and g.bounds[3] <= y0 + 1000 - FP_BUF) for g in crowns.geometry]
     res["hard_surface_2025"] = res.rpp_2025 < 1.2
     # candidate pre-filter (Stage 1 applies the final rules on the merged database)
-    cand = (res.p95_2020 >= 12) & (res.area_m2 >= 150) & ~res.edge_trunc
+    cand = ((crowns.large.values if seg else (res.p95_2020 >= 12) & (res.area_m2 >= 150)) & ~res.edge_trunc)
+    cand = pd.Series(np.asarray(cand, bool), index=res.index)
     res["prefilter"] = cand
     # side-view strips of pre-filter crowns, both epochs, for the chip cross-section panel
     pts = {}
@@ -327,16 +342,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tiles", required=True)
     ap.add_argument("--work", default=WORK)
+    ap.add_argument("--seg", action="store_true", help="re-segment crowns from the vegetation CHMs (Amendment 2)")
     a = ap.parse_args()
-    out = f"{a.work}/tiles"; os.makedirs(out, exist_ok=True)
+    out = f"{a.work}/{'tiles_seg' if a.seg else 'tiles'}"; os.makedirs(out, exist_ok=True)
+    order = pd.read_csv(f"{a.work}/all_tiles_index.csv").tile.tolist()
     fails = 0
     for key in a.tiles.replace("+", ",").split(","):   # "+" too: qsub -v splits on commas
         if os.path.exists(f"{out}/crowns_{key}.parquet"):
             log(f"{key}: exists, skip"); continue
         e, n_ = (int(v) for v in key.split("_"))
-        crowns = gpd.read_file(CROWNS, bbox=(e - 20, n_ - 20, e + 1020, n_ + 1020))
+        crowns = None if a.seg else gpd.read_file(CROWNS, bbox=(e - 20, n_ - 20, e + 1020, n_ + 1020))
         try:
-            process_tile(key, crowns, out)
+            process_tile(key, crowns, out, seg=a.seg, tile_idx=order.index(key))
         except Exception as ex:
             import traceback; traceback.print_exc(); fails += 1
             log(f"{key}: FAILED {ex!r}")

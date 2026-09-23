@@ -177,3 +177,30 @@ not used for selection**. Genus comes instead from:
 
 Every selected tree is checked by eye on its chip. The PlanetScope species model (§10) gives
 an independent check later.
+
+### Amendment 3 — 2026-09-24 ~00:55, before any treatment threshold was chosen or any condition value was examined
+
+**Why.** Under Amendment 2's stand-alone definition, the 21 tier-1 tiles hold only **164**
+large, stand-alone, single trees (≈ 8 per tile). A screening census of all **538** tiles ≥ 90%
+inside the PlanetScope footprints was run from the existing 1 m CHM products of both epochs,
+with the same rules at 1 m (`src/treespec/p5_census.py` → `$P5_WORK/census_ps_tiles.csv`). It
+found **5,042** such trees of all genera, median 8 per tile. **231 tiles hold ≥ 10 (3,622
+trees).** Only 1,255 are on tiles at or above the median density in both epochs. The grassy
+vegetation hectares of §2 do not pick out where stand-alone trees are.
+
+**Change to §2 (tiles).** The processed set becomes **every footprint tile with ≥ 10
+stand-alone single large trees in the census** (231 tiles), plus the 21 tier-1 tiles already
+processed. Pulse density is **recorded, not filtered on**. The split-half noise already puts
+each crown's change on its own tile's noise scale, and selection may prefer denser tiles when
+choosing among equivalent candidates.
+
+**Expected consequence, stated now.** At the ≈ 6% prevalence of ≥ 25% foliage loss seen among
+register eucalypts, the stand-alone eucalypt population will probably yield **~150–200
+affected** trees, short of ~500. Per §9 and the runbook's stop conditions, the run will select
+the best achievable sample under the stated rules and **report the binding constraint**
+(stand-alone scarcity × low prevalence). It will not relax the stand-alone definition or the
+affected threshold on its own authority. Relaxations are quantified for John instead:
+- 1–2 m clearance;
+- trees in small clumps;
+- a lower affected threshold;
+- PlanetScope coverage of rural ACT.
