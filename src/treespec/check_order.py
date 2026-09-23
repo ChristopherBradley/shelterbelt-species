@@ -26,12 +26,26 @@ Exit codes are meant for an `until` polling loop:
 An order can settle one or two files short of its manifest for benign reasons, so --tolerate
 allows a small shortfall to still count as done.
 
-SIZE IS NOT ENOUGH. A dropped connection can leave a raster at its full declared size with a
-broken internal TIFF directory -- one such file survived in this order at 247 MB and failed
-only on open, and because it existed the client would have skipped it forever. --verify opens
-every raster and reports the unreadable ones; --delete-corrupt removes them so the next pass
-re-fetches. Run --verify before extraction, always: a corrupt scene that reaches the pipeline
-is either a crash or, worse, silent garbage for that date.
+SIZE IS NOT ENOUGH, AND NEITHER IS OPENING THE FILE. Three distinct corruptions turned up in
+one order, each invisible to the check before it:
+
+  1. zero bytes                      -- caught by size
+  2. full-size, broken TIFF directory -- caught by opening the file (a 247 MB file whose
+                                         directory read failed at a byte offset)
+  3. full-size, valid directory, one corrupt compressed TILE -- caught only by DECODING
+                                         pixels ("band 5: IReadBlock failed ...
+                                         TIFFReadEncodedTile() failed")
+
+The third is the dangerous one: it matches its manifest size, opens cleanly, and reports
+correct dimensions, so every cheap check passes. It surfaces only when something reads the
+pixels -- in this project, silently, inside an extraction worker that caught the exception and
+moved on, leaving one scene missing from 493 and the job still exiting zero.
+
+--verify therefore DECODES the whole extent at 1/8 resolution rather than just opening the
+file. A corner window is not enough: the tile that failed here sat at (7, 5) and a 512 px
+corner read passed it as healthy.
+--delete-corrupt removes what fails so the next download pass re-fetches it. Run --verify
+before extraction, always.
 
 Usage:
     python -m treespec.check_order WODN a74286e6-254c-412e-9dd2-7bce289d8ac5 [--stale-min 45]
@@ -89,6 +103,12 @@ def verify_rasters(order_dir, delete=False, quiet=False, in_flight_sec=300):
                 continue
             with rasterio.open(p) as s:
                 _ = s.bounds, s.count, s.height
+                # Decode pixels across the WHOLE extent, not a corner. The corruption that
+                # motivated this sat at tile (7, 5) -- a 512 px corner window read straight
+                # past it and reported the file healthy. A decimated full-extent read still
+                # forces GDAL to inflate every tile, at about 2.7 s for a 260 MB scene, so a
+                # 493-scene order verifies in roughly twenty minutes.
+                s.read(out_shape=(s.count, max(1, s.height // 8), max(1, s.width // 8)))
             ok += 1
         except OSError:
             continue
