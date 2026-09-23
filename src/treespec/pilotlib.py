@@ -143,6 +143,13 @@ def targets(df):
     l, y = np.unique(sp[euc], return_inverse=True)
     yy = np.full(len(df), -1); yy[euc] = y
     out["eucalyptus_only"] = (yy, l, euc)
+    # oak-only counterpart, so the within-Quercus confusion comes from a model trained among oaks
+    # rather than from the 43-class species model restricted after the fact (the aggregation
+    # penalty measured in steps 1 and 7 applies to that restriction)
+    oak = df["genus"].values == "Quercus"
+    l, y = np.unique(sp[oak], return_inverse=True)
+    yy = np.full(len(df), -1); yy[oak] = y
+    out["quercus_only"] = (yy, l, oak)
     return out
 
 

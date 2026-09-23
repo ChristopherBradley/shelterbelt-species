@@ -219,6 +219,48 @@ def cmd_chips(a):
             print(f"{done} chips", flush=True)
 
 
+def cmd_review(a):
+    """Blind review pages: 6 crowns per page, 4 panels each (2023 RGB, 2025 RGB, CHM change, side view).
+    Titles carry only the blind id, so the rater cannot see the stratum."""
+    import matplotlib; matplotlib.use("Agg")
+    import matplotlib.pyplot as plt, geopandas as gpd
+    s = pd.read_csv(a.sample)
+    geoms = gpd.read_file(a.geoms).set_index("crownID").geometry
+    cache = f"{WORK}/chip_cache"; os.makedirs(cache, exist_ok=True); os.makedirs(a.out, exist_ok=True)
+    per = 6
+    for pi in range(0, len(s), per):
+        page = s.iloc[pi:pi + per]
+        fig, axs = plt.subplots(len(page), 4, figsize=(13, 3.25 * len(page)), squeeze=False)
+        for row_i, (_, r) in enumerate(page.iterrows()):
+            cid = int(r.crownID); g = geoms.loc[cid]
+            try:
+                a23 = fetch_2023(r.cx, r.cy, cache)
+            except Exception:
+                a23 = None
+            a25 = ecw_chip(r.cx, r.cy, "RGB", r.tile)
+            c20, c25 = chm_crop(r.tile, 2020, r.cx, r.cy), chm_crop(r.tile, 2025, r.cx, r.cy)
+            sp = side_points(r.tile, cid)
+            ext = (0, 2 * HALF, 0, 2 * HALF)
+            for k, (arr, t) in enumerate(((a23, "2023-11 RGB"), (a25, "2025 RGB"))):
+                ax = axs[row_i, k]
+                if arr is not None:
+                    ax.imshow(arr, extent=ext); outline(ax, g, r.cx, r.cy)
+                ax.set_xticks([]); ax.set_yticks([]); ax.set_title(f"{r.blind_id}  {t}", fontsize=9, loc="left")
+            ax = axs[row_i, 2]
+            if c20 is not None and c25 is not None:
+                ax.imshow(c25 - c20, extent=ext, cmap="RdBu", vmin=-5, vmax=5); outline(ax, g, r.cx, r.cy, color=INK)
+            ax.set_xticks([]); ax.set_yticks([]); ax.set_title("CHM 2025 − 2020 (±5 m)", fontsize=9, loc="left")
+            ax = axs[row_i, 3]
+            for ep, col in ((2020, C20), (2025, C25)):
+                if ep in sp:
+                    x, y, h, axis = sp[ep]; m = axis == 0
+                    ax.scatter(x[m], h[m], s=1, color=col, alpha=0.6, lw=0, label=str(ep))
+            ax.set_xlim(-HALF, HALF); ax.set_title("side view W→E", fontsize=9, loc="left"); ax.legend(fontsize=7, markerscale=5)
+        fig.tight_layout()
+        fig.savefig(f"{a.out}/review_p{pi // per + 1:02d}.png", dpi=72); plt.close(fig)
+        print("page", pi // per + 1, flush=True)
+
+
 def cmd_sheets(a):
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt, glob
@@ -252,7 +294,7 @@ def cmd_sheets(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["chips", "sheets", "ortho"])
+    ap.add_argument("cmd", choices=["chips", "sheets", "ortho", "review"])
     ap.add_argument("--sample", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--geoms", default=None); ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args()
@@ -261,7 +303,7 @@ def main():
             for prod in ("RGB", "CIR"):
                 print(t, prod, prep_tile_ortho(t, prod), flush=True)
         return
-    {"chips": cmd_chips, "sheets": cmd_sheets}[a.cmd](a)
+    {"chips": cmd_chips, "sheets": cmd_sheets, "review": cmd_review}[a.cmd](a)
 
 
 if __name__ == "__main__":
