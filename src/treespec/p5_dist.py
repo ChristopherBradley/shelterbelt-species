@@ -16,7 +16,7 @@ OUT = "output/euc_sample"
 FIG = f"{OUT}/figures"
 LOSS = ["z_laie", "z_upper_share", "z_vox_loss", "z_cover", "z_hl_ratio", "z_vox_upper_loss"]
 CHANGE = ["d_laie", "d_cover", "d_upper_share", "d_hl_ratio", "vox_loss", "vox_gain", "vox_upper_loss",
-          "d_chm_area", "d_chm_gap_area", "d_p95", "d_p99", "d_hmax", "R_laie"]
+          "d_chm_area", "d_chm_gap_area", "d_p95", "d_p99", "d_hmax", "rel_laie_ratio"]
 RATINGS = ["thinning/dieback", "dead/stag", "pruned", "storm limb loss", "removed/built", "segmentation error",
            "neighbour intrusion", "fine", "cannot tell"]
 
@@ -45,7 +45,7 @@ def describe(a):
     noise = pd.read_csv(f"{OUT}/noise_by_tile.csv")
     setup()
     fig, axs = plt.subplots(2, 4, figsize=(15, 7.2))
-    for ax, c, lab in zip(axs.ravel(), ["z_laie", "z_upper_share", "z_vox_loss", "loss_composite", "R_laie", "d_p95", "gain_composite", "d_chm_area"],
+    for ax, c, lab in zip(axs.ravel(), ["z_laie", "z_upper_share", "z_vox_loss", "loss_composite", "rel_laie_ratio", "d_p95", "gain_composite", "d_chm_area"],
                           ["LAIe change (z)", "upper-crown share change (z)", "voxel loss (z, loss < 0)", "LOSS COMPOSITE",
                            "relative foliage ratio R", "apex change Δp95 (m)", "GAIN COMPOSITE", "CHM crown area change (m²)"]):
         for pool, col in (("W", ACCENT), ("U", REF)):

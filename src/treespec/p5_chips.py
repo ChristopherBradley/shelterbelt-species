@@ -46,7 +46,8 @@ def fetch_2023(cx, cy, cache_dir):
                     try:
                         resp = requests.get(f"{SVC}/tile/{LEVEL}/{r}/{c}", timeout=30)
                         if resp.status_code == 200 and len(resp.content) > 100:
-                            Image.open(io.BytesIO(resp.content)).convert("RGB").save(f)
+                            tmp = f"{f}.{os.getpid()}.tmp.png"       # atomic: an interrupted run leaves no half file
+                            Image.open(io.BytesIO(resp.content)).convert("RGB").save(tmp); os.replace(tmp, f)
                         break
                     except Exception:
                         time.sleep(2)
@@ -248,12 +249,25 @@ def cmd_chips(a):
     print(f"done: {n} new chips", flush=True)
 
 
+def _precache(r):
+    try:
+        fetch_2023(r["cx"], r["cy"], f"{WORK}/chip_cache")
+        ecw_chip(r["cx"], r["cy"], "RGB", r["tile"], int(r["crownID"]))
+    except Exception as ex:
+        print("precache failed", r["crownID"], repr(ex), flush=True)
+    return 1
+
+
 def cmd_review(a):
     """Blind review pages: 6 crowns per page, 4 panels each (2023 RGB, 2025 RGB, CHM change, side view).
     Titles carry only the blind id, so the rater cannot see the stratum."""
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt, geopandas as gpd
+    from multiprocessing import Pool
     s = pd.read_csv(a.sample)
+    os.makedirs(f"{WORK}/chip_cache", exist_ok=True)
+    with Pool(a.procs) as p:
+        p.map(_precache, s.to_dict("records"), chunksize=1)
     geoms = gpd.read_file(a.geoms).set_index("crownID").geometry
     cache = f"{WORK}/chip_cache"; os.makedirs(cache, exist_ok=True); os.makedirs(a.out, exist_ok=True)
     per = 6

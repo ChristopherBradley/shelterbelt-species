@@ -94,6 +94,29 @@ def main_seg(a):
         for t, s_ in sig.groupby(d.tile).first().items():
             noise_rows.append(dict(tile=t, metric=mname, sigma=s_, n=int(ok[d.tile == t].sum())))
     d["rel_laie_ratio"] = d.r_laie / d.r_laie.where(ok).groupby(d.tile).transform("median")
+    # ---- Amendment 4: view geometry. Correlate each loss z with the change in mean |scan angle|
+    # among provisional candidates; residualise within tile where |rho| >= 0.10.
+    import json
+    from scipy.stats import spearmanr
+    d["d_scan"] = d.scan_2025 - d.scan_2020
+    prov = d.large & d.alone & d.ps_any & d.edge_trunc.eq(False)
+    scan_log = {}
+    for z in ("z_laie", "z_upper_share", "z_vox_loss"):
+        m = prov & d[z].notna() & d.d_scan.notna()
+        rho = float(spearmanr(d.loc[m, z], d.loc[m, "d_scan"]).statistic) if m.sum() > 30 else float("nan")
+        d[f"{z}_raw"] = d[z]
+        applied = bool(np.isfinite(rho) and abs(rho) >= 0.10)
+        if applied:
+            def resid(g):
+                gg = g.dropna(subset=[z, "d_scan"])
+                if len(gg) < 10 or gg.d_scan.std() == 0:
+                    return g[z]
+                b = np.polyfit(gg.d_scan, gg[z], 1)
+                return g[z] - (b[0] * g.d_scan + b[1]) + gg[z].median()
+            d[z] = d.groupby("tile", group_keys=False)[[z, "d_scan"]].apply(resid)
+        scan_log[z] = dict(rho_vs_dscan=rho, residualised=applied, n=int(m.sum()))
+    json.dump(scan_log, open(f"{OUT}/scan_angle_check.json", "w"), indent=1)
+    print("scan-angle check (Amendment 4):", scan_log)
     d["loss_composite"] = d[["z_laie", "z_upper_share", "z_vox_loss"]].mean(axis=1)
     d["n_loss_families_2sd"] = (d[["z_laie", "z_upper_share", "z_vox_loss"]] <= -2).sum(axis=1)
     zg = lambda c: (d[c] - d[c].where(ok).groupby(d.tile).transform("median")) / d[c].where(ok).groupby(d.tile).transform(lambda v: rmad(v.values))

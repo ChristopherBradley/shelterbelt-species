@@ -251,7 +251,7 @@ T_aff is read from the loss_r distribution, and the blind tail check (≥ 80% pu
 whether it holds. The split-half σ stays in the database as a measured property of the
 instrument, reported in RESULTS.
 
-### Amendment 6 — 2026-09-24 ~04:00, after blind review iteration 1 (the protocol's QA loop), before selection
+### Amendment 6 — 2026-09-24 ~03:50, after blind review iteration 1 (the protocol's QA loop), before selection
 
 **Iteration 1** (150 crowns: 50 loss tail, 50 middle, 50 gain tail; rated blind, then scored,
 in `review_iter1_*`):
@@ -283,7 +283,7 @@ in-sample**, so **iteration 2** draws fresh crowns: up to 40 affected by the new
 from iteration 1, mixed with 25 healthy and shuffled. They are rated blind. Its purity is
 the figure reported.
 
-### Amendment 7 — 2026-09-24 ~04:30, after blind iteration 2, before iteration 3 and before selection
+### Amendment 7 — 2026-09-24 ~04:10, after blind iteration 2, before iteration 3 and before selection
 
 **Iteration 2** (fresh crowns, Amendment 6 rules, blind; `review_iter2_*`):
 - **Affected-rule purity: 30 / 40 = 75%** (Wilson 95% CI 60–86%), or 30 / 38 = 79% excluding
@@ -314,3 +314,18 @@ the figure reported.
      partly optical (whether the remaining crown is green), and optical pre-selection would
      bias the later spectral test towards a difference.
    - Crowns rated visually **fine** or **cannot tell** are kept and flagged, for the same reason.
+
+### Amendment 8 — 2026-09-24 ~04:55, after the first selection, before any chip was reviewed by John
+
+**Finding.** Pool P holds unlabelled crowns outside eucalypt-dominated communities; their genus
+is unverified. Of the 1,018 P candidates:
+- **26 lie in vegetation-map polygons whose dominant species (`treesp1`) is another genus:**
+  *Casuarina* 13, *Pinus* 7, *Salix* 4, *Populus* 2. In the first selection they supplied 3
+  affected and 6 healthy trees.
+- **The other 992 lie outside any mapped community.**
+
+**Rule.** P crowns whose mapped `treesp1` is not a *Eucalyptus* are excluded from both
+treatments. The basis is a map attribute, not imagery or condition: the study is of
+eucalypts, and a crown inside a mapped pine, she-oak, willow or poplar stand is more likely
+that genus. Unmapped P crowns stay in, flagged `genus_unverified`; checking their genus by eye
+on the chips is recommended before prompt6. The selection is re-run with the same seed.

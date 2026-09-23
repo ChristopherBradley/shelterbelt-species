@@ -9,6 +9,12 @@ here looks at spectra. Units are peer-relative robust z (rz: (x - tile median) /
               and relative LAIe ratio <= 0.75 (>= 25% foliage loss against tile peers)
   healthy   : each of those three rz >= -0.75 (within peer noise or gaining)
   excellent : healthy and gain_composite in the top 20% of eligible healthy (tag _EX)
+  genus     : pool P crowns inside a mapped community dominated by another genus are excluded
+              (Amendment 8); other P crowns are flagged genus_unverified
+  visual    : blind chip ratings from every review iteration are attached (visual_rating). Crowns
+              rated "segmentation error" are removed from both treatments (a unit error, not a
+              condition). Other ratings are FLAGS only, never filters (Amendment 7): treatments stay
+              LiDAR-defined so the later spectral test is not pre-selected on optical appearance.
 
 Spatial design (greedy, deterministic seed):
   blocks = 1 km tiles. Affected trees are taken block by block, at most --cap-frac of the eligible
@@ -51,7 +57,21 @@ def main():
     c = d[d.candidate_final & d.present_2025].copy()
     # Amendment 6 QA: standing, away from buildings, single-crown shape
     c = c[(c.p95_2025 >= 0.5 * c.p95_2020) & (c.bld_dist_2025 >= 50) & (c.elongation <= 2.0)].copy()
-    three = c[["rz_laie", "rz_upper_share", "rz_vox_loss"]]           # Amendment 5: peer-relative units
+    # Amendment 8: pool P inside a mapped community dominated by another genus is out of scope
+    g1 = c.treesp1.fillna("").str.split().str[0].fillna("")      # unmapped -> "" (split of "" gives NaN)
+    n_genus_out = int(((c.pool == "P") & (g1 != "") & (g1 != "Eucalyptus")).sum())
+    c = c[~((c.pool == "P") & (g1 != "") & (g1 != "Eucalyptus"))].copy()
+    vis = []
+    for it in range(1, 10):
+        kf, rf = f"{OUT}/review_iter{it}_KEY.csv", f"{OUT}/review_iter{it}_ratings.csv"
+        if os.path.exists(kf) and os.path.exists(rf):
+            vis.append(pd.read_csv(kf)[["blind_id", "crownID"]].merge(pd.read_csv(rf), on="blind_id").assign(visual_iter=it))
+    vis = pd.concat(vis).drop_duplicates("crownID", keep="last")[["crownID", "visual_iter", "blind_id", "rating", "note"]]\
+        .rename(columns={"rating": "visual_rating", "note": "visual_note"}) if vis else pd.DataFrame(columns=["crownID"])
+    c = c.merge(vis, on="crownID", how="left")
+    n_segerr = int(c.visual_rating.eq("segmentation error").sum())
+    c = c[~c.visual_rating.eq("segmentation error")].copy()
+    three = c[["rz_laie", "rz_upper_share", "rz_vox_loss"]]           # after the merge: index realigned
     c["is_aff"] = (c.loss_composite <= a.aff_thr) & ((three <= -1.5).sum(axis=1) >= 2) & (c.rel_laie_ratio <= 0.75)
     c["is_hea"] = (three >= -0.75).all(axis=1)
     hq = c.loc[c.is_hea, "gain_composite"].quantile(0.8)
@@ -124,6 +144,17 @@ def main():
                 queues[b] = []
     s = pd.DataFrame(rows).merge(c.drop(columns="geometry"), on="crownID", how="left")
     s["excellent"] = s.treatment.eq("healthy") & s.is_ex
+    s["genus_flag"] = s.pool.map({"P": "genus_unverified", "U": "genus_by_register", "W": "genus_by_community_prior"})
+    POS = ["thinning/dieback", "dead/stag"]
+    s["visual_flag"] = np.select(
+        [s.visual_rating.isna(),
+         s.visual_rating.isin(["storm limb loss", "pruned", "removed/built"]),
+         (s.treatment == "affected") & s.visual_rating.isin(POS),
+         (s.treatment == "affected") & ~s.visual_rating.isin(POS),
+         (s.treatment == "healthy") & s.visual_rating.eq("fine"),
+         (s.treatment == "healthy") & s.visual_rating.isin(POS)],
+        ["not_reviewed", "visual_structural", "visual_confirms", "visual_disagrees", "visual_confirms", "visual_chronic_thin"],
+        "visual_other")
     main_ = s[s.role != "reserve_unpaired"]
     pa = main_[main_.role == "paired"]
     counts = main_.groupby(["treatment", "role"]).size().to_dict()
@@ -138,7 +169,9 @@ def main():
                   counts={f"{t}/{r}": int(v) for (t, r), v in counts.items()},
                   n_affected=int((main_.treatment == "affected").sum()), n_healthy=int((main_.treatment == "healthy").sum()),
                   n_reserve_unpaired_affected=int((s.role == "reserve_unpaired").sum()),
-                  n_excellent=int(main_.excellent.sum()), blocks_affected=int(main_[main_.treatment == "affected"].block.nunique()),
+                  n_excellent=int(main_.excellent.sum()), n_removed_segmentation_error=n_segerr,
+                  n_removed_pool_P_non_eucalypt_community=n_genus_out,
+                  visual_flag_by_treatment=main_.groupby("treatment").visual_flag.value_counts().unstack(fill_value=0).to_dict("index"), blocks_affected=int(main_[main_.treatment == "affected"].block.nunique()),
                   blocks_total=int(main_.block.nunique()), smd_paired=bal, smd_all=bal_all, per_block_max=per_block_max,
                   pool_by_treatment=main_.groupby("treatment").pool.value_counts().unstack(fill_value=0).to_dict("index"),
                   region_by_treatment={t: {k: int(v) for k, v in main_[main_.treatment == t][regions].sum().items()} for t in ("affected", "healthy")})
