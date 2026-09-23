@@ -1,0 +1,41 @@
+#!/bin/bash
+#PBS -N p4_bf_wait
+#PBS -l ncpus=1
+#PBS -l mem=8GB
+#PBS -l walltime=10:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+#PBS -j oe
+# Wait for the WODN backfill to finish downloading, then fire the reprocessing chain.
+#
+# WHY A PBS JOB AND NOT A BACKGROUND SCRIPT. Two session-scoped watchers have now been reaped:
+# the first when the agent session ended, the second silently mid-sleep even under setsid. `at`
+# is unavailable (/var/spool/at is read-only). A batch job is the only scheduler here that is
+# genuinely independent of any login session. One CPU polling every ten minutes costs a handful
+# of SU against a 1 KSU ceiling, which is the right trade for not losing another night.
+#
+# It does NOT restart a dead download -- planet_resume.sh owns that, on a login node, because
+# compute nodes have no outbound internet. This only watches and hands off.
+set +e
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /g/data/xe2/cb8590/repos/tree-species-full-nora-opus
+export PYTHONPATH=src:/g/data/xe2/jb5097/pylibs
+W=/scratch/xe2/jb5097/tree-species-full-nora/growth
+LOG=$W/bf_wait.log
+say(){ echo "$(date '+%Y-%m-%d %H:%M')  $*" | tee -a $LOG; }
+
+say "=== PBS waiter $PBS_JOBID started; polling every 10 min ==="
+for i in $(seq 1 58); do
+  if python -m treespec.check_order WODN a74286e6-254c-412e-9dd2-7bce289d8ac5 \
+       --stale-min 999999 >> $LOG 2>&1; then
+    say "ORDER COMPLETE — firing reprocess_backfill.sh"
+    bash $W/reprocess_backfill.sh >> $LOG 2>&1
+    say "driver returned $? — PBS chain submitted; watch $W/reprocess.log"
+    exit 0
+  fi
+  sleep 600
+done
+say "=== waiter hit its 10 h walltime without the order completing ==="
+say "    the download may still be running; resubmit with: qsub $W/bf_wait.pbs"
+exit 9
