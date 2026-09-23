@@ -250,3 +250,35 @@ restated in these units:**
 T_aff is read from the loss_r distribution, and the blind tail check (≥ 80% purity) decides
 whether it holds. The split-half σ stays in the database as a measured property of the
 instrument, reported in RESULTS.
+
+### Amendment 6 — 2026-09-24 ~04:00, after blind review iteration 1 (the protocol's QA loop), before selection
+
+**Iteration 1** (150 crowns: 50 loss tail, 50 middle, 50 gain tail; rated blind, then scored,
+in `review_iter1_*`):
+- **Loss-tail purity** (thinning/dieback or dead/stag) was **52%** overall, and **67%** among
+  crowns passing the presence rule.
+- **Contaminants among present loss-tail crowns:**
+  - urban pruning or removal: 5, all within 50 m of 2025 building returns;
+  - collapses or removals losing > 50% of height: 4;
+  - sectoral limb losses retaining ≥ 80% of relative LAIₑ: 2.
+- **Gain tail:** 90% fine, with 4 segmentation errors (clumps or rows, elongation 1.8–2.8).
+- **Middle:** 76% fine.
+
+**QA rules added, for every treatment:**
+- **standing:** p95₂₀₂₅ ≥ 0.5 · p95₂₀₂₀;
+- **away from buildings:** 2025 building returns ≥ 50 m away, which removes urban pruning and
+  removal;
+- **single-crown shape:** elongation ≤ 2.0.
+
+**For affected, additionally:** relative LAIₑ ratio ≤ 0.75 (≥ 25% foliage loss against tile
+peers, the first prompt5 draft's definition).
+
+**Thresholds fixed now:**
+- affected: loss_r ≤ **−1.0** and ≥ 2 families ≤ −1.5;
+- healthy: every rz ≥ −0.75;
+- excellent: the top 20% of the gain composite among healthy trees.
+
+Applied to iteration 1's present loss tail, these rules give 20 of 24 = 83%. **That figure is
+in-sample**, so **iteration 2** draws fresh crowns: up to 40 affected by the new rules, none
+from iteration 1, mixed with 25 healthy and shuffled. They are rated blind. Its purity is
+the figure reported.
