@@ -39,7 +39,11 @@ import re
 import numpy as np
 import pandas as pd
 
-FEAT = "/scratch/xe2/cb8590/tree-species-full-nora/features"
+from treespec import paths as _paths
+# Hardcoding this bypassed the paths module, which honours TREESPEC_SCRATCH. That matters
+# because the default scratch belongs to another user and is not writable by everyone who
+# needs to run extraction, so a redirected run would have read the wrong features dir.
+FEAT = _paths.FEATURES_DIR
 OUT = "output/growth_phenology"
 FIG = "output/figures/fig13_coverage.png"
 MIN_OBS = 25            # clear scenes needed in a season, per the pre-registration

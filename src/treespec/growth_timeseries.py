@@ -27,7 +27,11 @@ import numpy as np, pandas as pd
 from treespec import paths
 from treespec.features import BANDS
 
-FEAT = "/scratch/xe2/cb8590/tree-species-full-nora/features"
+from treespec import paths as _paths
+# Hardcoding this bypassed the paths module, which honours TREESPEC_SCRATCH. That matters
+# because the default scratch belongs to another user and is not writable by everyone who
+# needs to run extraction, so a redirected run would have read the wrong features dir.
+FEAT = _paths.FEATURES_DIR
 GEOMS = {"crown": "mean_all", "ring": "mean_ring", "interior": "mean_int"}
 INDICES = ("ndvi", "kndvi", "evi2", "ndre", "gndvi", "ndyi", "cire", "psri")
 T0 = time.time()

@@ -25,6 +25,11 @@ set -uo pipefail
 source /g/data/xe2/John/geospatenv/bin/activate
 cd /g/data/xe2/cb8590/repos/tree-species-full-nora-opus
 export PYTHONPATH=src:/g/data/xe2/jb5097/pylibs
+# The default treespec scratch belongs to cb8590 and is mode 2755, so prep_allcrowns,
+# extract_ps and assemble all fail on it with "Permission denied". The mirror below is owned
+# by this user and symlinks every existing input, so reads see all twelve orders while writes
+# land somewhere they are allowed to.
+export TREESPEC_SCRATCH=/scratch/xe2/jb5097/tree-species-full-nora
 
 SITE=WODN
 PREFIX=a74286e6
@@ -54,13 +59,22 @@ PRE='source /g/data/xe2/John/geospatenv/bin/activate
 cd '"$REPO"'
 export PYTHONPATH=src:/g/data/xe2/jb5097/pylibs
 export OMP_NUM_THREADS=${NCPUS:-1}
+export TREESPEC_SCRATCH=/scratch/xe2/jb5097/tree-species-full-nora
 L='"$W"'/reprocess.log
 say(){ echo "$@" | tee -a $L; }'
 
 # ---------------------------------------------------------------- 0. ring-exclusion mask
 say "--- [0] prep_allcrowns (idempotent, ~10 min)"
 python -u -m treespec.prep_allcrowns $SITE $PREFIX >> $W/logs/prep_allcrowns.log 2>&1
-say "    exit=$?"
+rc=$?
+say "    exit=$rc"
+MASK=$TREESPEC_SCRATCH/crowns/allcrowns_${SITE}_${PREFIX}.tif
+if [ $rc -ne 0 ] || [ ! -s "$MASK" ]; then
+  say "ABORT: prep_allcrowns failed (exit=$rc) or the mask is missing: $MASK"
+  say "       extract_ps cannot run without it. See $W/logs/prep_allcrowns.log"
+  exit 3
+fi
+say "    mask built: $(du -h "$MASK" | cut -f1)"
 
 # ---------------------------------------------------------------- D: final stage
 cat > $W/bf_D.pbs <<PBS
