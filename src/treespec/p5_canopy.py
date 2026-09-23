@@ -282,6 +282,7 @@ def process_tile(key, crowns_all, out_dir):
             if cc_at[i] > 0:
                 inter[i] = lut.get((i + 1) * (lab_cc.max() + 1) + cc_at[i], 0)
         csz = np.where(cc_at > 0, cc_size[cc_at], 0)
+        res[f"seg_cc_{ep}"] = cc_at                    # component id at the apex (Amendment 1: shared = fail)
         with np.errstate(invalid="ignore", divide="ignore"):
             res[f"seg_iou_{ep}"] = inter / (area[1:] / (G * G) + csz - inter)
             res[f"seg_outside_frac_{ep}"] = (csz - inter) / np.maximum(csz, 1)
@@ -329,7 +330,7 @@ def main():
     a = ap.parse_args()
     out = f"{a.work}/tiles"; os.makedirs(out, exist_ok=True)
     fails = 0
-    for key in a.tiles.split(","):
+    for key in a.tiles.replace("+", ",").split(","):   # "+" too: qsub -v splits on commas
         if os.path.exists(f"{out}/crowns_{key}.parquet"):
             log(f"{key}: exists, skip"); continue
         e, n_ = (int(v) for v in key.split("_"))

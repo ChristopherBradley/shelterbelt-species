@@ -114,4 +114,21 @@ genus-or-prior group on the same tile.
 
 ## Appendix — amendments
 
-*(none)*
+### Amendment 1 — 2026-09-24 ~00:05, before any canopy-change value was inspected
+
+**What changed, and why.** Both changes follow from prior knowledge, not from data.
+
+1. **Segmentation fail rule (§6).** "≥ 2 separated apices" is **removed as a failure
+   criterion** and kept only as a reported flag. A single large eucalypt often has several
+   crown lobes: the CSIRO gate tree (`output/reports/csiro_gate_tree/`) has four tops at
+   20.7–22.6 m, and would have "failed". A crown now fails if its apex-component IoU is
+   < 0.6 in either epoch, **or** if its apex component is shared with another polygon (a
+   split or merged tree). The per-tile module records the component id at the apex
+   (`seg_cc_2020/2025`) so sharing can be tested.
+2. **Genus prediction features (§7; runbook D3).** The **primary** model uses **2020
+   LiDAR structure only**. Features measured after the change would make a thinned crown
+   look less like a eucalypt, and so bias selection *against* affected trees. That includes
+   2025 structure and the 2025 point colour, which is greyer when foliage is lost. The model
+   with 2025 colour is fitted as a **secondary**, and used only if the primary's precision
+   is < 0.90. If it is used, a bias check must pass: among register eucalypts,
+   P(eucalypt) must be unrelated to the canopy-loss composite (|Spearman ρ| < 0.1).
