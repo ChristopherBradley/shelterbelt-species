@@ -132,3 +132,48 @@ genus-or-prior group on the same tile.
    with 2025 colour is fitted as a **secondary**, and used only if the primary's precision
    is < 0.90. If it is used, a bias check must pass: among register eucalypts,
    P(eucalypt) must be unrelated to the canopy-loss composite (|Spearman ρ| < 0.1).
+
+### Amendment 2 — 2026-09-24 ~00:25, after the tier-1 database was built and before any treatment threshold was chosen or any condition value was examined by group
+
+**Trigger (§6).** The segmentation check failed for **95.1% of the 6,054 large, non-excluded
+pool crowns**: 92.5% have IoU < 0.6 and 93.4% share their apex component with another polygon.
+The rule was re-segment if > 20% fail.
+
+A visual check (`output/euc_sample/figures/diag_segmentation_examples.png`, six random large
+woodland crowns) shows why. **In woodland the 2020 layer tiles the landscape into irregular
+cells.** They include bare ground, and they split or merge crowns. Only a roadside tree was
+close to a single crown. Every polygon within 4 m of a large crown touches it (n = 24,205),
+at similar size (median 174 m²) and height (0.93×).
+
+**Consequence.** Metrics inside these polygons partly measure how much grass a polygon
+contains. They cannot define stand-alone crowns: only 230 of 6,054 had no polygon within 4 m.
+
+**Re-segmentation, replacing §6's watershed for the purpose this study needs (stand-alone
+trees):**
+- **Canopy mask per epoch:** 0.5 m CHM (density-matched) > 2 m, then a 3×3 closing, then holes
+  filled.
+- **Crown = a connected canopy component** (8-connectivity), in 2020 and in 2025.
+- **Footprint** = the 2020 component ∪ every 2025 component overlapping it. A 2025 component
+  overlapping more than one 2020 component flags a merge, and those crowns are not
+  stand-alone.
+- **Stand-alone** = no other canopy (> 2 m, either epoch) within **3 m** of the footprint.
+- **Large** = 2020 maximum height ≥ 12 m and 2020 component area ≥ 100 m².
+- **Single tree:** apex count and elongation are recorded, and components with more than 3
+  apices (≥ 0.7·H, > 4 m apart) are flagged `multi_tree_suspect` and excluded.
+- **Labels** transfer from the 2020 polygon with the greatest overlap (`crownID`, register
+  species, `sub_type`). Vegetation context is taken at the footprint centroid.
+- **All metrics are recomputed on the new footprints** by `p5_canopy`, from the same point
+  clouds, with the same thinning.
+
+**Genus (§7).** The 2020-structure genus model does not transfer between tiles. Its
+tile-grouped CV AUC is 0.56 (0.67 with 2025 colour), against 0.80 and 0.86 under random CV, so
+it is learning tile-specific patterns from 11 labelled tiles. It is **recorded and reported,
+not used for selection**. Genus comes instead from:
+- **pool U:** the register;
+- **pool W:** the context prior. **98.3% of the 292 register-labelled crowns inside grassy
+  polygons on these tiles are *Eucalyptus***. W candidates are also required to sit in a
+  vegetation community whose `treesp1` is a *Eucalyptus* (excluding, e.g., *Allocasuarina
+  verticillata* communities).
+
+Every selected tree is checked by eye on its chip. The PlanetScope species model (§10) gives
+an independent check later.
