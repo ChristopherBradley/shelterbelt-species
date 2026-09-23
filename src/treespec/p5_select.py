@@ -143,6 +143,19 @@ def main():
             if per_block[b] >= cap_hea:
                 queues[b] = []
     s = pd.DataFrame(rows).merge(c.drop(columns="geometry"), on="crownID", how="left")
+    npart = s[s.treatment.eq("healthy") & s.role.eq("paired")].groupby("pair_of").size()
+    s["n_partners"] = np.where(s.treatment.eq("affected"), s.crownID.map(npart).fillna(0), np.nan)
+    # eligible affected trees that were not selected, and why (block cap, 30 m spacing)
+    notsel = c[c.is_aff & ~c.crownID.isin(s.crownID)][["crownID", "block_1km", "loss_composite"]].copy()
+    blocks_done = set(s.block)
+    notsel["reason"] = np.where(notsel.block_1km.isin(blocks_done), "spacing or block cap", "block not reached (target met)")
+    # flags for sensitivity analyses (none is a filter)
+    s["dscan_abs"] = (s.scan_2025 - s.scan_2020).abs()
+    s["dscan_gt10"] = s.dscan_abs > 10                          # Amendment 4 step 3
+    s["grassy_context"] = s.grassyStructure.isin(["Woodland", "Grassland", "Other derived"])
+    e_, n_ = s.tile.str.split("_", expand=True).astype(float).T.values
+    s["edge_dist_m"] = np.minimum.reduce([s.cx - e_, e_ + 1000 - s.cx, s.cy - n_, n_ + 1000 - s.cy])
+    s["near_tile_edge_50m"] = s.edge_dist_m < 50              # building/clearance tests cannot see the next tile
     s["excellent"] = s.treatment.eq("healthy") & s.is_ex
     s["genus_flag"] = s.pool.map({"P": "genus_unverified", "U": "genus_by_register", "W": "genus_by_community_prior"})
     POS = ["thinning/dieback", "dead/stag"]
@@ -175,6 +188,13 @@ def main():
                   blocks_total=int(main_.block.nunique()), smd_paired=bal, smd_all=bal_all, per_block_max=per_block_max,
                   pool_by_treatment=main_.groupby("treatment").pool.value_counts().unstack(fill_value=0).to_dict("index"),
                   region_by_treatment={t: {k: int(v) for k, v in main_[main_.treatment == t][regions].sum().items()} for t in ("affected", "healthy")})
+    design.update(n_affected_not_selected=len(notsel), affected_not_selected=notsel.to_dict("records"),
+                  affected_by_n_partners={str(int(k)): int(v) for k, v in s.loc[(s.treatment == "affected") & (s.role == "paired"), "n_partners"].value_counts().sort_index().items()},
+                  blocks_ratio_healthy_paired_per_affected={k: round(float(v), 2) for k, v in (s[s.role.eq("paired") & s.treatment.eq("healthy")].groupby("block").size()
+                      / s[s.role.eq("paired") & s.treatment.eq("affected")].groupby("block").size()).fillna(0).describe()[["min", "50%", "max"]].items()},
+                  dscan_gt10_by_treatment=main_.assign(f=(main_.scan_2025 - main_.scan_2020).abs() > 10).groupby("treatment").f.sum().astype(int).to_dict(),
+                  grassy_context_by_treatment={f"{t}/{p}": dict(grassy=int(v["sum"]), n=int(v["size"])) for (t, p), v in
+                      main_.assign(f=main_.grassyStructure.isin(["Woodland", "Grassland", "Other derived"])).groupby(["treatment", "pool"]).f.agg(["sum", "size"]).iterrows()})
     json.dump(design, open(f"{OUT}/sample_design.json", "w"), indent=1, default=str)
     out = gpd.GeoDataFrame(s.merge(g, on="crownID"), geometry="geometry", crs=7855)
     out.to_file(f"{OUT}/sample.gpkg", driver="GPKG")

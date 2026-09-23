@@ -14,7 +14,7 @@ here is the LiDAR/context part only, `candidate_final` is set after genus.
 
 Usage: python -m treespec.p5_db --tiles-file tier1_tiles.csv [--expect-all]
 """
-import argparse, glob, os
+import argparse, glob, os, time
 import numpy as np, pandas as pd
 
 WORK = os.environ.get("P5_WORK", "/scratch/xe2/jb5097/tree-species-full-nora/euc_sample")
@@ -137,7 +137,10 @@ def main_seg(a):
     os.makedirs(OUT, exist_ok=True)
     pd.DataFrame(noise_rows).to_csv(f"{OUT}/noise_by_tile.csv", index=False)
     if os.path.exists(f"{OUT}/euc_canopy.gpkg"):
-        os.replace(f"{OUT}/euc_canopy.gpkg", f"{OUT}/euc_canopy_polygonlayer_tier1.gpkg")   # the superseded pass, kept
+        # keep the superseded polygon-layer pass once; never overwrite that archive on a re-run
+        arch = f"{OUT}/euc_canopy_polygonlayer_tier1.gpkg"
+        dest = arch if not os.path.exists(arch) else f"{OUT}/euc_canopy_before_{time.strftime('%Y%m%d_%H%M')}.gpkg"
+        os.replace(f"{OUT}/euc_canopy.gpkg", dest)
     d.to_parquet(f"{OUT}/euc_canopy.parquet", index=False)
     d.to_file(f"{OUT}/euc_canopy.gpkg", layer="crowns", driver="GPKG")
     att = [("re-segmented crowns (>= 8 m) on processed tiles", len(d)), ("in a PlanetScope footprint", int(d.ps_any.sum())),

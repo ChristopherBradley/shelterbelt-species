@@ -329,3 +329,42 @@ treatments. The basis is a map attribute, not imagery or condition: the study is
 eucalypts, and a crown inside a mapped pine, she-oak, willow or poplar stand is more likely
 that genus. Unmapped P crowns stay in, flagged `genus_unverified`; checking their genus by eye
 on the chips is recommended before prompt6. The selection is re-run with the same seed.
+
+### Amendment 9 — 2026-09-24 ~05:30, a record of departures found by the external review (after selection)
+
+The review of METHODS and RESULTS found departures from this protocol that no amendment
+covered. **They are recorded here as they happened, not endorsed after the fact.** The
+counts are in `output/euc_sample/results_numbers.json`.
+
+1. **Minimum canopy returns (exclusion).** §7 set 500 canopy returns in 2020; the
+   re-segmentation build (`p5_db --seg`, Amendment 3 onward) used **300**. This lowered a
+   pre-registered threshold without an amendment, so it is also recorded in
+   `output/CONTRACT_VIOLATION.md`. **No selected crown has fewer than 500 canopy returns**, so
+   the sample is unaffected.
+2. **Pool W no longer requires grassy structure.**
+   - Amendment 2 required a grassy `grassyStructure` as well as a *Eucalyptus* `treesp1`;
+     the seg build dropped the grassy requirement.
+   - In the sample, **44 of 63 affected W** and **220 of 312 healthy W** are in grassy
+     structure. The rest are stand-alone trees in eucalypt forest communities, flagged
+     `grassy_context = False`.
+3. **Register eucalypts that are not open-space or reserve trees** (street and park
+   sub-types) fall into W when inside a mapped eucalypt community. Their `species_register`
+   is kept.
+4. **Denominator of the relative LAIₑ ratio.** It is divided by the tile median over *all*
+   genera (p95₂₀₂₀ ≥ 8 m, ≥ 200 canopy returns), not over the crown's genus or community
+   group as §4 specified.
+5. **Tile edges.** The building-distance and 3 m clearance tests cannot see into the
+   neighbouring tile. **8 affected and 73 healthy** lie within 50 m of a tile edge, flagged
+   `near_tile_edge_50m`.
+6. **Amendment 4 step 3 was not reported until now.** It asks for treatment counts after
+   excluding |Δscan| > 10°:
+   - **affected 64 of 86** (22 exceed 10°);
+   - **healthy 347 of 500** (153 exceed).
+
+   `dscan_gt10` is a flag, not a filter.
+7. **Apex window.** The per-tile apex count uses a 6.5 m (13-cell) window, not the 3.5 m that
+   METHODS §4 stated.
+
+**No selection was changed by this amendment.** The flags above are added to `sample.csv`,
+and the selection re-run with them is identical, crown for crown, to the Amendment 8
+selection.
