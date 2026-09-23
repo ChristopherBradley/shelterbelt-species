@@ -2,21 +2,21 @@
   "generated": "2026-09-22",
   "project": "ACT tree species \u2014 prompt4: leaf-on duration, canopy intensity and growth in oaks",
   "pipeline": {
-    "stage": "prompt4 Stage 8 complete, revision 3",
-    "next_step": "Run the five gates in RESULTS_INTERPRETATION.md section 7 before spending imagery quota. Gate 1 is the most likely benign explanation and is untested: add crown volume and canopy density to the NDRE models, since at crown scale NDRE may index leaf area rather than leaf chemistry.",
-    "last_action": "Wrote prompts/prompt4_METHODS.md (+ .docx): full reproduction path from raw data to every figure, with a results index mapping each reported number to its command. Closed two reproducibility gaps by folding the H1 small-cluster bootstrap and the derived effect sizes / duration bound into treespec.ndre_robustness as analyses E and F.",
+    "stage": "prompt4 \u2014 WODN backfill downloaded; reprocessing chain running",
+    "next_step": "WAIT for the chain, then read in this order: (1) output/growth_phenology/BACKFILL_COMPARISON.md \u2014 what changed vs the 54%-retention snapshot; (2) the Stage 6 gate in validation.json \u2014 crossing 80% clears every sample_defensible=no flag; (3) hypothesis_tests.csv. Then REVISE RESULTS_INTERPRETATION.md by hand \u2014 it still describes the old sample and no script rewrites it.",
+    "last_action": "WODN backfill complete 2026-09-23 12:38: 2467/2467 files, 493 scenes, 70.0 GB, verified against the manifest AND by opening every raster (0 corrupt). PBS waiter 179628205 fired reprocess_backfill.sh at 12:41; chain is self-chaining through PBS.",
     "stages_complete": "0,1,2,3,4,5,6(gate not met),7,8",
     "verdict": "GO \u2014 70/30 for 'a persistent canopy trait predicts growth; season duration does not'. Next round GO 85/15. Between-species H1/H3: NO-GO, permanently underpowered. Causal claim: not yet."
   },
   "recovery": {
-    "human_checkpoint_needed": true,
-    "why": "The interpretation changed twice. Revision 1 overclaimed causality, revision 2 over-retracted on a placebo test that cannot discriminate for a stable trait, revision 3 sits between them. John should see the trait/state framing and decide whether to fund more imagery seasons for the within-tree causal test.",
+    "human_checkpoint_needed": false,
+    "why": "Nothing is blocked. The chain runs unattended on PBS. The judgement call comes after: whether the duration bound tightens enough to stand on its own, and whether the peak-NDRE trait effect survives on the backfilled crowns, which are a held-out sample since they took no part in the exploratory finding.",
     "read_first": [
-      "prompts/prompt4_METHODS.md",
+      "output/growth_phenology/BACKFILL_COMPARISON.md",
+      "output/growth_phenology/validation.json",
       "output/growth_phenology/RESULTS_INTERPRETATION.md",
-      "output/growth_phenology/EXTERNAL_REVIEW.md",
-      "output/EXPERIMENT_LOG.md",
-      "prompts/PREREGISTRATION_LEAFON_GROWTH.md"
+      "output/growth_phenology/pre_backfill_snapshot/README.md",
+      "prompts/prompt4_METHODS.md"
     ],
     "resume_skill": "paper-writing-pipeline (only after John confirms the reframing)",
     "do_not_rerun": [
@@ -82,5 +82,26 @@
       "Three pre-registered diagnostics never ran: cv_r2_lodo (empty in all 144 rows), the Moran remediation refits, and the McPherson allometry arm (coefficients never supplied).",
       "output/ is not under version control; datasets and figures are reproduced from the documented commands."
     ]
+  },
+  "backfill": {
+    "order": "WODN/a74286e6-254c-412e-9dd2-7bce289d8ac5",
+    "window": "2021-03-16 to 2022-12-31",
+    "completed": "2026-09-23 12:38",
+    "scenes": 493,
+    "files": 2467,
+    "size_gb": 70.0,
+    "verified": "manifest sizes all match; 986 rasters opened, 0 corrupt",
+    "pbs_waiter": "179628205.gadi-pbs",
+    "chain": "prep_allcrowns -> extract_ps x10 -> assemble+Stage3 -> Stage4 x20 -> Stage6 gate -> Stage7 -> Stage8 -> compare_backfill -> coverage+figures",
+    "not_rerun": "Stages 1-2 (LiDAR growth response unchanged; oaks.gpkg and oak_lidar_features.csv stand)",
+    "snapshot": "output/growth_phenology/pre_backfill_snapshot/ (27 files, state at 54.1% retention)",
+    "expected": {
+      "retention": "54% -> ~95%, should cross the 80% gate",
+      "h2_species_n300": "6 -> 9",
+      "duration_bound_before": "+3.5 kg/SD, CI (-12.5,+19.6); disattenuated +4.3, (-15.0,+23.6)",
+      "ndre_before": "+0.125 SD growth_residual (partial R2 0.012), +0.188 SD d_p95 (0.032), ICC 0.904",
+      "h1_h3": "should stay indeterminate \u2014 capped by species count, not crown count"
+    },
+    "caution": "the repaired loss was NON-RANDOM by species (macrocarpa 25%, borealis 35% vs cerris 82%), so a shifted species-level estimate may be a composition change rather than a better estimate of the same quantity"
   }
 }

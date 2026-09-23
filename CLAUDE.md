@@ -8,10 +8,10 @@
 
 ```
 Active idea:     prompt4 — a persistent canopy trait predicts oak growth; season duration does not
-Stage:           Stage 8 revision 3 complete (placebo inference corrected by John)
-Last action:     Measured predictor ICC — ndre_peak 0.904, so the placebo cannot refute it; verdict GO 70/30
-Review score:    6.4/10 on revision 1 (N6.5 R5.5 L6.5 C7.5 I7.0); revisions 2-3 respond
-Sections done:   0/7 (paper not started — 5 pre-backfill gates outstanding)
+Stage:           WODN backfill downloaded (493 scenes, 70 GB, verified); reprocessing chain running
+Last action:     PBS waiter 179628205 fired reprocess_backfill.sh at 12:41 on 2026-09-23
+Review score:    6.4/10 on revision 1; revisions 2-3 respond; revision 4 due after the re-run
+Sections done:   0/7 (paper not started — awaiting the post-backfill gate)
 ```
 
 ---
