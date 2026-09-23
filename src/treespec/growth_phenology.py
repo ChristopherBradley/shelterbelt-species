@@ -208,10 +208,22 @@ def par_weighted_season(sos, eos):
     return np.where(np.isfinite(sos) & np.isfinite(eos) & (eos > sos), out, np.nan)
 
 
-def collect(out="output/growth_phenology"):
+def collect(out="output/growth_phenology", expect=None):
     """Concatenate shards, add per-tree stability over the analysis seasons, write the CSV."""
     import glob
     files = sorted(glob.glob(f"{out}/phen_shards/phen_*.parquet"))
+    # A shard killed at walltime writes nothing, and the duplicate check below cannot see an
+    # ABSENT shard: on 2026-09-23, 12 of 20 shards died and collect() merged the other 8 without
+    # complaint, so every downstream stage ran on ~40% of the oaks. With --expect, refuse unless
+    # the shard set is exactly 0..expect-1.
+    if expect is not None:
+        have = {int(os.path.basename(f)[5:8]) for f in files}
+        missing = sorted(set(range(expect)) - have)
+        extra = sorted(have - set(range(expect)))
+        if missing or extra:
+            raise SystemExit(
+                f"ABORT: expected shards 0..{expect - 1} in {out}/phen_shards; "
+                f"missing {missing or 'none'}, unexpected {extra or 'none'}. Not collecting.")
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     # A re-run with a different --nshards leaves the surplus shards of the previous, wider split
     # in place, and this glob would happily concatenate them: the same crown twice, once with a
@@ -239,5 +251,6 @@ def collect(out="output/growth_phenology"):
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "collect":
-        collect(); sys.exit(0)
+        exp = int(sys.argv[sys.argv.index("--expect") + 1]) if "--expect" in sys.argv else None
+        collect(expect=exp); sys.exit(0)
     main()

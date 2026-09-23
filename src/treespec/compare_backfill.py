@@ -121,8 +121,12 @@ def primaries_section(snap, cur):
                 flip = " **← now significant**"
             elif (ra["p"] < 0.05) and (rb["p"] >= 0.05):
                 flip = " **← no longer significant**"
-        L.append(f"| {idx[0]} | {idx[1]} | {int(ra['n']):,} → {int(rb['n']):,} | "
-                 f"{ra['estimate']:+.4g} → {rb['estimate']:+.4g} | {pa} → {pb}{flip} | "
+        # A primary that fitted before and not after (or vice versa) has n / estimate = NaN on
+        # that side. Print a dash rather than crash: the missing fit is itself worth seeing.
+        n_ = lambda v: f"{int(v):,}" if np.isfinite(v) else "—"
+        e_ = lambda v: f"{v:+.4g}" if np.isfinite(v) else "—"
+        L.append(f"| {idx[0]} | {idx[1]} | {n_(ra['n'])} → {n_(rb['n'])} | "
+                 f"{e_(ra['estimate'])} → {e_(rb['estimate'])} | {pa} → {pb}{flip} | "
                  f"{ra.get('sample_defensible')} → {rb.get('sample_defensible')} |")
     L.append("")
     nsig = sum(1 for idx in B.index if idx in A.index
