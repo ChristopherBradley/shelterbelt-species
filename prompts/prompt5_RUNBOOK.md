@@ -1,6 +1,6 @@
 # Prompt 5 — RUNBOOK: find a LiDAR-defined sample of declining and healthy eucalypts
 
-**Status: GO given by John 2026-09-23 ~23:45 — executing.** Amended the same evening: species
+**Status: GO given by John 2026-09-23 ~23:45; EXECUTED 2026-09-24 00:00–05:50. Verdict READY WITH LIMITS (86 affected, 500 healthy): see `prompt5_SAMPLE_REPORT.md`. Species prediction (§4b) not run.** Amended the same evening: species
 prediction with the best model (§4b), every processed crown stored in the database (§5), a
 segmentation check with re-segmentation if needed (§3b), and no 2020 imagery for this run (D4).
 This replaces the first prompt5 draft, which is now `prompts/prompt6_RUNBOOK_draft.md` and will
