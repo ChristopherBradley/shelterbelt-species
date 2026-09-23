@@ -282,3 +282,35 @@ Applied to iteration 1's present loss tail, these rules give 20 of 24 = 83%. **T
 in-sample**, so **iteration 2** draws fresh crowns: up to 40 affected by the new rules, none
 from iteration 1, mixed with 25 healthy and shuffled. They are rated blind. Its purity is
 the figure reported.
+
+### Amendment 7 — 2026-09-24 ~04:30, after blind iteration 2, before iteration 3 and before selection
+
+**Iteration 2** (fresh crowns, Amendment 6 rules, blind; `review_iter2_*`):
+- **Affected-rule purity: 30 / 40 = 75%** (Wilson 95% CI 60–86%), or 30 / 38 = 79% excluding
+  "cannot tell". That is **below the 80% target** (§8).
+- **Contaminants:** storm limb loss 5, visually fine 2, cannot tell 2, segmentation error 1.
+- **Healthy-rule:** 21 / 25 fine (84%). Three crowns look sparse but did not lose canopy
+  (chronically thin); one is a segmentation error.
+
+**Two LiDAR-only rules were tried, in-sample on iterations 1 and 2, and rejected:**
+- **Sector concentration of CHM loss** (`p5_sector.py`; share of loss cells in the worst 135°
+  wedge). It removes 4 of 9 limb losses only at the cost of 9 of 56 dieback crowns. The metric
+  is kept in the database as a descriptor, not as a rule.
+- **2020 crown state against tile peers** (robust z of LAIₑ₂₀₂₀). Chronically thin crowns have
+  a median of 0.0, the same as fine crowns (−0.01), so the rule is useless.
+
+**Decisions:**
+1. **The thresholds stay as fixed in Amendment 6. The purity target is recorded as not met**
+   (`output/CONTRACT_VIOLATION.md`), not lowered.
+2. **Iteration 3** reviews, blind, **every remaining affected-eligible crown not yet seen**.
+   Healthy-rule decoys are mixed in, so the rater cannot infer the stratum. That gives a second
+   out-of-sample purity estimate and completes a visual artefact screen for every affected
+   crown.
+3. **Treatments remain LiDAR-defined.**
+   - The visual screen removes only **segmentation errors**, which are unit errors and say
+     nothing about condition.
+   - Crowns rated **storm limb loss, pruned or removed** stay in the primary sample, flagged
+     `visual_structural`. Excluding them is a sensitivity variant, because that judgement is
+     partly optical (whether the remaining crown is green), and optical pre-selection would
+     bias the later spectral test towards a difference.
+   - Crowns rated visually **fine** or **cannot tell** are kept and flagged, for the same reason.
