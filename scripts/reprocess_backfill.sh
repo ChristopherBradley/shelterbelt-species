@@ -91,11 +91,16 @@ say "--- [D] Stage 7 pre-registered tests"
 python -u -m treespec.growth_tests --out output/growth_phenology; say "    exit=\$?"
 say "--- [D] Stage 8 robustness (bootstrap, ladder, placebo, ICC, H1, derived)"
 python -u -m treespec.ndre_robustness; say "    exit=\$?"
+say "--- [D] before/after comparison against the 54%-retention snapshot"
+python -u -m treespec.compare_backfill; say "    exit=\$?"
 say "--- [D] coverage + figures"
 python -u -m treespec.coverage_report; say "    exit=\$?"
 python -u -m treespec.fig_duration_vs_intensity; say "    exit=\$?"
 python -u -m treespec.oak_phylogeny_fig; say "    exit=\$?"
-say "=== PIPELINE FINISHED \$(date '+%Y-%m-%d %H:%M') — read validation.json GATE, then hypothesis_tests.csv ==="
+say "=== PIPELINE FINISHED \$(date '+%Y-%m-%d %H:%M') ==="
+say "    READ IN THIS ORDER: BACKFILL_COMPARISON.md (what changed), then validation.json GATE,"
+say "    then hypothesis_tests.csv. RESULTS_INTERPRETATION.md still describes the OLD sample"
+say "    and must be revised by hand against the comparison before it is quoted."
 PBS
 
 # ---------------------------------------------------------------- C: Stage 4, 20-wide, submits D
