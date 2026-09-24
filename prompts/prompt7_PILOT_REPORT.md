@@ -64,6 +64,28 @@ All three are 2020 → 2025, from the prompt5 LiDAR database. **Lower means more
 Each is winsorised at 0.5/99.5% and standardised, so β is the change in response, in SD, per SD
 of the predictor.
 
+**How they are calculated.** Full formulas are in `prompts/prompt5_METHODS.md` §5d (code:
+`p5_canopy`, `p5_db.main_seg`, `p5_robust`). The footprint is each crown's re-segmented 2020 ∪ 2025
+canopy patch; both point clouds are thinned to equal pulse density; canopy = height > 2 m on a
+0.5 m grid.
+
+- **LAIₑ** = −ln(max(gap, 0.01)), where gap is the first-return gap fraction.
+  r_laie = LAIₑ₂₀₂₅ / LAIₑ₂₀₂₀, defined where LAIₑ₂₀₂₀ > 0.05.
+- **`rel_laie_ratio`** = r_laie ÷ the tile median r_laie over the peer set.
+  - Peer set: crowns on the same 1 km tile with p95₂₀₂₀ ≥ 8 m and ≥ 200 canopy returns in 2020,
+    all genera.
+  - 1.0 = kept pace with tile peers; 0.5 = lost half its foliage relative to them.
+- **`loss_composite`** = mean(rz_laie, rz_upper_share, rz_vox_loss), over three change families:
+  ΔLAIₑ, Δ upper-canopy return share, and voxel loss (share of 2020 occupied 1 m voxels empty in
+  2025). Each family is standardised in three steps:
+  1. **Split-half z:** (Δ − tile median Δ) / σ, where σ is the robust spread of the difference
+     between the two pulse split-halves. The sign is set so that loss is negative.
+  2. **Scan angle:** where |ρ(z, Δscan)| ≥ 0.10, the dependence on scan-angle change is removed by
+     within-tile OLS.
+  3. **Peer-relative rz:** re-standardised by the tile median and MAD among all large crowns on
+     the tile.
+- **`d_p95`** = p95 return height 2025 − 2020, in metres.
+
 ## 3. Single-predictor models (`fig2_coefficients.png`, `fig3_partial_r2.png`, `tables/single_predictor_models.csv`)
 
 **Model:** response ~ predictor + log crown area + 2020 height + ring canopy fraction + |Δ scan
