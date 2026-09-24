@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N p6_ext
+#PBS -l ncpus=1
+#PBS -l mem=8GB
+#PBS -l walltime=01:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+#PBS -j oe
+#PBS -o /scratch/xe2/jb5097/tree-species-full-nora/p6/logs/
+set -euo pipefail
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /g/data/xe2/cb8590/repos/tree-species-full-nora-opus
+export PYTHONPATH=src:${PYTHONPATH:-}
+echo "job $PBS_JOBID site=$SITE prefix=$PREFIX shard=${SHARD:-} start=$(date)"
+python -u -m treespec.p6_extract "$SITE" "$PREFIX" ${SHARD:+--shard $SHARD}
+echo "end=$(date)"

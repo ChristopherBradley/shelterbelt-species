@@ -1,6 +1,6 @@
 # Prompt 6 — DRAFT RUNBOOK (was prompt5 v1): do crown time series carry a signal of eucalypt condition and growth?
 
-**Status: DRAFT, parked 2026-09-23 when John re-scoped prompt5 to sample-finding. It will be updated to use the prompt5 sample (see prompts/prompt5_RUNBOOK.md) before it runs. Nothing here runs yet.**
+**Status: SUPERSEDED 2026-09-24 by `prompts/prompt6_RUNBOOK.md` (first pass run; results in `output/euc_dieback_ts/RESULTS.md`). Kept for the record; Arm B is deferred.**
 Modelled on `prompts/prompt4_RUNBOOK.md`. The science is argued in §A below; everything
 after §A is the agent-facing instruction set. Decisions John needs to make before GO are
 collected in §B.
