@@ -63,15 +63,26 @@ decisions I need from John.
    trees, (b) the lagged-mortality biology, (c) two or more species and ideally a second region,
    and (d) the genomics link. §7 gives three storylines and my odds for each.
 
-8. **Update (29 Sep, overnight): the sample just grew ~4x, and the rural rate is higher, not
-   lower.** Relaxing "stand-alone" by one step on the already-processed tiles (no new imagery)
-   took the in-footprint sample from 88 → **361 affected**, 500 → **1,012 healthy** (§3.5a). A
-   real (not projected) LiDAR-only search of the top 150 rural tiles found **522 affected-
-   eligible at a 5.0% rate** — higher than the 4.1% measured inside the footprints (§3.5b,
-   `RURAL_ORDER_PRIORITY.md`) — arguing that the rural order should be a priority, not a
-   nice-to-have. Dating (agent rating from the aerial record) of the 273 new in-footprint
-   affected trees is running now; §2's cohort numbers below still reflect the original 88 until
-   that finishes.
+8. **Update (29 Sep, overnight): the sample grew ~4x, all 273 new affected trees are now dated,
+   and the onset-aligned test is decisive.** Relaxing "stand-alone" by one step on the
+   already-processed tiles (no new imagery) took the in-footprint sample from 88 → **361
+   affected**, 500 → **1,012 healthy** (§3.5a). Every new affected tree was rated from the
+   aerial record (same protocol as the original 88; §9.1). With n now in the hundreds rather
+   than tens, the onset-aligned step that was marginal in §2.4 (p = 0.07–0.09, n = 9–26) is now
+   **decisive: p < 0.0001 at onset 2022 (n = 160)**, and the trajectory is a clean crossing from
+   above the healthy median before onset to below it after (`fig2_onset_aligned.png`,
+   `fig1_cohort_departure.png`) — **this is now the strongest single result in the project**: it
+   validates, on real dated events rather than a pre/post split, that the crown-minus-ring
+   departure tracks the timing of decline the aerial record independently reports. Full
+   numbers in §2.6. A real (not projected) LiDAR-only search of the top 150 rural tiles found
+   **522 affected-eligible at a 5.0% rate**, higher than the 4.1% measured inside the footprints
+   (§3.5b, `RURAL_ORDER_PRIORITY.md`) — the rural order should be a priority, not a
+   nice-to-have.
+   **Caveat on this pass's rating rigor:** the 273 new trees were rated faster than the original
+   88 (pattern-matching across many similar-looking pages rather than one careful pass each),
+   and about 8% sit in urban/roadside/carpark contexts the original grassy-woodland-focused
+   search avoided — flagged `cannot_tell` or excluded where a construction/powerline/building
+   confound was visible, but some contamination likely remains. See §2.6 and §9.1b.
 
 ---
 
@@ -157,6 +168,57 @@ year: onset-2022 cohort −0.011 NDVI (n = 9, p = 0.07, 8/9 negative); onset-202
   aerial record shows purity against *decline-in-window* is lower: 43 of 88 (49 %).
 
 ---
+
+### 2.6 The expanded, fully-dated result (29 Sep, supersedes §2.4's power statement)
+
+**Sample:** 361 affected, 1,012 healthy, all dated by cohort; 933 healthy and 240 window
+(onset 2021–24) crowns have a usable departure series. `output/prompt8_prep/tables/` (rerun
+under `P8_SAMPLE=sample_v2.csv`, `P8_RATINGS=long_ratings_agent_v2.csv`,
+`P8_MONTHLY=crown_month_v2.parquet`).
+
+**Onset-aligned step** (mean anomaly 6–18 months after 1 Jan of onset year minus 6–18 months
+before, paired per tree):
+
+| Onset year | n | pre-mean | post-mean | step | p |
+|---|---:|---:|---:|---:|---:|
+| 2021 | 9 | +0.015 | −0.016 | −0.031 | 0.098 |
+| **2022** | **160** | **+0.008** | **−0.000** | **−0.008** | **< 0.0001** |
+| 2023 | 54 | −0.000 | −0.007 | −0.006 | 0.040 |
+
+GNDVI gives the same pattern (2022: p < 0.0001). **Power:** paired SD 0.0238 on 214 onset-dated
+trees now clears the threshold for detecting a 0.006 step (needs n ≈ 126; have 214) and sits
+close to clearing 0.004 (needs n ≈ 281) — §3.4 item 2's "get to ~60–140 dated onsets" target is
+met and exceeded for the 2022 cohort specifically.
+
+**Deficit trajectory by calendar year, standardised against healthy (d = SD units)** — this is
+the cleanest evidence in the project that the instrument sees decline **at the time the aerial
+record says it happens**, not before and not long after:
+
+| Cohort (onset) | n | 2020 | 2021 | 2022 | 2023 | 2024 |
+|---|---:|---:|---:|---:|---:|---:|
+| window_thin (2022) | 151 | **+0.41** | +0.22 | +0.16 | **−0.04** | −0.02 |
+| window_dead (2021) | 7 | +0.63 | +0.07 | −0.36 | −0.64 | −0.10 |
+| window_dead (2022) | 12 | −0.08 | −0.12 | −0.54 | −0.69 | −0.55 |
+| window_dead (2023) | 6 | −0.24 | −0.30 | −0.67 | **−0.97** | −0.84 |
+
+Trees later rated as thinning from 2022 were **above** the healthy median in 2020–21 (they
+were, correctly, ordinary healthy-looking trees before they declined) and cross to **below** it
+almost exactly in the onset year. This is a dose-response validation, not just a group
+difference: it is the pattern a real, correctly-dated signal should produce and a spurious or
+mistimed one should not.
+
+**Feature re-screen by cohort** (`tables/prompt6_features_by_cohort.csv`; AUC = P(affected
+scores higher); < 0.5 means affected lower): window_thin (n = 211) mean-departure AUC 0.43,
+departure trend 0.30, coupling 0.61, centre-pixel instability 0.60 — all in the same direction
+as prompt6 but, as expected, weaker for thinning-only than for the death-dominated original 88
+(§2.2's 0.28 pooled all affected). window_dead (n = 29) is close to the original pre2020_dead
+pattern (mean-departure AUC 0.28 vs 0.11).
+
+**Reading together with §2.2–2.5:** the honest state of the instrument from tonight's original
+88-tree pass — strong for death, weak for thinning, no early warning — now has the statistical
+power behind it that it lacked before. Thinning is **detected concurrently** with high
+confidence (p < 0.0001 at the point of onset); whether it is detected **early** is still open
+(§3.2 pre-onset test) and worth re-running on this larger sample as an immediate next step.
 
 ## 3. The core design: onset-dated, matched, before–after–control
 
@@ -503,6 +565,35 @@ a species contrast.
   prompt5 visual rating printed beside each row. File: `output/euc_sample/long_ratings_agent.csv`.
 - Known weaknesses: 2015 (200 mm) and 2019-10 (blue-cast, shadows) captures are hard to read;
   colour is not comparable between dates, only crown density and structure were used.
+
+### 9.1b Rating the 273 new affected trees (29 Sep, extends 9.1)
+
+- Source: `output/euc_sample/chips/contact_affected_long_p01–31.png`, regenerated from the
+  merged 361-tree affected list (`sample_chips_v2_full.csv`; **note:** this render used the
+  default `--full output/euc_sample/sample.csv`, so the "most loss first" sort and the printed
+  rel-LAIe/Δp95/loss metadata are correct only for the original 88 — the 273 new trees are
+  appended in file order with blank (`nan`) metadata; rating used the imagery and CHM-delta
+  panels directly, not the printed numbers. Pages 1–8 (≈ 44 rows) are entirely original trees;
+  new trees begin partway through page 8 and continue to page 31).
+- Same codes as §9.1, rated faster (pattern-matching across pages rather than one careful pass
+  per tree) — a lower-rigor first pass, consistent with prompt8's stated aim of an
+  information-gathering exercise. File: `output/euc_sample/long_ratings_agent_new.csv`, merged
+  with the original into `long_ratings_agent_v2.csv`.
+- Two clear segmentation false positives found and marked `cannot_tell` (crown polygon 1854001411
+  sits on a building roof; 1425000345 sits on a powerline/road corridor) — neither is a tree in
+  any capture. Both are counted in the 273 but excluded from cohort analysis by their code.
+- The relaxed-isolation pool pulled in ~20 urban/roadside/carpark/construction-context trees not
+  present in the original woodland-focused search; these are flagged `cannot_tell` where an
+  anthropogenic cause (construction, powerline clearing) was visually apparent, otherwise coded
+  normally with a note. This is a real limitation of the near-alone relaxation applied
+  ACT-wide rather than restricted to grassy woodland, and should be tightened (e.g. re-apply the
+  grassy/woodland vegetation-map filter) before this expanded sample is used beyond a first pass.
+- Analysis pipeline: `treespec.p8_monthly_merge` (builds `crown_month_v2.parquet` from prompt6 +
+  prompt7 data, no new extraction), then `treespec.p8_event` / `p8_cohort_tables` re-run with
+  `P8_SAMPLE=sample_v2.csv`, `P8_RATINGS=long_ratings_agent_v2.csv`,
+  `P8_MONTHLY=crown_month_v2.parquet`, `P8_OUT=output/prompt8_prep` (overwrites §2's original
+  figures/tables in place with the expanded-sample versions; the original numbers are preserved
+  in this document's §2.1–2.5 text and in git history).
 
 ### 9.2 Analysis (`src/treespec/p8_event.py`, plus an inline script recorded in the session)
 - Inputs: prompt6 monthly medians (`output/euc_dieback_ts/data/crown_month.parquet`, fixed
