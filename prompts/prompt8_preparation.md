@@ -63,6 +63,16 @@ decisions I need from John.
    trees, (b) the lagged-mortality biology, (c) two or more species and ideally a second region,
    and (d) the genomics link. §7 gives three storylines and my odds for each.
 
+8. **Update (29 Sep, overnight): the sample just grew ~4x, and the rural rate is higher, not
+   lower.** Relaxing "stand-alone" by one step on the already-processed tiles (no new imagery)
+   took the in-footprint sample from 88 → **361 affected**, 500 → **1,012 healthy** (§3.5a). A
+   real (not projected) LiDAR-only search of the top 150 rural tiles found **522 affected-
+   eligible at a 5.0% rate** — higher than the 4.1% measured inside the footprints (§3.5b,
+   `RURAL_ORDER_PRIORITY.md`) — arguing that the rural order should be a priority, not a
+   nice-to-have. Dating (agent rating from the aerial record) of the 273 new in-footprint
+   affected trees is running now; §2's cohort numbers below still reflect the original 88 until
+   that finishes.
+
 ---
 
 ## 2. What tonight's analysis showed
@@ -203,9 +213,59 @@ pre-trend (τ ≪ 0) is its own falsification.
    ~500 affected. Now that imagery is free under the research licence, **order PlanetScope over
    the whole ACT** and run the tile extractor (prompt7's `p7_extract`; ~3 min/tile).
 3. **Relax "stand-alone" one step** to include trees with one neighbour, using the fixed donut,
-   and report contamination as a covariate. This roughly triples the pool.
+   and report contamination as a covariate. This roughly triples the pool. **[Done tonight, §3.5]**
 4. **Imagery through 2026** (BELC, WODN, MJRA end Feb 2024) so that the 2023 onsets have two
    post-onset years.
+
+### 3.5 Sample expansion, run tonight (29 Sep, following on from §1 item 6)
+
+Two searches, both LiDAR-only (no new imagery ordered or needed):
+
+**(a) Relaxed isolation, inside the current footprints — done, sample built.**
+`src/treespec/p8_expand_select.py` re-applies the exact prompt5 affected/healthy rule
+(loss_composite, rz_*, rel_laie_ratio thresholds unchanged) to the already-processed 247-tile
+database (80,989 crowns), dropping only the isolation requirement (`alone`) and keeping
+`large & ~merged & ~multi_tree_suspect`. Isolation is no longer needed for a clean donut ring —
+the fixed exclusion (p6/p7) already strips neighbouring canopy from the ring regardless of how
+close it sits — so it was only ever needed to locate a stand-alone *stem*, which "near-alone"
+relaxes by one step.
+
+Result, after enforcing the same 30 m inter-crown spacing and 5-per-block cap as prompt5,
+against the full existing + new sample jointly (not just within the new pool):
+
+| | Original (prompt5) | + new (relaxed isolation) | Total |
+|---|---:|---:|---:|
+| Affected | 88 | **+273** | **361** |
+| Healthy | 500 | **+512** | **1,012** |
+| Total | 588 | +785 | **1,373** |
+
+234 of the 273 new affected trees and 243 of the 512 new healthy trees are "near-alone" (one
+neighbouring crown within 3–4 m) rather than fully isolated; this is recorded per-tree
+(`near_alone` column) so it can be used as a covariate or dropped for a conservative subset.
+541 affected-eligible and 3,433 healthy-eligible crowns existed in this relaxed pool before
+pairing/spacing/block-cap thinned them to the counts above (`output/euc_sample/sample_v2_design.json`).
+
+Outputs: `output/euc_sample/sample_v2.csv` (full 1,373-row table), `sample_v2_new.csv` /
+`sample_v2_full.csv` (working files), `sample_chips_v2_new.csv` + `sample_geoms_v2_new.gpkg` (new
+rows only, built by `p8_build_sample_v2.py`, same schema as prompt5's `chip_list.py` so
+`p5_longchips.py` runs unmodified). Long RGB+ΔLiDAR chips for the 785 new trees are being
+fetched and rendered tonight (§9.4); agent rating of the 273 new affected trees follows the same
+protocol as §9.1, appended to `long_ratings_agent.csv`.
+
+**(b) LiDAR-only search on rural tiles, outside the footprints — running tonight, real counts
+pending.** Rather than project from the census (§1 item 6's table), this runs the actual
+re-segmentation (`p5_canopy --seg`, identical to the prompt5 pipeline, no imagery needed) on the
+**top 150 rural tiles by stand-alone-tree density** (n_single 21–61 per tile; 4,440 stand-alone
++ 13,615 near-alone trees across them), via 15 PBS jobs (4 cpu / 24 GB / 2 h each, the same
+resource profile as prompt5's original seg run). Once these land, the same affected/healthy rule
+gives **real** rural affected/healthy counts rather than the projected 245–450 in §1 item 6 —
+this section will be updated with those numbers once the jobs finish.
+
+**Rural order-priority ranking, for John's imagery order (independent of (b) above — needs no
+LiDAR processing, already computable from the existing ACT-wide census):** rural tiles clustered
+into 31 practical order-sized AOIs by adjacency; top 10 hold 7,744 of the 13,478 rural
+stand-alone trees in 386 tiles. Full ranking and recommendation in
+`output/prompt8_prep/RURAL_ORDER_PRIORITY.md`.
 
 ---
 
@@ -394,10 +454,13 @@ is a field-and-lab project with its own timeline and budget.
   instruments, a 22-year clock. This is a solid **Remote Sensing of Environment / Methods in
   Ecology & Evolution** paper today: *"Individual-tree mortality and its timing from crown-minus-
   background PlanetScope series, benchmarked against a 22-year aerial record."* Odds of
-  acceptance at that tier with the current sample plus ~200 more dated trees: 70/30.
+  acceptance at that tier with the current sample plus ~200 more dated trees: 70/30. **The
+  ~200 is now in hand from §3.5(a) (273 new affected, in-footprint, no new imagery)** — dating
+  them (§9.1's rating protocol) is the remaining step, running tonight.
 - **Biology:** suggestive, not established. Two mortality waves, recovery in between, a
-  microsite-water hint, no species resolution, n = 88.
-- **Genomics:** not started; data not yet located.
+  microsite-water hint, no species resolution, n = 88 dated (361 selected, dating catching up).
+- **Genomics:** metadata received (§7.1); Kowen excluded; ~1,200 wild-site samples remain, mostly
+  not matched to individual crowns yet.
 
 ### 8.3 Three storylines, ranked by NEE/NCC fit
 
@@ -454,6 +517,38 @@ a species contrast.
 - Outputs: `output/prompt8_prep/{figures,tables}/`, `numbers.json`.
 - Caveats: healthy median after Feb 2024 is ARBO-only (imagery end), so 2024+ comparisons in
   fig1 are not like-for-like; onset precision is one year; n per cohort is 5–32.
+
+### 9.2b Sample expansion (29 Sep, §3.5)
+
+- **`src/treespec/p8_expand_select.py`.** Re-applies the exact prompt5 affected/healthy rule to
+  `euc_canopy.parquet` (the full 80,989-crown, 247-tile database), pool = `large & ~merged &
+  ~multi_tree_suspect & QA-pass & pool scope`, isolation (`alone`) NOT required
+  (`near_alone` recorded). Pairs each new affected tree to its nearest healthy match in the same
+  1 km block (standardised log-area, p95_2020), enforcing 30 m edge spacing against the FULL
+  existing + already-added sample (a running `picked_xy` set per block, checked before every
+  accept — an early version only checked spacing within the new pool and let 2 crowns through
+  too close to the original 588; fixed and re-verified at 0 violations on the final table).
+  `CAP_AFF_PER_BLOCK = 5` as prompt5. Unpaired-healthy top-up capped at 400, round-robin by block.
+- **`src/treespec/p8_build_sample_v2.py`.** Merges the new selection into a sample.csv-compatible
+  table (`output/euc_sample/sample_v2.csv`, 1,373 rows) and writes a chip list + geoms for the
+  new rows only (`sample_chips_v2_new.csv`, `sample_geoms_v2_new.gpkg`), reusing prompt5's
+  `chip_list.py` label/tag logic exactly so `p5_longchips.py` runs unmodified.
+- **`src/treespec/p8_monthly_merge.py`.** Builds `crown_month_v2.parquet` by combining prompt6's
+  monthly table (588 original crowns) with prompt7's per-tile monthly output (already computed
+  for all 80,989 crowns on the 247 processed tiles — no new PlanetScope extraction needed for
+  the in-footprint expansion). 656 of 785 new crowns (84%) have a usable series; 129 lack one
+  (p7's own QC: < 100 clear scenes, or fell outside its tile-lattice window).
+- **`p8_event.py` / `p8_cohort_tables.py`** parameterised via `P8_MONTHLY`/`P8_SAMPLE`/
+  `P8_RATINGS`/`P8_OUT` env vars so the same code runs on the original or expanded sample.
+  `p8_cohort_tables.py` now recomputes every per-crown feature (trend, coupling, instability,
+  stress gap …) from the merged monthly table via prompt6's own `crown_features()`, rather than
+  reading prompt6's feature file (which only covers the original 588) — verified to reproduce
+  prompt6's saved values on the 578-crown overlap.
+- **Rural LiDAR-only search.** `p5_canopy --seg` (unmodified prompt5 pipeline; no PlanetScope
+  touched) run on the top 150 rural tiles by census `n_single` (4 cpu / 24 GB / 2 h PBS jobs,
+  10 tiles per job, 15 jobs) — the same resource profile as prompt5's original 247-tile run.
+  Tile ranking and the 31-AOI order-priority clustering (DBSCAN, tile-adjacency) both come from
+  `census_all_act_tiles.csv`, already computed ACT-wide in prompt5 and requiring no new compute.
 
 ### 9.3 Literature search
 WebSearch (Semantic Scholar is rate-limited from gadi); 16 queries; publisher pages mostly

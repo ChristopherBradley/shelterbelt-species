@@ -20,11 +20,17 @@ import os, sys, json
 import numpy as np, pandas as pd
 from scipy import stats
 
-OUT = "output/prompt8_prep"
+OUT = os.environ.get("P8_OUT", "output/prompt8_prep")
 os.makedirs(f"{OUT}/tables", exist_ok=True); os.makedirs(f"{OUT}/figures", exist_ok=True)
-m = pd.read_parquet("output/euc_dieback_ts/data/crown_month.parquet")
-s = pd.read_csv("output/euc_sample/sample.csv").rename(columns={"crownID": "cid"})
-r = pd.read_csv("output/euc_sample/long_ratings_agent.csv").rename(columns={"crownID": "cid"})
+MONTHLY = os.environ.get("P8_MONTHLY", "output/euc_dieback_ts/data/crown_month.parquet")
+SAMPLE = os.environ.get("P8_SAMPLE", "output/euc_sample/sample.csv")
+RATINGS = os.environ.get("P8_RATINGS", "output/euc_sample/long_ratings_agent.csv")
+m = pd.read_parquet(MONTHLY)
+s = pd.read_csv(SAMPLE).rename(columns={"crownID": "cid"})
+r = pd.read_csv(RATINGS).rename(columns={"crownID": "cid"})
+if "aff" not in m.columns:
+    m = m.merge(s[["cid", "treatment"]].assign(aff=lambda d: (d.treatment == "affected").astype(int))[["cid", "aff"]],
+               on="cid", how="left")
 m = m.merge(r, on="cid", how="left")
 m["cohort"] = m.cohort.where(m.cohort.notna(), pd.Series(np.where(m.aff == 1, "unrated", "healthy"), index=m.index))
 m["t"] = m.ym.dt.to_timestamp()
