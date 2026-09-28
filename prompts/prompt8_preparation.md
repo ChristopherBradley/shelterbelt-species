@@ -50,12 +50,13 @@ decisions I need from John.
 6. **Genomics is the highest-ceiling and highest-risk piece.** The metadata John added
    overnight holds 3,909 georeferenced sequenced samples (901 *E. melliodora*, 670
    *E. sideroxylon*), but only 21 sit inside the current PlanetScope footprints and most
-   coordinates are site-level, not tree-level (§7.1). Two routes are real: (i) **the Kowen Forest
-   common garden**, 369 sequenced trees from 31 provenances inside the ACT LiDAR and aerial
-   record, if the planting map exists; (ii) PlanetScope ordered over the ~111 wild sites with
-   ≥ 5 sequenced trees (1,459 trees) for an in-situ validation of genomic offset against a
-   satellite drought-response phenotype, which the genomic-offset literature says almost never
-   exists (§7). Those are the NEE-grade ideas in this brief; both are 12–18 months of work.
+   coordinates are site-level, not tree-level (§7.1). The Kowen samples are a progeny trial
+   and do not help. The real route is PlanetScope ordered over the ~100 wild sites with ≥ 5
+   sequenced trees, for an in-situ validation of genomic offset against a satellite
+   drought-response phenotype, which the genomic-offset literature says almost never exists
+   (§7). Its bottleneck is matching sequenced trees to crowns at sites with one shared
+   coordinate; where that fails, the unit becomes the site (site-mean phenotype vs site
+   offset), which is weaker but still new. 12–18 months of work.
 
 7. **Are we on track for NEE / NCC? Not yet, and not with the current sample.** What exists is a
    strong methods paper (RSE / MEE tier). The route to NEE runs through (a) thousands of dated
@@ -322,15 +323,14 @@ proceeds) the sequenced sites outside the ACT.
   and 8 of the 16 share one coordinate that falls on a single 7,664 m² merged-canopy polygon.
   Within ~40 km of the footprints: 124 (103 *E. melliodora*). So the within-ACT wild sample is
   a handful of trees, as feared.
-- **The Kowen Forest common garden (ACT): 369 sequenced trees** (200 *E. melliodora*,
-  153 *E. sideroxylon*, 16 *E. tricarpa*; collector "Kowen Forest – Helen Bothwell"). The
-  coordinates in the file are the **31 provenance origins** (spanning Victoria to northern
-  NSW), not the planted positions. If the planting map (row/column per tree) exists, this is a
-  sequenced, provenance-structured common garden **inside the ACT LiDAR and 22-year aerial
-  record**, which is exactly the design the genomic-offset validation literature uses. It is
-  not inside the PlanetScope footprints; ordering imagery over Kowen is trivial.
-- **Sites for imaging:** clustering all target-species trees at 2 km gives 433 sites, of which
-  111 hold ≥ 5 trees (1,459 trees). Those 111 AOIs are the order list for §7.2(b).
+- **Kowen Forest, 369 samples** (200 *E. melliodora*, 153 *E. sideroxylon*, 16 *E. tricarpa*)
+  carry provenance-origin coordinates; John confirms they are largely a progeny trial, so they
+  are not standing sequenced trees and are excluded. That leaves **~1,200 target-species
+  samples from wild sites** (≈ 700 *E. melliodora*, ≈ 520 *E. sideroxylon*).
+- **Sites for imaging:** clustering the wild target-species trees at 2 km gives ~400 sites, of
+  which ~100 hold ≥ 5 trees. Those are the order list for §7.2(b); exact counts in
+  `genomic_target_sites_2km.csv` (which still includes the Kowen rows under their provenance
+  coordinates; filter `fastq_sample_name` starting `KF_` before use).
 - Genotype tables and pipelines are not on disk that I can see; SRA/ENA accessions are in the
   file (`biosample`).
 
@@ -365,16 +365,8 @@ power for r ≈ 0.15–0.2 at best; (iii) GBS at 275 trees is thin for individua
 (v) heritability of a satellite phenotype needs relatives, which a landscape sample lacks —
 so the claim is about *adaptive genomic variation predicting response*, not heritability.
 
-**(b′) The Kowen common garden: the fastest route to a real genomics result.** 369 sequenced
-trees from 31 provenances in one ACT site, under LiDAR 2015/2020/2025 and ACTmapi 2004–2026
-(7.5 cm), through the 2017–19 drought, the 2020–22 recovery and the 2023 dry spring. Per-tree
-phenotypes from the aerial record (condition by year) and LiDAR (growth, foliage change), and
-from PlanetScope once ordered — **if** the trees are spaced widely enough for 3 m pixels
-(plantation spacing of 3–5 m merges crowns; the fixed donut then fails and the per-tree
-phenotype must come from LiDAR + 7.5 cm imagery instead, which still works). Tests: provenance
-(climate of origin) and genomic offset vs drought response and survival, with the garden
-removing site climate — the cleanest G × E design available anywhere in this project. Needs:
-the planting map, planting year, and whether the garden survived the 2019–20 fires and drought.
+*(Kowen Forest, 369 samples: John confirms these are largely from a progeny trial, so the
+sequenced individuals are not the standing trees. Excluded from every design here.)*
 
 **(c) Resequence the ACT decline sample.** Leaf or cambium samples from the affected and healthy
 trees (dead trees still yield DNA from bark/wood at lower quality) → GBS or low-coverage WGS →
@@ -472,13 +464,12 @@ are marked [recalled] below.
 
 ## 10. Decisions and questions for John
 
-1. **Genomic data** (metadata received, thank you). (a) **Kowen Forest common garden:** is there
-   a planting map with row/column or GPS per tree, the planting year, spacing, and is the trial
-   intact? This decides whether §7.2(b′) is available. (b) For the wild sites, do field notes
-   hold per-tree GPS beyond the site coordinate, or tree tags we could match to crowns on the
-   7.5 cm imagery? (c) Where are the genotype matrices (VCF / GBS calls) and which samples have
-   passed QC? (d) "seed = Y" — sampled tree with seed collected, or seedling grown from seed? It
-   matters for whether the sequenced individual is the standing tree.
+1. **Genomic data** (metadata received; Kowen excluded as a progeny trial). (a) For the wild
+   sites, do field notes hold per-tree GPS beyond the shared site coordinate, or tree tags or
+   photos we could match to crowns on aerial imagery? This is the single biggest determinant of
+   whether the genomics design works per tree or only per site. (b) Where are the genotype
+   matrices (VCF / GBS calls) and which samples passed QC? (c) "seed = Y": sampled adult with
+   seed collected, or a seedling grown from seed? Only adults have a crown to phenotype.
 2. **Your ratings of the 88.** Rate them with the same codes (§9.1) so we have inter-rater
    agreement before scaling up. Do you want a 4-state per-year code or onset/death years only?
 3. **Imagery orders (research licence):** (a) 4-band archive 2016–2020 over the 247 tiles;
