@@ -1,0 +1,14 @@
+#PBS -N actlidar
+#PBS -l ncpus=1
+#PBS -l mem=9GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=04:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+# qsub -v LIST=<chunk txt>,YEAR=<2020|2025>[,LIMIT=N] pbs/process_tiles.pbs
+set -e
+export NUMPY_MADVISE_HUGEPAGE=0
+export PROJ_DATA=/g/data/xe2/cb8590/miniconda/envs/shelterbelts/share/proj
+cd /home/147/cb8590/Projects/act_lidar
+/g/data/xe2/cb8590/miniconda/envs/shelterbelts/bin/python -u scripts/process_tiles.py "$LIST" "$YEAR" /scratch/xe2/cb8590/act_lidar/chm ${LIMIT:+--limit $LIMIT}
