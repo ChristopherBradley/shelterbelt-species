@@ -1,0 +1,16 @@
+#PBS -N actstats
+#PBS -l ncpus=1
+#PBS -l mem=8GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=01:00:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+set -e
+export NUMPY_MADVISE_HUGEPAGE=0
+export PROJ_DATA=/g/data/xe2/cb8590/miniconda/envs/shelterbelts/share/proj
+P=/g/data/xe2/cb8590/miniconda/envs/shelterbelts/bin/python
+cd /home/147/cb8590/Projects/act_lidar
+O=/scratch/xe2/cb8590/act_lidar
+$P -u scripts/suburb_stats.py $O/act_divisions.gpkg /scratch/xe2/cb8590/act_lidar/chm $O/suburb_stats.csv
+$P -u scripts/compare_report.py $O/suburb_stats.csv $O/report2025_suburbs.csv $O

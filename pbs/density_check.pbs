@@ -1,0 +1,10 @@
+#PBS -N actdens
+#PBS -l ncpus=1
+#PBS -l mem=4GB
+#PBS -l walltime=00:30:00
+#PBS -P xe2
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -q normalbw
+export NUMPY_MADVISE_HUGEPAGE=0
+cd /scratch/xe2/cb8590/act_lidar
+/g/data/xe2/cb8590/miniconda/envs/shelterbelts/bin/python -u /home/147/cb8590/Projects/act_lidar/scripts/density_check.py chm logs /scratch/xe2/cb8590/act_lidar/tile_density_check.csv
