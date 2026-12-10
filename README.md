@@ -1,0 +1,28 @@
+# act_lidar
+
+Reproduces the suburb (ACT Division) tree canopy cover in the ACT Government's 2025 Urban Tree Canopy report
+from the 2020 (ELVIS) and 2025 ACT lidar, at 1 m and 0.5 m cells, and tests the four year x pixel-size pairings.
+
+Canopy = cell whose highest class 3/4/5 return is >= 3 m above ground (ground = mean class-2 z per 0.5 m cell,
+gaps filled from the nearest ground cell). Suburb % = canopy cells with centre in the Division / Division polygon area.
+
+| step | script | where it ran | output |
+|---|---|---|---|
+| report values (Table 4 + Figure 4 bars) | scripts/extract_report_values.py | login, base python (fitz) | /scratch/xe2/cb8590/act_lidar/report2025_suburbs.csv |
+| tile lists (514 tiles per year) | scripts/make_tile_lists.py | login | /scratch/xe2/cb8590/act_lidar/tiles/ |
+| per-tile height rasters, 0.5 m + 1 m | scripts/process_tiles.py, pbs/process_tiles.pbs | 52 x normalbw jobs, 10.9 SU | /scratch/xe2/cb8590/act_lidar/chm/{2020,2025}/{r050,r100}/ |
+| suburb stats + comparison | scripts/suburb_stats.py, scripts/compare_report.py, pbs/suburb_stats.pbs | normalbw, 0.3 SU | /scratch/xe2/cb8590/act_lidar/{suburb_stats,comparison,summary}.csv |
+| density check | scripts/density_check.py, pbs/density_check.pbs | normalbw | /scratch/xe2/cb8590/act_lidar/tile_density_check.csv |
+| figures | scripts/figures.py | login | /scratch/xe2/cb8590/act_lidar/figures/ |
+
+Python env: /g/data/xe2/cb8590/miniconda/envs/shelterbelts (set PROJ_DATA to its share/proj).
+Divisions: ACTmapi ACT Division boundaries feature service (121 polygons, EPSG:7855), saved as
+/scratch/xe2/cb8590/act_lidar/act_divisions.gpkg.
+
+All data lives on /scratch/xe2/cb8590/act_lidar (nothing on /g/data). The per-tile rasters in chm/ (4.5 GB, 2,056 files)
+are subject to the 100-day /scratch expiry and can be recomputed with pbs/process_tiles.pbs for about 11 SU.
+Findings doc: https://claude.ai/artifact/J755MFNDvUEckfz8vQe1tB
+
+Result (Dec 2026): 2020 at 1 m and 2025 at 0.5 m each match the report (RMSE 0.16 % and 0.6 %). Overall cover
+rises ~1.9 % 2020->2025 at one pixel size in both years; the report's 1 m -> 0.5 m pairing gives a fall of 1.4 %.
+2020 was flown 12 Apr - 5 May 2020 (autumn), 2025 on 17-27 Feb 2025.
