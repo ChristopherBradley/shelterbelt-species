@@ -10,7 +10,7 @@
 #PBS -j oe
 set -euo pipefail
 source /g/data/xe2/John/geospatenv/bin/activate
-cd /home/147/cb8590/Projects/tree-species-full-nora
+cd /home/147/cb8590/Projects/tree-species-full-nora-opus
 export PYTHONPATH=src:${PYTHONPATH:-}
 export TREESPEC_SCRATCH=/scratch/xe2/cb8590/tree-species-full-nora
 echo "job $PBS_JOBID site=$SITE prefix=$PREFIX limit=${LIMIT:-} host=$(hostname) start=$(date)"
