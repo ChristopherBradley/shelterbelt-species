@@ -1,0 +1,6 @@
+# NORA pipeline config — written by /launcher 2026-09-25
+topic: "Shelterbelt species-composition mapping (pine / eucalypt / mixed eucalypt-acacia) from multi-source remote sensing over the ACT and surrounding NSW, with self-sourced training labels, applied to every group in /g/data/xe2/cb8590/shelterbelt_outputs"
+journal: "ISPRS Journal of Photogrammetry and Remote Sensing"
+geographic_scope: "ACT + surrounding NSW, Australia"
+compute_budget_ksu: 2
+brief: BRIEF.md

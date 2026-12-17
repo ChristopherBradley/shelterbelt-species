@@ -1,0 +1,40 @@
+{
+  "stage": "stage2-experiment",
+  "resume_skill": "deploy-experiment",
+  "human_checkpoint_needed": false,
+  "updated": "2026-09-27T10:52+11:00",
+  "su_spent_estimate": 305,
+  "su_ceiling": 2000,
+  "in_flight": {
+    "179951563[0-3]": "s2stac on copyq - STAC S2 composites, 6 small boxes per element, 5h walltime, restartable (skips existing months)"
+  },
+  "next_step": "Let the copyq STAC wave finish, confirm per-box wall time from the staged logs, then submit the remaining boxes from scaleup_codes_small.txt in array batches. Then extract features (extract_patch_features.py, request FEW cpus - it is single-threaded), deploy v6, and score against output/experiment/data/outer_chip_labels.csv which is the generalisation set.",
+  "key_decisions": [
+    "S2 must come from DEA STAC, not the NCI datacube: query 0.4s vs 310s, because load_ard(min_gooddata) loads the s2cloudless mask for every candidate scene",
+    "STAC composites verified equivalent to datacube composites on boxC00: identical band medians in January, correlations 0.981-0.997, so v6 applies without retraining",
+    "STAC needs internet so it must run on copyq or a login node, never a compute node",
+    "Sub-boxes split 69 x 3025 km2 into 276 x 756 km2; cost scales with box area and with scene count (8 to 26 scenes/month depending on orbit overlap)"
+  ],
+  "blocks": {
+    "B1_wayback_interp": "DONE 112",
+    "B2_mapillary_interp": "DONE 144",
+    "B3_actmapi_interp": "DONE 100",
+    "B4_generalisation_chips": "DONE 90 of 298 interpreted; frame covers 59 of 67 outer sub-boxes",
+    "B5_label_engine": "DONE v5 (measured confidences) and v6 (+116 interpreted labels)",
+    "B6_model": "DONE v6 beats v4b on identical rows, buffered and unbuffered",
+    "B7_scaleup_s2": "IN PROGRESS via STAC on copyq",
+    "B8_scaleup_features_deploy": "NOT STARTED"
+  },
+  "gotchas": [
+    "PBS stages logs at exit - use stdbuf+tee to a live file to see progress",
+    "gadi array jobs need '#PBS -r y'; qstat needs the 'id[]' bracket form",
+    "home quota is 10GB; deploy outputs live on /g/data with symlinks back",
+    "chip test file uses NUMERIC confidence 1/2/3",
+    "pandas 2.x groupby.apply drops the grouping column - use shuffle+cumcount (bit 3 times)",
+    "ulimit -v blocks dask thread stacks; use S2_SYNC=1 for the synchronous scheduler instead"
+  ],
+  "open_questions": [
+    "ABARES pine precision is 0.43 [0.24-0.63] outside the training region vs 1.00 inside, because ABARES polygons delineate the plantation ESTATE (native remnants, homesteads, gullies inside the boundary). Do not use ABARES to validate the outer deployment.",
+    "other_exotic is the weak class (F1 0.499 blocked CV, 0.588 buffered) and needs its own labels; autumn colour and winter leaf-off make it easy at street level"
+  ]
+}

@@ -1,0 +1,28 @@
+# Python and editor cruft
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# PBS job logs and run logs
+*.o[0-9]*
+*.e[0-9]*
+*.OU
+*.ER
+*.log
+
+# Data and large products (they live on /g/data or /scratch)
+*.tif
+*.tiff
+*.laz
+*.las
+*.gpkg
+*.parquet
+*.nc
+*.zarr/
+*.zip
+*.tar.gz
+
+# Regenerable caches and unpacked Word folders
+output/paper-cache/
+**/*_unpacked/
