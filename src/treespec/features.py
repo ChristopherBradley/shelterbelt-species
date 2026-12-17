@@ -33,7 +33,7 @@ def _indices(refl):
 
 
 GEOMETRIES = ("crown", "interior", "centroid")
-GEOMETRIES_V2 = ("crown", "interior", "centroid", "ring", "ring_veg")
+GEOMETRIES_V2 = ("crown", "interior", "centroid", "edge", "ring", "ring_veg")
 
 
 def _select_geometry(ts, geometry):
@@ -43,6 +43,18 @@ def _select_geometry(ts, geometry):
         return ts["mean_int"], ts["n_int"]
     if geometry == "centroid":          # single pixel: clear flag acts as count 0/1
         return ts["cent"], ts["cent_clear"].astype(np.int16) * 3
+    if geometry == "edge":
+        # Crown pixels that are NOT interior, recovered exactly from the two means already stored:
+        # mean_all is the clear-pixel mean over all crown pixels (count n_clear) and mean_int the same
+        # over interior pixels (count n_int), so the edge mean is their count-weighted difference. No
+        # re-extraction needed, and stage 6 can compare core / whole / edge / background on every crown
+        # rather than on a subset.
+        na = ts["n_clear"].astype(np.float32); ni = ts["n_int"].astype(np.float32)
+        ne = na - ni
+        num = ts["mean_all"].astype(np.float32) * na[..., None] - ts["mean_int"].astype(np.float32) * ni[..., None]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            me = np.where(ne[..., None] > 0, num / np.maximum(ne[..., None], 1.0), np.nan)
+        return me.astype(np.float32), np.maximum(ne, 0).astype(np.int16)
     if geometry == "ring":              # exterior ring, all pixels (v2 only)
         return ts["mean_ring"], ts["n_ring"]
     if geometry == "ring_veg":          # exterior ring, vegetated pixels only (v2 only)

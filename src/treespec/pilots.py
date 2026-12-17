@@ -342,12 +342,256 @@ def p5(a):
     save(a.out, out)
 
 
+
+# ---------------------------------------------------------------------------------------------
+# P6: deliverable targets (native/exotic, leaf habit, genus) under two controls the funders' use
+# case depends on:
+#   (a) LOCATION CONTROL. Urban trees are planted in single-species streets, so a model given only
+#       the crown coordinates scores well under a random split. Every target is therefore also run
+#       with an xy-only feature set and with leave-street-out folds, so the imagery's contribution
+#       is what is left after location is taken away. The delivered model never sees coordinates.
+#   (b) LABEL CONTROL. Tiers from treespec.labelqa: C = crowns whose species label looks like a
+#       blanket street label rather than a field identification. Each target is run on all labels,
+#       on A+B, and evaluated on tier A alone.
+# ---------------------------------------------------------------------------------------------
+TARGETS = ("native_exotic", "leaf_habit", "genus", "species")
+
+
+def _targets(df):
+    """Return {name: (y, labels)} for the deliverable taxonomic levels."""
+    gen = df["sp_list"].str.split("_").str[0].values
+    out = {}
+    # native/exotic: the ACT register's own call, which is what the funders ask for
+    reg_nat = df["native"].fillna("NA").values
+    out["native_exotic"] = (np.where(reg_nat == "NATIVE", 1, 0), np.array(["EXOTIC", "NATIVE"]), reg_nat != "NA")
+    hab = np.where(np.isin(gen, list(NATIVE_GENERA)), 0, np.where(np.isin(gen, list(CONIFER_GENERA)), 1, 2))
+    out["leaf_habit"] = (hab, np.array(["evergreen_native", "conifer", "deciduous_exotic"]), np.ones(len(df), bool))
+    g_lab, g_y = np.unique(gen, return_inverse=True)
+    out["genus"] = (g_y, g_lab, np.ones(len(df), bool))
+    s_lab, s_y = np.unique(df["sp_list"].values, return_inverse=True)
+    out["species"] = (s_y, s_lab, np.ones(len(df), bool))
+    return out
+
+
+def _proba(m, X, n_cls):
+    """predict_proba mapped onto the global class columns.
+
+    A fold may not contain every class, so `model.classes_` gives the column meaning. sklearn also
+    returns two columns for a single-class fit, hence the explicit width check.
+    """
+    cls = m.classes_.astype(int)
+    P = np.zeros((len(X), n_cls), np.float32)
+    pr = m.predict_proba(X)
+    if pr.shape[1] == len(cls):
+        P[:, cls] = pr
+    else:
+        P[:, cls[0]] = 1.0
+    return P
+
+
+def _run_cv(X, y, df, scheme, n_cls, k, iters, test_mask=None):
+    """Out-of-fold metrics; test_mask restricts scoring (not training) to a subset of crowns."""
+    r = []
+    for tr, te in folds(scheme, df, y, k, 0):
+        if test_mask is not None:
+            te = te[test_mask[te]]
+            if len(te) < 50:
+                continue
+        if len(np.unique(y[tr])) < 2:
+            continue
+        m = clf(0, iters).fit(X[tr], y[tr])
+        P = _proba(m, X[te], n_cls)
+        r.append(metrics(y[te], P.argmax(1), n_cls))
+    if not r:
+        return None
+    return {kk: float(np.mean([x[kk] for x in r])) for kk in r[0]} | {"oa_sd": float(np.std([x["oa"] for x in r])), "n_folds": len(r)}
+
+
+def p6(a):
+    orders = [tuple(o.split("/")) for o in a.orders.split(",")]
+    years = [int(y) for y in a.years.split(",")]
+    df, feat = load(orders, years, "crown", a.min_obs, a.min_n)
+    qa_path = os.path.join(paths.CROWNS_DIR, "singles_2020_labelqa.csv")
+    if os.path.exists(qa_path):
+        qa = pd.read_csv(qa_path)[["lab", "tier", "run_n", "run_linearity", "run_len", "street_purity", "knn_purity"]]
+        df = df.merge(qa, on="lab", how="left")
+        df["tier"] = df["tier"].fillna("B")
+    else:
+        log(f"WARNING no {qa_path}; all crowns treated as tier B")
+        df["tier"] = "B"
+    df = df.reset_index(drop=True)
+    X = df[feat].values.astype(np.float32)
+    # location-only control: the coordinates the delivered model must NOT use
+    XY = np.c_[df["cx"].values, df["cy"].values].astype(np.float32)
+    tg = _targets(df)
+    schemes = a.cv.split(",")
+    out = {"n": int(len(df)), "years": years, "orders": a.orders, "n_features": len(feat),
+           "tier_counts": df.tier.value_counts().to_dict(), "targets": {}, "label_tiers": {}}
+    log(f"{len(df)} crowns, {len(feat)} PS features; tiers {out['tier_counts']}")
+
+    # ---- (a) location control: PS features vs xy-only, per target and CV scheme --------------
+    for name in TARGETS:
+        y, labs, ok = tg[name]
+        n_cls = len(labs)
+        if n_cls < 2:
+            log(f"-- {name}: only one class present, skipped")
+            continue
+        sub = df[ok].reset_index(drop=True)
+        Xs, XYs, ys = X[ok], XY[ok], y[ok]
+        base = float(pd.Series(ys).value_counts(normalize=True).max())
+        out["targets"][name] = {"n": int(ok.sum()), "n_classes": n_cls, "majority_class_oa": base, "cv": {}}
+        for scheme in schemes:
+            for fs, Xf in (("planetscope", Xs), ("xy_only", XYs)):
+                res = _run_cv(Xf, ys, sub, scheme, n_cls, a.k, a.iters)
+                out["targets"][name]["cv"][f"{scheme}|{fs}"] = res
+                if res:
+                    log(f"== {name:14s} {scheme:9s} {fs:12s}: OA {res['oa']:.3f} +/- {res['oa_sd']:.3f}  "
+                        f"macroF1 {res['macro_f1']:.3f}  BA {res['balanced_acc']:.3f}  (majority {base:.3f})")
+            save(a.out + ".partial.json", out)
+
+    # ---- (b) label control ------------------------------------------------------------------
+    # One fold family over all crowns; within each held-out block the model trained on tier-A
+    # (individually credible) labels is scored separately on tier-A and tier-C crowns. If tier-C
+    # labels are blanket street labels rather than field identifications, tier-C accuracy should
+    # fall below tier-A in the same blocks. The reverse (tier C easier) would mean those streets
+    # really are uniform plantings and the labels are fine.
+    tier = df["tier"].values
+    isA = tier == "A"
+    for name in ("native_exotic", "leaf_habit", "genus"):
+        y, labs, ok = tg[name]
+        n_cls = len(labs)
+        # Some classes exist almost only in plantings (Fraxinus_oxycarpa has no tier-A crowns at
+        # all, Platanus_occidentalis 15), so a tier-A-trained model could never predict them and
+        # macro-F1 would fall for a reason that has nothing to do with label quality. Restrict the
+        # comparison to classes with enough crowns in the most restrictive arm.
+        cls_ok = np.array([(isA & ok & (y == c)).sum() >= 100 for c in range(n_cls)])
+        ok = ok & cls_ok[y]
+        log(f"-- {name}: {cls_ok.sum()}/{n_cls} classes have >= 100 tier-A crowns; "
+            f"comparison set {ok.sum()} crowns ({labs[~cls_ok].tolist()} excluded)")
+        arms = {}
+        for train_tier, tag in ((("A",), "train_tierA"), (("A", "B"), "train_noC"), (("A", "B", "C"), "train_all")):
+            tr_ok = np.isin(tier, train_tier) & ok
+            per = {t: [] for t in ("A", "B", "C")}
+            n_tr = []
+            for tr, te in folds("block1km", df, y, a.k, 0):
+                tr = tr[tr_ok[tr]]
+                if len(tr) < 500:
+                    continue
+                if len(np.unique(y[tr])) < 2:
+                    continue
+                m = clf(0, a.iters).fit(X[tr], y[tr])
+                n_tr.append(len(tr))
+                for t in per:
+                    sel = te[(tier[te] == t) & ok[te]]
+                    if len(sel) < 100:
+                        continue
+                    per[t].append(metrics(y[sel], _proba(m, X[sel], n_cls).argmax(1), n_cls))
+            arms[tag] = {"n_train_median": int(np.median(n_tr)) if n_tr else 0,
+                         "test_tier": {t: ({kk: float(np.mean([x[kk] for x in v])) for kk in v[0]} | {"n_folds": len(v)})
+                                       for t, v in per.items() if v}}
+            txt = "  ".join(f"{t}: OA {r['oa']:.3f} F1 {r['macro_f1']:.3f}" for t, r in arms[tag]["test_tier"].items())
+            log(f"== {name:14s} {tag:11s} (n_train {arms[tag]['n_train_median']:6d}) -> {txt}")
+            save(a.out + ".partial.json", out)
+        out["label_tiers"][name] = arms
+
+    save(a.out, out)
+
+
+
+# ---------------------------------------------------------------------------------------------
+# P7: is the ceiling set by spatial support? The class-mean phenology separates cleanly
+# (summer-minus-winter NDVI: deciduous +0.13, evergreen -0.05, conifer -0.01 — the sign itself
+# differs), yet per-crown distributions overlap heavily. At 3 m a crown spanning a handful of
+# pixels is mostly background, which is the caveat the project's own domain experts raised. This
+# stratifies both the model and a model-free separability measure by crown size.
+# ---------------------------------------------------------------------------------------------
+# The 2020 crown layer is already filtered to >= 100 m2, so every crown spans at least ~11
+# PlanetScope pixels (median 18.6, 95th percentile 40.7). Bins follow the observed distribution.
+SIZE_BINS = [100, 130, 170, 230, 305, 530, 1e9]      # crown area m2; /9 gives PlanetScope pixels
+SIZE_NAMES = ["11-14px", "14-19px", "19-26px", "26-34px", "34-59px", ">59px"]
+
+
+def _seasonal_contrast(df):
+    """Per-crown summer-minus-winter NDVI: the feature the class means say should separate."""
+    w = df[[f"ndvi_m{m:02d}" for m in (6, 7, 8)]].mean(axis=1).values
+    su = df[[f"ndvi_m{m:02d}" for m in (12, 1, 2)]].mean(axis=1).values
+    return su - w
+
+
+def p7(a):
+    from sklearn.metrics import roc_auc_score
+
+    orders = [tuple(o.split("/")) for o in a.orders.split(",")]
+    years = [int(y) for y in a.years.split(",")]
+    df, feat = load(orders, years, "crown", a.min_obs, a.min_n)
+    qa_path = os.path.join(paths.CROWNS_DIR, "singles_2020_labelqa.csv")
+    if os.path.exists(qa_path):
+        df = df.merge(pd.read_csv(qa_path)[["lab", "tier"]], on="lab", how="left")
+        df["tier"] = df["tier"].fillna("B")
+    else:
+        df["tier"] = "B"
+    df = df.reset_index(drop=True)
+    gen = df["sp_list"].str.split("_").str[0]
+    hab = np.where(gen.isin(NATIVE_GENERA), 0, np.where(gen.isin(CONIFER_GENERA), 1, 2))
+    nat = gen.isin(NATIVE_GENERA).astype(int).values
+    X = df[feat].values.astype(np.float32)
+    XY = np.c_[df["cx"].values, df["cy"].values].astype(np.float32)
+    contrast = _seasonal_contrast(df)
+    size_bin = pd.cut(df["area_m2"], SIZE_BINS, labels=SIZE_NAMES, right=False)
+    out = {"n": int(len(df)), "years": years, "orders": a.orders,
+           "size_bin_counts": size_bin.value_counts().sort_index().to_dict(), "strata": {}}
+    log(f"{len(df)} crowns; size bins {out['size_bin_counts']}")
+
+    # Out-of-fold predictions once per target and scheme, then scored within each size bin, so the
+    # training set is identical across bins and only the evaluation subset changes.
+    for tname, y, n_cls in (("leaf_habit", hab, 3), ("native_exotic", nat, 2)):
+        for scheme in a.cv.split(","):
+            oof = np.full(len(df), -1, int)
+            oof_xy = np.full(len(df), -1, int)
+            for tr, te in folds(scheme, df, y, a.k, 0):
+                if len(np.unique(y[tr])) < 2:
+                    continue
+                oof[te] = _proba(clf(0, a.iters).fit(X[tr], y[tr]), X[te], n_cls).argmax(1)
+                oof_xy[te] = _proba(clf(0, a.iters).fit(XY[tr], y[tr]), XY[te], n_cls).argmax(1)
+            for b in SIZE_NAMES:
+                m = (size_bin == b).values & (oof >= 0)
+                if m.sum() < 200:
+                    continue
+                rec = {"n": int(m.sum()),
+                       "ba_planetscope": float(balanced_accuracy_score(y[m], oof[m])),
+                       "ba_xy_only": float(balanced_accuracy_score(y[m], oof_xy[m])),
+                       "oa_planetscope": float(accuracy_score(y[m], oof[m]))}
+                # model-free: how well does the single seasonal-contrast feature separate
+                # deciduous from evergreen-native crowns in this size class?
+                if tname == "leaf_habit":
+                    sel = m & np.isin(hab, [0, 2]) & ~np.isnan(contrast)
+                    if sel.sum() > 200 and len(np.unique(hab[sel])) == 2:
+                        rec["auc_seasonal_contrast"] = float(roc_auc_score((hab[sel] == 2).astype(int), contrast[sel]))
+                        rec["contrast_median_deciduous"] = float(np.nanmedian(contrast[sel & (hab == 2)]))
+                        rec["contrast_median_evergreen"] = float(np.nanmedian(contrast[sel & (hab == 0)]))
+                out["strata"][f"{tname}|{scheme}|{b}"] = rec
+                extra = f" AUC(contrast) {rec['auc_seasonal_contrast']:.3f}" if "auc_seasonal_contrast" in rec else ""
+                log(f"== {tname:14s} {scheme:9s} {b:8s} n={rec['n']:6d}: BA {rec['ba_planetscope']:.3f} "
+                    f"(xy {rec['ba_xy_only']:.3f}){extra}")
+            save(a.out + ".partial.json", out)
+    # same split by label tier, at the largest sizes only, to separate size from label quality
+    big = df["area_m2"].values >= 230
+    for tier in ("A", "B", "C"):
+        m = big & (df["tier"] == tier).values & np.isin(hab, [0, 2]) & ~np.isnan(contrast)
+        if m.sum() > 200 and len(np.unique(hab[m])) == 2:
+            out["strata"][f"contrast_auc|big|tier{tier}"] = {
+                "n": int(m.sum()), "auc": float(roc_auc_score((hab[m] == 2).astype(int), contrast[m]))}
+            log(f"== seasonal-contrast AUC, crowns >= 26 px, tier {tier}: "
+                f"{out['strata'][f'contrast_auc|big|tier{tier}']['auc']:.3f} (n={m.sum()})")
+    save(a.out, out)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("pilot", choices=["p1", "p2", "p3", "p4", "p5"])
+    ap = argparse.ArgumentParser(); ap.add_argument("pilot", choices=["p1", "p2", "p3", "p4", "p5", "p6", "p7"])
     ap.add_argument("--orders", required=True); ap.add_argument("--years", default="2020,2021,2022")
     ap.add_argument("--min-n", type=int, default=300); ap.add_argument("--min-obs", type=int, default=20); ap.add_argument("--cap", type=int, default=5000)
     ap.add_argument("--cv", default="block1km,random"); ap.add_argument("--k", type=int, default=5); ap.add_argument("--iters", type=int, default=300)
     ap.add_argument("--out", required=True)
-    a = ap.parse_args(); {"p1": p1, "p2": p2, "p3": p3, "p4": p4, "p5": p5}[a.pilot](a)
+    a = ap.parse_args(); {"p1": p1, "p2": p2, "p3": p3, "p4": p4, "p5": p5, "p6": p6, "p7": p7}[a.pilot](a)
 
 
