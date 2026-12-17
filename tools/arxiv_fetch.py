@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 _ATOM_NS = "http://www.w3.org/2005/Atom"
-_API_BASE = "http://export.arxiv.org/api/query"
+_API_BASE = "https://export.arxiv.org/api/query"
 _USER_AGENT = (
     "arxiv-skill/1.0 "
     "(github.com/wanshuiyin/Auto-claude-code-research-in-sleep)"
@@ -76,10 +76,22 @@ def _api_url(query: str, max_results: int, start: int) -> str:
 
 
 def _fetch_atom(url: str) -> ET.Element:
-    """Fetch an arXiv Atom feed and return the parsed XML root."""
-    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return ET.fromstring(resp.read())
+    """Fetch an arXiv Atom feed and return the parsed XML root.
+
+    Falls back to curl when urllib is rejected (some hosts return HTTP 406 to
+    Python's TLS/HTTP fingerprint while accepting curl).
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT, "Accept": "application/atom+xml, application/xml, text/xml, */*"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return ET.fromstring(resp.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code != 406:
+            raise
+        import subprocess
+        out = subprocess.run(["curl", "-sS", "-L", "--max-time", "60", "-A", _USER_AGENT, url],
+                             capture_output=True, check=True).stdout
+        return ET.fromstring(out)
 
 
 def _parse_entry(entry: ET.Element) -> dict:
