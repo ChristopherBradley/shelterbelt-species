@@ -1,0 +1,1 @@
+python -u -m treespec.pilots p4 --orders ARBO/7578f778,ARBO/47bcb1be,ARBO/395f09b7,ARBO/7b91fc79,BELC/0368f287,BELC/541e0de2,WODN/270b35fb,WODN/dbee3e21 --years 2020,2021,2022 --cv block1km,random --out output/experiment/pilots/p4.json

@@ -1,0 +1,1 @@
+python -u -m treespec.improve step6 --orders ARBO/7578f778,BELC/541e0de2,WODN/270b35fb,MJRA/467a37df --years 2023 --iters 150 --min_n 300 --n_configs 20 --features composites --out output/experiment/steps/step6.json 2>&1 | tee /scratch/xe2/cb8590/tree-species-full-nora/logs/step6.live

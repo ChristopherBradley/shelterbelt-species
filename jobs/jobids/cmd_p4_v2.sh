@@ -1,0 +1,1 @@
+python -u -m treespec.pilots p4 --orders ARBO/7578f778,BELC/541e0de2,WODN/270b35fb,MJRA/467a37df --years 2023 --cv block1km,lodo,random --iters 150 --out output/experiment/pilots/p4_v2_2023.json 2>&1 | tee /scratch/xe2/cb8590/tree-species-full-nora/logs/p4_v2.live
