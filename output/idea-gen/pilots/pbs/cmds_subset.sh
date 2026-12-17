@@ -1,0 +1,1 @@
+python output/idea-gen/pilots/subset_outer_patches.py /g/data/xe2/cb8590/shelterbelt_species/data/labels/outer_chip_frame.csv /g/data/xe2/cb8590/shelterbelt_species/data/labels/outer_chip_patches.parquet 2>&1 | grep -vE "Warning|warn"

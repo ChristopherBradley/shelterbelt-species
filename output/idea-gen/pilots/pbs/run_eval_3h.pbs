@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -P xe2
+#PBS -q normal
+#PBS -l ncpus=8
+#PBS -l mem=32GB
+#PBS -l jobfs=2GB
+#PBS -l walltime=03:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -l wd
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh
+conda activate /g/data/xe2/cb8590/miniconda/envs/species
+cd /home/147/cb8590/Projects/shelterbelt-species
+export OMP_NUM_THREADS=8
+set -o pipefail
+while IFS= read -r line; do [ -z "$line" ] && continue; echo "=== $(date +%H:%M:%S) $line"; eval "$line"; rc=$?; if [ $rc -ne 0 ]; then echo "STEP_FAILED rc=$rc -- aborting remaining steps"; exit $rc; fi; done < "$CMDFILE"
+echo "EVAL_DONE $(date +%H:%M:%S)"

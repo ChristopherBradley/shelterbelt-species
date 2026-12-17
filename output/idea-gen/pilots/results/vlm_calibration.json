@@ -1,0 +1,107 @@
+{
+  "n_vlm": 241,
+  "class_dist": {
+    "broadleaf": 165,
+    "pine": 48,
+    "other": 17,
+    "unsure": 11
+  },
+  "conf_dist": {
+    "3": 114,
+    "2": 112,
+    "1": 15
+  },
+  "calibration": {
+    "n": 40,
+    "conf3_precision": 1.0,
+    "conf3_n": 18,
+    "conf3_by_truth_correct_n": {
+      "broadleaf": [
+        8,
+        8
+      ],
+      "pine": [
+        10,
+        10
+      ]
+    },
+    "conf2plus_precision": 0.8648648648648649,
+    "conf2plus_n": 37,
+    "confusion_truth_x_vlm": {
+      "broadleaf": {
+        "broadleaf": 15,
+        "pine": 0
+      },
+      "other": {
+        "broadleaf": 2,
+        "pine": 2
+      },
+      "pine": {
+        "broadleaf": 1,
+        "pine": 17
+      },
+      "unsure": {
+        "broadleaf": 2,
+        "pine": 1
+      }
+    }
+  },
+  "gold_conf3": {
+    "n": 94,
+    "by_box_bin": {
+      "A_B1": {
+        "broadleaf": 15,
+        "pine": 1
+      },
+      "A_B2": {
+        "broadleaf": 22,
+        "pine": 2
+      },
+      "A_B3": {
+        "broadleaf": 21,
+        "pine": 6
+      },
+      "B_B1": {
+        "broadleaf": 6
+      },
+      "B_B2": {
+        "broadleaf": 9,
+        "pine": 1
+      },
+      "B_B3": {
+        "broadleaf": 10,
+        "pine": 1
+      }
+    }
+  },
+  "gold_conf2plus_sensitivity": {
+    "n": 176,
+    "by_box_bin": {
+      "A_B1": {
+        "broadleaf": 32,
+        "pine": 4
+      },
+      "A_B2": {
+        "broadleaf": 34,
+        "pine": 5
+      },
+      "A_B3": {
+        "broadleaf": 36,
+        "pine": 9
+      },
+      "B_B1": {
+        "broadleaf": 13,
+        "pine": 4
+      },
+      "B_B2": {
+        "broadleaf": 16,
+        "pine": 3
+      },
+      "B_B3": {
+        "broadleaf": 18,
+        "pine": 2
+      }
+    }
+  },
+  "prereg_gate_S1a_60_per_bin_15_minority_conf3": false
+}

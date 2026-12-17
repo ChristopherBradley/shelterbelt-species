@@ -1,0 +1,32 @@
+#!/bin/bash
+#PBS -N s2stac
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1
+#PBS -l mem=16GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=05:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -l wd
+#PBS -r y
+#PBS -o /g/data/xe2/cb8590/shelterbelt_species/logs/
+#PBS -e /g/data/xe2/cb8590/shelterbelt_species/logs/
+# copyq has internet; compute nodes do not. STAC needs internet.
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh
+conda activate /g/data/xe2/cb8590/miniconda/envs/shelterbelts
+cd /home/147/cb8590/Projects/shelterbelt-species
+# threaded dask so COG downloads overlap with the median compute
+export OMP_NUM_THREADS=2 GDAL_HTTP_MAX_RETRY=5 GDAL_HTTP_RETRY_DELAY=2
+export DASK_NUM_WORKERS=8
+export DASK_THREADS_PER_WORKER=8
+CODES=/g/data/xe2/cb8590/shelterbelt_species/data/labels/scaleup_codes_small.txt
+N=${NPER:-6}
+START=$(( PBS_ARRAY_INDEX * N + 1 ))
+for i in $(seq 0 $((N-1))); do
+  CODE=$(sed -n "$((START+i))p" $CODES)
+  [ -z "$CODE" ] && break
+  echo "=== $(date +%H:%M:%S) $CODE"
+  python3 output/idea-gen/pilots/s2_stac_composites.py "$CODE" 2024 \
+    /g/data/xe2/cb8590/shelterbelt_species/data/s2_stac/${CODE}_2024 2>&1 | grep -vE "Warning|warn|pj_obj"
+done
+echo "STAC_BATCH_DONE $(date +%H:%M:%S)"

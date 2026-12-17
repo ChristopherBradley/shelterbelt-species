@@ -1,0 +1,24 @@
+#!/bin/bash
+#PBS -N s2small
+#PBS -P xe2
+#PBS -q normal
+#PBS -l ncpus=4
+#PBS -l mem=16GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+gdata/v10+gdata/ka08+scratch/xe2
+#PBS -l wd
+#PBS -o /g/data/xe2/cb8590/shelterbelt_species/logs/s2small.o
+#PBS -e /g/data/xe2/cb8590/shelterbelt_species/logs/s2small.e
+module use /g/data/v10/public/modules/modulefiles
+module load dea/20231204
+cd /home/147/cb8590/Projects/shelterbelt-species/output/idea-gen/pilots
+# 756 km2 box, proven monthly code, no year-query. Pilot boxes of this size ran one ~5 min warm-up
+# then 20-60 s per month. Target: ~15 min for all 12 months.
+export S2_SUBBOX_JSON=/g/data/xe2/cb8590/shelterbelt_species/data/labels/scaleup_subboxes_small.json
+unset S2_WORKERS
+LIVE=/g/data/xe2/cb8590/shelterbelt_species/logs/s2small_live.log
+echo "START $(date +%H:%M:%S) ncpus=4 MONTHLY 756km2 box=S0107q00" > $LIVE
+stdbuf -oL -eL python3 s2_monthly_composites.py S0107q00 2024 \
+  /g/data/xe2/cb8590/shelterbelt_species/data/s2/S0107q00_2024 2>&1 | stdbuf -oL tee -a $LIVE
+echo "SMALL_DONE rc=$? $(date +%H:%M:%S)" >> $LIVE

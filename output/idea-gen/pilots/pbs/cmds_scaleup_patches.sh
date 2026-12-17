@@ -1,0 +1,1 @@
+python output/idea-gen/pilots/build_scaleup_patches.py /g/data/xe2/cb8590/shelterbelt_species/data/labels/scaleup_patches.parquet /g/data/xe2/cb8590/shelterbelt_species/data/labels/scaleup_subboxes.json lat_32_lon_148 lat_34_lon_146 lat_34_lon_148 lat_36_lon_148 2>&1 | grep -vE "Warning|warn"

@@ -1,0 +1,1 @@
+python output/idea-gen/pilots/train_deploy_v2.py --feat /g/data/xe2/cb8590/shelterbelt_species/data/features/feat_region_s2_shift0_0.parquet --labels /g/data/xe2/cb8590/shelterbelt_species/data/labels/region_labels_v2.parquet --vlm output/experiment/data/vlm_labels.csv --out output/experiment/data/deploy_v2 --block S2+GEOM 2>&1 | grep -vE "Warning|warn"

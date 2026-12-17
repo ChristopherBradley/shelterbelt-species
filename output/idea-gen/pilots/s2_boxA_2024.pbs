@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -N s2boxA24
+#PBS -P xe2
+#PBS -q normal
+#PBS -l ncpus=8
+#PBS -l mem=32GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=02:30:00
+#PBS -l storage=gdata/xe2+gdata/v10+gdata/ka08+scratch/xe2
+#PBS -l wd
+#PBS -o /g/data/xe2/cb8590/shelterbelt_species/logs/s2_boxA_2024.o
+#PBS -e /g/data/xe2/cb8590/shelterbelt_species/logs/s2_boxA_2024.e
+module use /g/data/v10/public/modules/modulefiles
+module load dea/20231204
+cd /home/147/cb8590/Projects/shelterbelt-species/output/idea-gen/pilots
+python3 s2_monthly_composites.py A 2024 /g/data/xe2/cb8590/shelterbelt_species/data/s2/boxA_2024

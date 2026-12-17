@@ -1,0 +1,1 @@
+python output/idea-gen/pilots/split_patches_by_box.py /g/data/xe2/cb8590/shelterbelt_species/data/labels/scaleup_subboxes_small.json /g/data/xe2/cb8590/shelterbelt_species/data/labels/patches_by_box 2>&1 | grep -vE "Warning|warn"

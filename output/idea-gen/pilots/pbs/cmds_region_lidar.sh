@@ -1,0 +1,2 @@
+python output/idea-gen/pilots/build_region_patches.py /g/data/xe2/cb8590/shelterbelt_species/data/labels/region_patches_canberra.parquet 2>&1 | grep -vE "Warning|warn"
+python output/idea-gen/pilots/lidar_structure_features.py /g/data/xe2/cb8590/shelterbelt_species/data/labels/region_patches_canberra.parquet /g/data/xe2/cb8590/shelterbelt_outputs/barra_trees_s4_ag_noxy_df_4326_2025/indices/lat_34_lon_148_centrelines.gpkg /g/data/xe2/cb8590/shelterbelt_species/data/labels/lidar_features_canberra_region.parquet 2>&1 | grep -vE "Warning|warn"

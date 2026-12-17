@@ -1,0 +1,6 @@
+{
+  "n_acacia": 0,
+  "n_eucalypt": 12863,
+  "pairs": {},
+  "verdict": "INSUFFICIENT (n_acacia < 5 or no features)"
+}

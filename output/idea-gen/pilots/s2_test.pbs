@@ -1,0 +1,18 @@
+#!/bin/bash
+#PBS -N s2test
+#PBS -P xe2
+#PBS -q normal
+#PBS -l ncpus=8
+#PBS -l mem=32GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+gdata/v10+gdata/ka08+scratch/xe2
+#PBS -l wd
+#PBS -o /g/data/xe2/cb8590/shelterbelt_species/logs/s2test.o
+#PBS -e /g/data/xe2/cb8590/shelterbelt_species/logs/s2test.e
+module use /g/data/v10/public/modules/modulefiles
+module load dea/20231204
+cd /home/147/cb8590/Projects/shelterbelt-species/output/idea-gen/pilots
+export S2_WORKERS=4 S2_MEMLIMIT=6GB
+python3 s2_monthly_composites.py S0106 2024 /g/data/xe2/cb8590/shelterbelt_species/data/s2/S0106_2024 --season --mingood0
+echo "S2TEST_DONE rc=$? $(date +%H:%M:%S)"

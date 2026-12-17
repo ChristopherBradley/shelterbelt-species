@@ -1,0 +1,44 @@
+#!/bin/bash
+#PBS -N featbox
+#PBS -P xe2
+#PBS -q normal
+#PBS -l ncpus=1
+#PBS -l mem=8GB
+#PBS -l jobfs=2GB
+#PBS -l walltime=03:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -l wd
+#PBS -r y
+#PBS -o /g/data/xe2/cb8590/shelterbelt_species/logs/
+#PBS -e /g/data/xe2/cb8590/shelterbelt_species/logs/
+# ncpus=1 deliberately: extract_patch_features is single-threaded (reg_lidar measured 92% cpu on an
+# 8-cpu request, i.e. 8x the charge for no speed-up). No internet needed here, so normal queue is fine.
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh
+conda activate /g/data/xe2/cb8590/miniconda/envs/shelterbelts
+cd /home/147/cb8590/Projects/shelterbelt-species
+set -o pipefail
+rc_any=0
+P=/g/data/xe2/cb8590/shelterbelt_species/data/labels/patches_by_box
+S=/g/data/xe2/cb8590/shelterbelt_species/data/s2_stac
+F=/g/data/xe2/cb8590/shelterbelt_species/data/features/by_box
+mkdir -p $F
+N=${NPER:-4}
+START=$(( PBS_ARRAY_INDEX * N + 1 ))
+# READY list is precomputed on the login node: writing it to /tmp on a compute node silently
+# produced an empty file, so the first job exited 0 in 14 s having done nothing.
+READY=${READY:-/g/data/xe2/cb8590/shelterbelt_species/data/labels/ready_boxes.txt}
+echo "READY list: $READY ($(wc -l < $READY 2>/dev/null) boxes)"
+for i in $(seq 0 $((N-1))); do
+  CODE=$(sed -n "$((START+i))p" $READY)
+  [ -z "$CODE" ] && break
+  [ -f "$F/feat_${CODE}.parquet" ] && { echo "skip $CODE"; continue; }
+  [ -f "$P/patches_${CODE}.parquet" ] || { echo "no patches for $CODE"; continue; }
+  echo "=== $(date +%H:%M:%S) $CODE"
+  python3 output/idea-gen/pilots/extract_patch_features.py \
+    "$P/patches_${CODE}.parquet" "$F/feat_${CODE}.parquet" --s2 "$S/${CODE}_2024" 2>&1 \
+    | grep -vE "Warning|warn|patches with px"
+  rc=$?
+  if [ $rc -ne 0 ]; then echo "STEP_FAILED $CODE rc=$rc"; rc_any=$rc; fi
+done
+echo "FEAT_BATCH_DONE rc_any=$rc_any $(date +%H:%M:%S)"
+exit $rc_any

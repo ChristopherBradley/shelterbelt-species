@@ -1,0 +1,2420 @@
+{
+  "n_gold": 67,
+  "gold_by_bin": {
+    "B3": 27,
+    "B2": 24,
+    "B1": 16
+  },
+  "blocks": {
+    "S2/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.02134475055637227,
+        "q_pine": 0.1193951964378357,
+        "gold_coverage": 0.9701492537313433,
+        "mean_set_size": 0.9701492537313433,
+        "frac_singleton": 0.9701492537313433,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.029850746268656716
+      }
+    },
+    "S2/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.8888888888888888,
+        "bal_acc": 0.935823754789272,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8888888888888888,
+        "recall_pine": 0.8888888888888888,
+        "f1_broadleaf": 0.9827586206896551,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            1,
+            8
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 0.0,
+          "bal_acc": 0.5,
+          "oa": 0.9375,
+          "precision_pine": 0.0,
+          "recall_pine": 0.0,
+          "f1_broadleaf": 0.967741935483871,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "f1_ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 0.8333333333333334
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.137278935931929,
+        "q_pine": 0.5176240371833056,
+        "gold_coverage": 0.9253731343283582,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 0.96875,
+        "frac_abstain": 0.04477611940298507
+      }
+    },
+    "TES/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 1.0,
+        "bal_acc": 1.0,
+        "oa": 1.0,
+        "precision_pine": 1.0,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 1.0,
+        "confusion": [
+          [
+            58,
+            0
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        1.0,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              21,
+              0
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 1.0
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.023638807934278666,
+        "q_pine": 0.23650600077970893,
+        "gold_coverage": 0.9253731343283582,
+        "mean_set_size": 0.9253731343283582,
+        "frac_singleton": 0.9253731343283582,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.07462686567164178
+      }
+    },
+    "TES/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9,
+        "bal_acc": 0.9827586206896552,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8181818181818182,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9824561403508771,
+        "confusion": [
+          [
+            56,
+            2
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.8571428571428571,
+          "bal_acc": 0.9523809523809523,
+          "oa": 0.9259259259259259,
+          "precision_pine": 0.75,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.95,
+          "confusion": [
+            [
+              19,
+              2
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.1348357232066042,
+        "q_pine": 0.2843632548860032,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 0.9850746268656716,
+        "frac_singleton": 0.9850746268656716,
+        "acc_on_singletons": 0.9696969696969697,
+        "frac_abstain": 0.014925373134328358
+      }
+    },
+    "TESCORE/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9,
+        "bal_acc": 0.9827586206896552,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8181818181818182,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9824561403508771,
+        "confusion": [
+          [
+            56,
+            2
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 0.5,
+          "bal_acc": 0.9333333333333333,
+          "oa": 0.875,
+          "precision_pine": 0.3333333333333333,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.9285714285714286,
+          "confusion": [
+            [
+              13,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            0.3333333333333333,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              21,
+              0
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 1.0
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 0.9565217391304348
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.05781689397791009,
+        "q_pine": 0.38847099145253383,
+        "gold_coverage": 0.9253731343283582,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 0.96875,
+        "frac_abstain": 0.04477611940298507
+      }
+    },
+    "TESCORE/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.8181818181818182,
+        "bal_acc": 0.9655172413793103,
+        "oa": 0.9402985074626866,
+        "precision_pine": 0.6923076923076923,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9642857142857143,
+        "confusion": [
+          [
+            54,
+            4
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.5454545454545454,
+        0.9523809523809523
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 0.5,
+          "bal_acc": 0.9333333333333333,
+          "oa": 0.875,
+          "precision_pine": 0.3333333333333333,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.9285714285714286,
+          "confusion": [
+            [
+              13,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            0.3333333333333333,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.8571428571428571,
+          "bal_acc": 0.9523809523809523,
+          "oa": 0.9259259259259259,
+          "precision_pine": 0.75,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.95,
+          "confusion": [
+            [
+              19,
+              2
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 0.9565217391304348
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.24109499380863908,
+        "q_pine": 0.49959648442718213,
+        "gold_coverage": 0.9253731343283582,
+        "mean_set_size": 0.9850746268656716,
+        "frac_singleton": 0.9850746268656716,
+        "acc_on_singletons": 0.9393939393939394,
+        "frac_abstain": 0.014925373134328358
+      }
+    },
+    "TESSTATS/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9411764705882353,
+        "bal_acc": 0.9444444444444444,
+        "oa": 0.9850746268656716,
+        "precision_pine": 1.0,
+        "recall_pine": 0.8888888888888888,
+        "f1_broadleaf": 0.9914529914529915,
+        "confusion": [
+          [
+            58,
+            0
+          ],
+          [
+            1,
+            8
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.7272727272727273,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 0.0,
+          "bal_acc": 0.5,
+          "oa": 0.9375,
+          "precision_pine": 0.0,
+          "recall_pine": 0.0,
+          "f1_broadleaf": 0.967741935483871,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "f1_ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              21,
+              0
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 1.0
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 0.8333333333333334
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.01134266027387373,
+        "q_pine": 0.1791453594681599,
+        "gold_coverage": 0.9402985074626866,
+        "mean_set_size": 0.9402985074626866,
+        "frac_singleton": 0.9402985074626866,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.05970149253731343
+      }
+    },
+    "TESSTATS/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9,
+        "bal_acc": 0.9827586206896552,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8181818181818182,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9824561403508771,
+        "confusion": [
+          [
+            56,
+            2
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.8571428571428571,
+          "bal_acc": 0.9523809523809523,
+          "oa": 0.9259259259259259,
+          "precision_pine": 0.75,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.95,
+          "confusion": [
+            [
+              19,
+              2
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.06173777440925944,
+        "q_pine": 0.26076233611916594,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 0.9850746268656716,
+        "frac_singleton": 0.9850746268656716,
+        "acc_on_singletons": 0.9696969696969697,
+        "frac_abstain": 0.014925373134328358
+      }
+    },
+    "LIDAR/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.75,
+        "bal_acc": 0.8247126436781609,
+        "oa": 0.9402985074626866,
+        "precision_pine": 0.8571428571428571,
+        "recall_pine": 0.6666666666666666,
+        "f1_broadleaf": 0.9661016949152542,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.4444444444444444,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 0.6666666666666666,
+          "bal_acc": 0.75,
+          "oa": 0.9583333333333334,
+          "precision_pine": 1.0,
+          "recall_pine": 0.5,
+          "f1_broadleaf": 0.9777777777777777,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "f1_ci": [
+            0.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.7272727272727273,
+          "bal_acc": 0.8095238095238095,
+          "oa": 0.8888888888888888,
+          "precision_pine": 0.8,
+          "recall_pine": 0.6666666666666666,
+          "f1_broadleaf": 0.9302325581395349,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "f1_ci": [
+            0.2857142857142857,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 0.5
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 0.8333333333333334
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.31183341577591056,
+        "q_pine": 0.7176126833606814,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 1.0298507462686568,
+        "frac_singleton": 0.9701492537313433,
+        "acc_on_singletons": 0.9384615384615385,
+        "frac_abstain": 0.029850746268656716
+      }
+    },
+    "LIDAR/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.6,
+        "bal_acc": 0.7902298850574713,
+        "oa": 0.8805970149253731,
+        "precision_pine": 0.5454545454545454,
+        "recall_pine": 0.6666666666666666,
+        "f1_broadleaf": 0.9298245614035088,
+        "confusion": [
+          [
+            53,
+            5
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.375,
+        0.8888888888888888
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 0.8,
+          "bal_acc": 0.9772727272727273,
+          "oa": 0.9583333333333334,
+          "precision_pine": 0.6666666666666666,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.9767441860465116,
+          "confusion": [
+            [
+              21,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.46153846153846156,
+          "bal_acc": 0.6547619047619048,
+          "oa": 0.7407407407407407,
+          "precision_pine": 0.42857142857142855,
+          "recall_pine": 0.5,
+          "f1_broadleaf": 0.8292682926829268,
+          "confusion": [
+            [
+              17,
+              4
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "f1_ci": [
+            0.0,
+            0.864285714285715
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 0.5
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 0.6666666666666666
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 0.9130434782608695
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.6030485833365089,
+        "q_pine": 0.6956232248237297,
+        "gold_coverage": 0.9104477611940298,
+        "mean_set_size": 1.0895522388059702,
+        "frac_singleton": 0.9104477611940298,
+        "acc_on_singletons": 0.9016393442622951,
+        "frac_abstain": 0.08955223880597014
+      }
+    },
+    "S2+GEOM/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.021976300616899373,
+        "q_pine": 0.20027382193871207,
+        "gold_coverage": 0.9701492537313433,
+        "mean_set_size": 0.9701492537313433,
+        "frac_singleton": 0.9701492537313433,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.029850746268656716
+      }
+    },
+    "S2+GEOM/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.8888888888888888,
+        "bal_acc": 0.935823754789272,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8888888888888888,
+        "recall_pine": 0.8888888888888888,
+        "f1_broadleaf": 0.9827586206896551,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            1,
+            8
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 0.0,
+          "bal_acc": 0.5,
+          "oa": 0.9375,
+          "precision_pine": 0.0,
+          "recall_pine": 0.0,
+          "f1_broadleaf": 0.967741935483871,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "f1_ci": [
+            0.0,
+            0.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 0.8333333333333334
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.11990128319572528,
+        "q_pine": 0.38517848748081085,
+        "gold_coverage": 0.9253731343283582,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 0.96875,
+        "frac_abstain": 0.04477611940298507
+      }
+    },
+    "S2+LIDAR/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.014936408193892716,
+        "q_pine": 0.08770378055812411,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 0.9701492537313433,
+        "frac_singleton": 0.9701492537313433,
+        "acc_on_singletons": 0.9846153846153847,
+        "frac_abstain": 0.029850746268656716
+      }
+    },
+    "S2+LIDAR/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.09942256781993335,
+        "q_pine": 0.3004769906307916,
+        "gold_coverage": 0.9402985074626866,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 0.984375,
+        "frac_abstain": 0.04477611940298507
+      }
+    },
+    "S2+TES/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.017719402562983017,
+        "q_pine": 0.14070139403613074,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.04477611940298507
+      }
+    },
+    "S2+TES/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9,
+        "bal_acc": 0.9827586206896552,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8181818181818182,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9824561403508771,
+        "confusion": [
+          [
+            56,
+            2
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.8571428571428571,
+          "bal_acc": 0.9523809523809523,
+          "oa": 0.9259259259259259,
+          "precision_pine": 0.75,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.95,
+          "confusion": [
+            [
+              19,
+              2
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.06424053413085427,
+        "q_pine": 0.36888062953948975,
+        "gold_coverage": 0.9552238805970149,
+        "mean_set_size": 0.9850746268656716,
+        "frac_singleton": 0.9850746268656716,
+        "acc_on_singletons": 0.9696969696969697,
+        "frac_abstain": 0.014925373134328358
+      }
+    },
+    "ALL/xgb": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9473684210526315,
+        "bal_acc": 0.9913793103448276,
+        "oa": 0.9850746268656716,
+        "precision_pine": 0.9,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.991304347826087,
+        "confusion": [
+          [
+            57,
+            1
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.8177272727272729,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.9230769230769231,
+          "bal_acc": 0.9761904761904762,
+          "oa": 0.9629629629629629,
+          "precision_pine": 0.8571428571428571,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.975609756097561,
+          "confusion": [
+            [
+              20,
+              1
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.9166666666666666
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.012735635088938229,
+        "q_pine": 0.08085998529158293,
+        "gold_coverage": 0.9701492537313433,
+        "mean_set_size": 0.9701492537313433,
+        "frac_singleton": 0.9701492537313433,
+        "acc_on_singletons": 1.0,
+        "frac_abstain": 0.029850746268656716
+      }
+    },
+    "ALL/logit": {
+      "overall": {
+        "n": 67,
+        "n_pine": 9,
+        "f1_pine": 0.9,
+        "bal_acc": 0.9827586206896552,
+        "oa": 0.9701492537313433,
+        "precision_pine": 0.8181818181818182,
+        "recall_pine": 1.0,
+        "f1_broadleaf": 0.9824561403508771,
+        "confusion": [
+          [
+            56,
+            2
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      "f1_ci": [
+        0.6666666666666666,
+        1.0
+      ],
+      "by_bin": {
+        "B1": {
+          "n": 16,
+          "n_pine": 1,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              15,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B2": {
+          "n": 24,
+          "n_pine": 2,
+          "f1_pine": 1.0,
+          "bal_acc": 1.0,
+          "oa": 1.0,
+          "precision_pine": 1.0,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 1.0,
+          "confusion": [
+            [
+              22,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "f1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "B3": {
+          "n": 27,
+          "n_pine": 6,
+          "f1_pine": 0.8571428571428571,
+          "bal_acc": 0.9523809523809523,
+          "oa": 0.9259259259259259,
+          "precision_pine": 0.75,
+          "recall_pine": 1.0,
+          "f1_broadleaf": 0.95,
+          "confusion": [
+            [
+              19,
+              2
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "f1_ci": [
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "by_provenance": {
+        "": {
+          "n": 12,
+          "acc": 0.8333333333333334
+        },
+        "ABARES_soft_edge": {
+          "n": 2,
+          "acc": 1.0
+        },
+        "ABARES_soft_interior": {
+          "n": 6,
+          "acc": 1.0
+        },
+        "SVTM_eucalypt_PCT": {
+          "n": 46,
+          "acc": 1.0
+        },
+        "SVTM_other_PCT": {
+          "n": 1,
+          "acc": 1.0
+        }
+      },
+      "conformal_090": {
+        "q_broadleaf": 0.046113001173598386,
+        "q_pine": 0.17056527580105268,
+        "gold_coverage": 0.9402985074626866,
+        "mean_set_size": 0.9552238805970149,
+        "frac_singleton": 0.9552238805970149,
+        "acc_on_singletons": 0.984375,
+        "frac_abstain": 0.04477611940298507
+      }
+    }
+  },
+  "shift_x": {
+    "S2": {
+      "overall_f1": 0.9,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 0.8571428571428571
+      }
+    },
+    "TES": {
+      "overall_f1": 1.0,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 1.0
+      }
+    },
+    "S2+LIDAR": {
+      "overall_f1": 0.9473684210526315,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 0.9230769230769231
+      }
+    }
+  },
+  "shift_y": {
+    "S2": {
+      "overall_f1": 0.9473684210526315,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 0.9230769230769231
+      }
+    },
+    "TES": {
+      "overall_f1": 1.0,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 1.0
+      }
+    },
+    "S2+LIDAR": {
+      "overall_f1": 0.9473684210526315,
+      "by_bin": {
+        "B1": 1.0,
+        "B2": 1.0,
+        "B3": 0.9230769230769231
+      }
+    }
+  }
+}

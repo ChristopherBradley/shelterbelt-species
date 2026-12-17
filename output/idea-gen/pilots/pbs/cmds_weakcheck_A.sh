@@ -1,0 +1,1 @@
+python output/idea-gen/pilots/pilot_eval.py /g/data/xe2/cb8590/shelterbelt_species/data/features/feat_boxA_s2_shift0_0.parquet /g/data/xe2/cb8590/shelterbelt_species/data/labels/lidar_features_lat_34_lon_148_pilot.parquet output/idea-gen/pilots/results/weak_pipeline_check_boxA 2>&1 | grep -vE "Warning|warn"
