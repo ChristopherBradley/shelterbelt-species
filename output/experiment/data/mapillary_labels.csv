@@ -1,0 +1,9 @@
+pid,cls,confidence,rationale
+lat_34_lon_148:34_73-148_90:343,eucalypt,3,open woodland smooth pale trunks pendulous grey-green canopy
+lat_34_lon_148:35_29-149_14:487,eucalypt,3,urban road avenue of smooth-trunked eucalypts
+lat_34_lon_148:35_21-149_66:245,eucalypt,3,roadside eucalypts both sides grey-green open crowns
+lat_34_lon_148:35_29-148_94:134,pine,3,dense dark conical conifer plantation block on hillside
+lat_34_lon_148:34_81-149_46:14,eucalypt,2,scattered small grey-green trees on grassy hillside
+lat_34_lon_148:34_81-149_14:43,eucalypt,2,highway roadside eucalypts blurred but pendulous grey-green
+lat_34_lon_148:35_05-148_98:248,unsure,1,dark dense conifer-like trees one side eucalypts the other; patch side ambiguous
+lat_34_lon_148:35_01-148_86:336,unsure,1,steel bridge over water no patch canopy identifiable

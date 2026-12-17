@@ -1,0 +1,89 @@
+pid,cls,confidence,rows_visible,rationale,stratum,width_px,width_bin,category_name
+lat_34_lon_148:34_53-149_34:101,eucalypt,2,no,narrow dense dark continuous strip along drainage line likely riparian regrowth,unlabelled_farm,1.9372371673971172,<=2px,Linear Patches
+lat_34_lon_148:34_53-149_66:151,eucalypt,3,no,few small dark irregular paddock crowns in grass,unlabelled_other,1.9023689270621824,<=2px,Non-linear Patches
+lat_34_lon_148:34_57-149_26:200,eucalypt,3,no,open woodland scattered irregular crowns on red ground,unlabelled_other,8.827009017898241,5-10px,Non-linear Patches
+lat_34_lon_148:34_57-149_46:78,eucalypt,3,no,scattered dark irregular crowns on hillside,unlabelled_other,7.420454066625554,5-10px,Non-linear Patches
+lat_34_lon_148:34_57-149_74:185,eucalypt,2,no,dense scrubby regrowth small dark crowns on slope,unlabelled_other,11.379364101310053,>10px,Non-linear Patches
+lat_34_lon_148:34_61-148_98:295,eucalypt,2,no,farmstead surrounds with scattered rounded crowns some planted,unlabelled_other,4.275412073846564,3-5px,Non-linear Patches
+lat_34_lon_148:34_65-148_90:200,eucalypt,2,no,two small dark crowns in bare paddock,unlabelled_other,2.471404520791032,2-3px,Non-linear Patches
+lat_34_lon_148:34_65-149_02:64,eucalypt,3,no,dense irregular crown cluster beside dam,unlabelled_farm,5.403776118769272,5-10px,Trees in Gullies
+lat_34_lon_148:35_17-148_50:68,other,2,no,ABARES pine polygon but imagery shows cleared/harvested ground with no canopy,pine_abares,1.2727272727272727,<=2px,Trees in Gullies
+lat_34_lon_148:35_29-149_26:217,pine,3,yes,young conifer plantation clear planting rows both sides of track,pine_abares,5.102333744998598,5-10px,Trees in Gullies
+lat_34_lon_148:35_33-149_38:42,unsure,1,no,brown senescent/cleared patch enclosed within a dark conifer plantation,pine_abares,6.826715910088937,5-10px,Trees next to Roads
+lat_34_lon_148:35_33-149_10:107,other_exotic,3,no,dense suburb winter imagery bare deciduous street and garden trees,exotic_actcrown,6.443698729884993,5-10px,Trees next to Roads
+lat_34_lon_148:35_33-149_10:123,other_exotic,2,no,suburban large blocks mixed bare deciduous and evergreen garden trees,exotic_actcrown,54.51476866542293,>10px,Trees next to Roads
+lat_34_lon_148:35_37-149_10:190,other_exotic,3,no,suburban street with bare deciduous street trees,exotic_actcrown,4.18446683780862,3-5px,Trees next to Roads
+lat_34_lon_148:35_41-149_14:123,eucalypt,3,no,open grassy parkland with dark evergreen irregular eucalypt crowns,euc_actcrown,8.037928980886774,5-10px,Trees next to Roads
+lat_34_lon_148:35_41-149_10:425,eucalypt,2,no,roadside strip of dark evergreen irregular crowns with some deciduous,euc_actcrown,4.220071820150777,3-5px,Linear Patches
+lat_34_lon_148:35_01-148_50:43,other,2,no,ABARES pine polygon over reddish harvested coupe with no standing canopy,pine_abares,4.870077125582537,3-5px,Trees in Gullies
+lat_34_lon_148:35_01-148_54:186,unsure,1,no,no outline visible in chip; scene is harvested coupe plus roadside trees,pine_abares,42.17672514288748,>10px,Trees next to Roads
+lat_34_lon_148:35_25-149_14:338,other_exotic,3,no,Canberra parkland winter bare deciduous trees with visible branch structure,exotic_actcrown,2.924256901681895,2-3px,Trees next to Roads
+lat_34_lon_148:35_33-149_10:264,other_exotic,2,no,suburban roundabout mixed bare deciduous and evergreen garden trees,exotic_actcrown,4.091091545511731,3-5px,Trees next to Roads
+lat_34_lon_148:34_77-148_62:55,eucalypt,3,no,dry farmland gully scattered dark irregular eucalypt crowns,unlabelled_farm,4.819479343884056,3-5px,Trees in Gullies
+lat_34_lon_148:34_77-149_34:205,eucalypt,3,no,dry paddock scattered dark irregular crowns,unlabelled_farm,9.735099270743651,5-10px,Trees next to Roads
+lat_34_lon_148:34_85-149_26:367,eucalypt,2,no,grassy scrubby area with small scattered dark shrubs and trees,unlabelled_other,6.605042626981865,5-10px,Non-linear Patches
+lat_34_lon_148:34_97-149_14:302,eucalypt,3,no,paddock with scattered dark irregular eucalypt crowns,euc_svtm,6.860504782869833,5-10px,Trees next to Roads
+lat_34_lon_148:35_29-149_30:274,pine,2,yes,very young plantation faint planting rows sparse saplings on brown ground,pine_abares,2.811173675527308,2-3px,Trees in Gullies
+lat_34_lon_148:35_17-148_50:78,other,2,no,ABARES pine polygon over cleared/replanted ground no standing canopy,pine_abares,2.480203129778406,2-3px,Trees in Gullies
+lat_34_lon_148:35_17-149_10:680,other_exotic,2,no,Canberra parkway verge mixed evergreen and bare deciduous plantings,exotic_actcrown,4.643171345436203,3-5px,Trees next to Roads
+lat_34_lon_148:35_25-149_14:600,other_exotic,2,no,dense suburb mixed deciduous and evergreen garden trees,exotic_actcrown,9.66322211259356,5-10px,Patch Edge
+lat_34_lon_148:34_65-149_10:83,eucalypt,3,no,dry paddock scattered dark irregular eucalypt crowns,unlabelled_farm,4.502965823890492,3-5px,Linear Patches
+lat_34_lon_148:35_77-149_62:33,eucalypt,2,no,green pasture narrow line of small dark shrubs along drainage,unlabelled_farm,1.7142857142857142,<=2px,Trees in Gullies
+lat_34_lon_148:35_33-149_10:222,eucalypt,2,no,urban arterial verge dark evergreen street trees,euc_actcrown,1.8552284749830796,<=2px,Trees next to Roads
+lat_34_lon_148:35_01-149_14:221,eucalypt,3,no,hillside scattered dark irregular crowns and shrubs,euc_svtm,18.436350890514124,>10px,Patch Edge
+lat_34_lon_148:35_33-149_34:330,pine,3,yes,dense conifer plantation with clear planting rows,pine_abares,16.993541369406575,>10px,Non-linear Patches
+lat_34_lon_148:35_25-149_26:163,other,2,no,harvested coupe brown ground with slash and sparse regrowth,pine_abares,7.397684357248562,5-10px,Trees in Gullies
+lat_34_lon_148:35_13-148_90:87,eucalypt,2,no,dry paddock small dark crowns at outline edge,unlabelled_farm,2.0,<=2px,Trees in Gullies
+lat_34_lon_148:35_49-149_74:68,eucalypt,2,no,creek line mixed dark and bright green crowns; bright ones possibly willow,unlabelled_farm,2.987035301914494,2-3px,Trees in Gullies
+lat_34_lon_148:35_13-149_62:199,eucalypt,3,no,scattered dark crowns and clumps in grassy paddock,unlabelled_other,4.496776186864193,3-5px,Non-linear Patches
+lat_34_lon_148:34_93-149_06:110,eucalypt,3,no,dry paddock scattered dark irregular crowns,euc_svtm,11.035997807889151,>10px,Non-linear Patches
+lat_34_lon_148:35_17-149_10:260,other_exotic,2,no,parkway verge and golf course mixed evergreen and deciduous plantings,exotic_actcrown,2.1414213562373097,2-3px,Trees next to Roads
+lat_34_lon_148:35_33-149_14:113,other_exotic,2,no,dense suburb large mixed deciduous and evergreen garden trees,exotic_actcrown,16.171491250251453,>10px,Trees next to Roads
+lat_34_lon_148:35_29-149_30:341,pine,3,no,dense mature conifer plantation uniform fine dark texture,pine_abares,2.126031774306607,2-3px,Trees next to Roads
+lat_34_lon_148:35_01-148_50:156,other,2,no,ABARES pine polygon over cleared track-side ground sparse regrowth only,pine_abares,1.6666666666666667,<=2px,Trees next to Roads
+lat_34_lon_148:35_01-148_50:248,other,2,no,ABARES pine polygon over cleared/regrowth ground no closed canopy,pine_abares,2.353553390593274,2-3px,Trees next to Roads
+lat_34_lon_148:35_29-149_26:133,pine,3,yes,young conifer plantation with visible planting rows,pine_abares,2.6897753035351704,2-3px,Non-linear Patches
+lat_34_lon_148:35_29-149_30:181,pine,3,no,dense young-mid conifer plantation,pine_abares,4.357930398149375,3-5px,Non-linear Patches
+lat_34_lon_148:35_33-149_26:153,pine,3,yes,dense conifer plantation rows visible,pine_abares,4.146175717047874,3-5px,Non-linear Patches
+lat_34_lon_148:35_21-149_10:184,other_exotic,2,no,Canberra suburb winter mixed bare deciduous and evergreen garden trees,exotic_actcrown,7.933200125342418,5-10px,Trees next to Roads
+lat_34_lon_148:35_21-149_10:200,other_exotic,2,no,suburban street and gardens mixed deciduous and evergreen,exotic_actcrown,4.65091369929752,3-5px,Trees next to Roads
+lat_34_lon_148:35_21-149_58:58,eucalypt,2,no,riparian trees around dam mix of dark and mid-green crowns,unlabelled_farm,4.279631047034021,3-5px,Trees in Gullies
+lat_34_lon_148:35_01-149_66:188,eucalypt,3,no,line of dark irregular crowns along track between green paddocks,unlabelled_farm,4.974574726355723,3-5px,Trees next to Roads
+lat_34_lon_148:34_77-149_34:54,unsure,1,no,dark shadowed drainage line; canopy not separable from water/shadow,unlabelled_farm,1.5,<=2px,Trees in Gullies
+lat_34_lon_148:35_41-149_14:330,eucalypt,3,no,playing-field surround line of dark evergreen crowns,unlabelled_other,2.1724438258837924,2-3px,Non-linear Patches
+lat_34_lon_148:35_29-148_66:11,eucalypt,2,no,small clump of dark crowns in grassy paddock,unlabelled_other,2.895741732923814,2-3px,Non-linear Patches
+lat_34_lon_148:35_65-149_50:47,unsure,1,no,outline not visible in chip; scrubby dam surrounds,unlabelled_other,15.881508793774865,>10px,Non-linear Patches
+lat_34_lon_148:35_09-149_18:100,eucalypt,3,no,clump of dark irregular eucalypt crowns in paddock,euc_svtm,4.953558225289727,3-5px,Non-linear Patches
+lat_34_lon_148:34_93-148_98:117,eucalypt,2,no,dry paddock small dark crowns partly inside outline,euc_svtm,2.0,<=2px,Non-linear Patches
+lat_34_lon_148:35_05-148_50:48,other,3,no,log landing with stacked timber piles cleared ground no canopy,pine_abares,2.25712973861329,2-3px,Trees next to Roads
+lat_34_lon_148:35_29-149_26:27,other,2,no,harvested coupe sparse young regrowth faint planting rows,pine_abares,8.661876724905927,5-10px,Trees next to Roads
+lat_34_lon_148:35_33-149_38:129,pine,2,no,dense dark conifer plantation beside road outline not fully visible,pine_abares,17.985340400917046,>10px,Trees next to Roads
+lat_34_lon_148:35_13-148_62:80,other,2,no,recently harvested and replanted grass and slash lines no canopy,pine_abares,36.64624028328159,>10px,Patch Core
+lat_34_lon_148:35_29-149_30:285,other,3,no,cleared harvested ground grey-brown no standing canopy,pine_abares,2.139488502098573,2-3px,Trees in Gullies
+lat_34_lon_148:35_29-149_34:76,pine,2,no,conifer plantation edge with track partly cleared within outline,pine_abares,2.7304944886158764,2-3px,Trees next to Roads
+lat_34_lon_148:35_29-149_26:166,pine,3,yes,young conifer plantation clear planting rows,pine_abares,11.331082813345605,>10px,Non-linear Patches
+lat_34_lon_148:35_29-149_34:192,pine,3,no,dense mature conifer plantation,pine_abares,4.496984894720936,3-5px,Non-linear Patches
+lat_34_lon_148:35_33-149_34:22,pine,3,yes,dense conifer plantation planting rows visible,pine_abares,7.830972136263464,5-10px,Trees next to Roads
+lat_34_lon_148:35_29-149_34:87,pine,3,no,dense conifer plantation both sides of track,pine_abares,5.629702356242296,5-10px,Trees next to Roads
+lat_34_lon_148:35_33-149_30:255,pine,3,no,dense mid-age conifer plantation continuous canopy,pine_abares,12.258841444293706,>10px,Non-linear Patches
+lat_34_lon_148:35_29-149_30:246,other,2,no,harvested coupe slash rows sparse regrowth no canopy,pine_abares,4.670347744930626,3-5px,Trees in Gullies
+lat_34_lon_148:35_29-149_34:118,pine,3,yes,young conifer plantation rows clearly visible,pine_abares,20.07814673329788,>10px,Trees next to Roads
+lat_34_lon_148:35_65-149_54:129,pine,3,no,dark dense conifer block beside green pasture,pine_abares,17.748645723578743,>10px,Patch Edge
+lat_34_lon_148:35_29-149_34:188,pine,3,no,dense conifer plantation continuous dark canopy,pine_abares,3.013299443267392,3-5px,Non-linear Patches
+lat_34_lon_148:35_09-148_50:90,other,2,no,cleared strip with slash and regrowth no standing canopy,pine_abares,1.9166666666666667,<=2px,Non-linear Patches
+lat_34_lon_148:35_33-149_10:96,eucalypt,2,no,inner suburb dense dark evergreen canopy over street and gardens,euc_actcrown,3.4478708664619075,3-5px,Trees next to Roads
+lat_34_lon_148:35_33-149_10:51,eucalypt,2,no,parkway verge beside tennis courts dark evergreen crowns,euc_actcrown,2.551915255624134,2-3px,Trees next to Roads
+lat_34_lon_148:35_33-149_10:562,other_exotic,2,no,ACT crown says eucalypt but chip shows leafless deciduous trees in winter,euc_actcrown,1.823801506930344,<=2px,Trees next to Roads
+lat_34_lon_148:35_21-149_14:83,eucalypt,2,no,parkland mixed but dominated by dark evergreen crowns,euc_actcrown,7.341161312569969,5-10px,Trees next to Roads
+lat_34_lon_148:35_05-149_06:177,eucalypt,3,no,paddock small clump of dark irregular crowns,euc_svtm,2.0,<=2px,Non-linear Patches
+lat_34_lon_148:35_01-148_98:155,eucalypt,2,no,very dry paddock sparse small dark crowns,euc_svtm,1.6666666666666667,<=2px,Non-linear Patches
+lat_34_lon_148:35_09-148_98:114,eucalypt,3,no,dry paddock clumps of dark irregular eucalypt crowns,euc_svtm,6.318986293708548,5-10px,Non-linear Patches
+lat_34_lon_148:35_05-149_14:106,eucalypt,2,no,scrubby area dark crowns and shrubs,euc_svtm,4.347360180578966,3-5px,Non-linear Patches
+lat_34_lon_148:35_21-149_02:100,other_exotic,2,no,golf-course boundary dense dark planted conifer hedge with scattered trees,exotic_actcrown,2.6156001712211387,2-3px,Trees next to Roads
+lat_34_lon_148:35_25-149_06:47,other_exotic,2,no,townhouse gardens mixed bare deciduous and evergreen winter imagery,exotic_actcrown,3.327871624402073,3-5px,Trees next to Roads
+lat_34_lon_148:35_29-149_10:377,other_exotic,3,no,urban park strip clearly leafless deciduous trees with visible branching,exotic_actcrown,9.492587951044328,5-10px,Trees in Gullies
+lat_34_lon_148:35_33-149_10:386,other_exotic,3,no,parkland scattered bare deciduous trees on grass,exotic_actcrown,12.27647259225436,>10px,Non-linear Patches
+lat_34_lon_148:35_21-149_26:373,eucalypt,2,no,green pasture narrow line of low shrubs and small trees along drainage,unlabelled_farm,1.743872397312364,<=2px,Trees in Gullies
+lat_34_lon_148:35_53-149_82:34,eucalypt,2,no,dry paddock narrow line of small dark crowns along fence,unlabelled_farm,1.875,<=2px,Linear Patches
+lat_34_lon_148:35_93-148_74:168,eucalypt,2,no,green paddock scattered dark and purple-brown crowns likely eucalypt dieback,unlabelled_other,2.25712973861329,2-3px,Non-linear Patches
+lat_34_lon_148:35_65-149_82:261,unsure,1,yes,regular planted windbreak row beside homestead; conifer vs planted native not separable here,unlabelled_other,1.921895141649746,<=2px,Non-linear Patches

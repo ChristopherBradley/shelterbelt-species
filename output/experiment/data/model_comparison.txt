@@ -1,0 +1,80 @@
+# v4b / v5 / v6 on identical chip rows — generated 2026-09-27T09:22:16+10:00
+
+## Unbuffered (all confident chips)
+chip test set: 85 rows -> {'eucalypt': 50, 'pine': 18, 'other_exotic': 17}
+
+=== v4b  n=82  OA=0.841  macro-F1=0.800
+class            n    prec     rec      F1
+eucalypt        49   0.800   0.980   0.881
+other_exotic    15   0.900   0.600   0.720
+pine            18   1.000   0.667   0.800
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[48  1  0]
+ [ 6  9  0]
+ [ 6  0 12]]
+
+=== v5  n=79  OA=0.861  macro-F1=0.809
+class            n    prec     rec      F1
+eucalypt        49   0.817   1.000   0.899
+other_exotic    13   1.000   0.538   0.700
+pine            17   1.000   0.706   0.828
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[49  0  0]
+ [ 6  7  0]
+ [ 5  0 12]]
+
+=== v6  n=82  OA=0.866  macro-F1=0.821
+class            n    prec     rec      F1
+eucalypt        50   0.820   1.000   0.901
+other_exotic    15   1.000   0.533   0.696
+pine            17   1.000   0.765   0.867
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[50  0  0]
+ [ 7  8  0]
+ [ 4  0 13]]
+
+=== comparison on identical rows ===
+model         n      OA  macroF1  eucalyptF1 other_exoF1      pineF1
+v4b          82   0.841    0.800       0.881       0.720       0.800
+v5           79   0.861    0.809       0.899       0.700       0.828
+v6           82   0.866    0.821       0.901       0.696       0.867
+
+## 1 km spatial buffer from the new photo-interpretation labels
+chip test set: 85 rows -> {'eucalypt': 50, 'pine': 18, 'other_exotic': 17}
+spatial buffer 1000 m from photointerp_labels.csv: dropped 16, kept 69 -> {'eucalypt': 47, 'other_exotic': 14, 'pine': 8}
+
+=== v4b  n=67  OA=0.851  macro-F1=0.746
+class            n    prec     rec      F1
+eucalypt        47   0.825   1.000   0.904
+other_exotic    12   1.000   0.500   0.667
+pine             8   1.000   0.500   0.667
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[47  0  0]
+ [ 6  6  0]
+ [ 4  0  4]]
+
+=== v5  n=65  OA=0.846  macro-F1=0.714
+class            n    prec     rec      F1
+eucalypt        47   0.825   1.000   0.904
+other_exotic    10   1.000   0.400   0.571
+pine             8   1.000   0.500   0.667
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[47  0  0]
+ [ 6  4  0]
+ [ 4  0  4]]
+
+=== v6  n=67  OA=0.851  macro-F1=0.754
+class            n    prec     rec      F1
+eucalypt        47   0.825   1.000   0.904
+other_exotic    12   1.000   0.417   0.588
+pine             8   1.000   0.625   0.769
+confusion (rows=true, cols=pred, order eucalypt,other_exotic,pine):
+[[47  0  0]
+ [ 7  5  0]
+ [ 3  0  5]]
+
+=== comparison on identical rows ===
+model         n      OA  macroF1  eucalyptF1 other_exoF1      pineF1
+v4b          67   0.851    0.746       0.904       0.667       0.667
+v5           65   0.846    0.714       0.904       0.571       0.667
+v6           67   0.851    0.754       0.904       0.588       0.769

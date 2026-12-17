@@ -1,0 +1,7 @@
+source,expected,n,confirmed,rate,ci95,observed
+euc_actcrown,eucalypt,7,6,0.86,"[0.42,1.00]","{'eucalypt': np.int64(6), 'other_exotic': np.int64(1)}"
+euc_svtm,eucalypt,9,9,1.0,"[0.66,1.00]",{'eucalypt': np.int64(9)}
+exotic_actcrown,other_exotic,11,11,1.0,"[0.72,1.00]",{'other_exotic': np.int64(11)}
+pine_abares,pine,31,17,0.55,"[0.36,0.73]","{'pine': np.int64(17), 'other': np.int64(12), 'unsure': np.int64(2)}"
+unlabelled_farm,(unlabelled draw),11,,,,"{'eucalypt': np.int64(10), 'unsure': np.int64(1)}"
+unlabelled_other,(unlabelled draw),11,,,,"{'eucalypt': np.int64(10), 'unsure': np.int64(1)}"

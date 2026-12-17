@@ -1,0 +1,37 @@
+<stdin>:16: Pandas4Warning: Starting with pandas version 4.0 all arguments of sum will be keyword-only.
+<stdin>:22: Pandas4Warning: Starting with pandas version 4.0 all arguments of sum will be keyword-only.
+==============================================================================
+v6 DEPLOYMENT STATISTICS - 199,039 shelterbelt groups, Canberra region
+==============================================================================
+
+patches: 199,039   total canopy area: 13,669 ha (137 km2)
+
+class              patches   % pat     area ha  % area  med area m2  med len m
+eucalypt           183,776   92.3%      11,765   86.1%           51        120
+other-unknown       10,321    5.2%         714    5.2%           52        120
+other_exotic         2,395    1.2%          33    0.2%           50        120
+pine                 2,547    1.3%       1,157    8.5%           77        150
+
+--- by shelter category (patch counts) ---
+  Non-linear Patches         n= 90,319  eucalypt=94% other-unknown=4% other_exotic=1% pine=1%
+  Trees in Gullies           n= 60,726  eucalypt=93% other-unknown=6% other_exotic=0% pine=1%
+  Trees next to Roads        n= 34,453  eucalypt=87% other-unknown=7% other_exotic=3% pine=2%
+  Linear Patches             n=  8,180  eucalypt=98% other-unknown=2% other_exotic=0% pine=0%
+  Patch Core                 n=  2,733  eucalypt=86% other-unknown=5% other_exotic=2% pine=6%
+  Patch Edge                 n=  2,628  eucalypt=81% other-unknown=10% other_exotic=6% pine=3%
+
+--- by width bin ---
+  <=2px    n=  2,795  eucalypt=98% other-unknown=1% other_exotic=0% pine=0%
+  2-3px    n= 19,705  eucalypt=98% other-unknown=2% other_exotic=0% pine=0%
+  3-5px    n= 68,401  eucalypt=96% other-unknown=3% other_exotic=1% pine=0%
+  5-10px   n= 68,417  eucalypt=92% other-unknown=6% other_exotic=1% pine=1%
+  >10px    n= 39,721  eucalypt=85% other-unknown=9% other_exotic=2% pine=4%
+
+--- conformal prediction (Mondrian split, nominal 0.9) ---
+  OOF coverage 0.900 | singleton rate 0.967 | accuracy on singletons 0.959 | abstention 0.033
+
+--- blocked CV (5 km GroupKFold, n=24,370, 763 blocks) ---
+  OA 0.953 | balanced acc 0.716 | macro-F1 0.778
+    eucalypt       n=21,566  P=0.957 R=0.992 F1=0.974
+    other_exotic   n=   907  P=0.725 R=0.380 F1=0.499
+    pine           n= 1,897  P=0.968 R=0.775 F1=0.861

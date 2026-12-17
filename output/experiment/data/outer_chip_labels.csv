@@ -1,0 +1,91 @@
+code,cls,confidence,rationale,pid,stratum,weak_label
+G001,eucalypt,med,Dense dark native scrub and regrowth on a slope beside a track and dry creek line.,lat_32_lon_148:32_05-149_42:64,unlabelled|>10px,unlabelled
+G002,eucalypt,high,Scattered dark rounded crowns over dry grazing land - classic paddock eucalypts with long shadows.,lat_34_lon_146:34_97-147_54:95,unlabelled|>10px,unlabelled
+G003,eucalypt,med,Cropping paddock with a thin roadside line of dark native crowns.,lat_34_lon_146:34_53-147_30:54,unlabelled|2-3px,unlabelled
+G004,eucalypt,med,Green paddock with scattered dark crowns and one denser clump.,lat_34_lon_148:35_25-148_38:76,unlabelled|>10px,unlabelled
+G005,uncertain,low,Rocky outcrop with sparse low shrubs; the outline covers mostly rock and grass.,lat_34_lon_148:34_13-148_86:308,unlabelled|<=2px,unlabelled
+G006,eucalypt,med,Two isolated paddock trees inside the outline on cultivated ground.,lat_34_lon_146:34_25-146_78:27,unlabelled|2-3px,unlabelled
+G007,uncertain,low,Rural block with sparse scattered shrubs and tracks; too little canopy to call.,lat_32_lon_148:32_97-149_86:376,unlabelled|3-5px,unlabelled
+G008,unusable,low,Outline sits on bare cropped/stubble ground with no canopy inside it.,lat_32_lon_148:32_73-148_02:37,unlabelled|<=2px,unlabelled
+G009,eucalypt,med,"Broadleaf crowns inside the outline, immediately adjacent to a dense dark pine plantation block. Good example of an ABARES edge patch that is NOT itself pine.",lat_32_lon_148:33_41-149_94:237,pine|3-5px,pine
+G010,mixed,med,Village/rural-residential street with mixed garden trees.,lat_32_lon_148:32_61-149_58:239,unlabelled|>10px,unlabelled
+G011,eucalypt,med,Small compact clump of dark native crowns in a dry paddock.,lat_32_lon_148:32_81-149_94:15,unlabelled|2-3px,unlabelled
+G012,eucalypt,low,Dam and earthworks with scattered trees around the water.,lat_34_lon_146:35_89-146_98:140,unlabelled|5-10px,unlabelled
+G013,eucalypt,med,Dry paddock with several scattered small dark native crowns.,lat_32_lon_148:32_33-149_30:254,unlabelled|3-5px,unlabelled
+G014,unusable,low,Outline covers grass and a track with essentially no canopy.,lat_36_lon_148:37_09-149_66:479,pine|2-3px,pine
+G015,uncertain,low,"Highway verge strip; outline mostly grass and track, a few crowns at the margins.",lat_32_lon_148:33_41-149_30:582,pine|2-3px,pine
+G016,pine,med,"Rows of small dark conifers on reddish soil - a young or recently worked pine plantation, outline on a firebreak through it.",lat_34_lon_148:35_13-148_34:18,pine|<=2px,pine
+G017,eucalypt,med,Linear clump of dark native crowns forming a small shelterbelt in a dry paddock.,lat_34_lon_148:34_57-148_66:147,unlabelled|3-5px,unlabelled
+G018,pine,high,Dense dark conifer plantation rows; the outline sits on its edge along the track.,lat_34_lon_148:35_09-148_46:309,pine|3-5px,pine
+G019,unusable,low,Outline over sparse dry scrub and grass beside a track; almost no canopy inside.,lat_36_lon_148:37_05-149_02:316,pine|2-3px,pine
+G020,uncertain,low,"Outline follows a green drainage line; shadow and grass dominate, few resolvable crowns.",lat_34_lon_148:35_13-148_38:40,pine|<=2px,pine
+G021,uncertain,low,Green creek line between cropped paddocks; mostly riparian grass and sedge rather than tree canopy.,lat_32_lon_148:32_77-148_70:85,unlabelled|2-3px,unlabelled
+G022,eucalypt,low,"Dry paddock with two small dark shrubs, one with a purple tinge.",lat_34_lon_148:34_25-149_06:289,unlabelled|3-5px,unlabelled
+G023,unusable,low,Outline covers grass beside a track with essentially no canopy.,lat_36_lon_148:37_13-148_62:62,pine|2-3px,pine
+G024,eucalypt,med,Line of small dark native crowns inside the outline in a dry paddock.,lat_32_lon_148:32_65-148_94:240,unlabelled|<=2px,unlabelled
+G025,mixed,med,Rural property with scattered paddock trees and a block of regularly spaced small crowns (young orchard or grove).,lat_34_lon_146:35_13-146_02:55,unlabelled|>10px,unlabelled
+G026,other_exotic,low,"Creek line with dense dark purple-brown crowns. The colour is distinctive and reads deciduous exotic (willow in autumn) rather than eucalypt, but not certain.",lat_34_lon_148:34_53-148_74:117,unlabelled|>10px,unlabelled
+G027,eucalypt,med,"Scattered dark brown-green crowns across a dry paddock, several looking drought-stressed.",lat_34_lon_146:34_81-147_86:194,unlabelled|5-10px,unlabelled
+G028,mixed,med,Village street with mixed garden trees.,lat_32_lon_148:32_25-148_58:467,unlabelled|2-3px,unlabelled
+G029,unusable,low,Eroded grassy area with sparse vegetation and no canopy in the outline.,lat_32_lon_148:32_21-149_30:68,unlabelled|5-10px,unlabelled
+G030,mixed,med,Farm with scattered paddock trees and a regularly rowed orchard block to the right.,lat_32_lon_148:33_73-149_46:102,unlabelled|5-10px,unlabelled
+G031,eucalypt,med,"Dark clumps of native trees in a green paddock, inside the outline.",lat_34_lon_148:34_29-149_42:147,unlabelled|2-3px,unlabelled
+G032,pine,med,Dense dark plantation with fine regular texture; tone and rowing read conifer rather than broadleaf.,lat_36_lon_148:37_09-149_62:585,pine|5-10px,pine
+G033,eucalypt,med,"Two parallel linear shelterbelts of dense crowns across a paddock beside a dam; planted belts, reading native.",lat_36_lon_148:36_49-149_82:182,unlabelled|5-10px,unlabelled
+G034,eucalypt,med,Small clump of dark native crowns in a dry paddock.,lat_32_lon_148:33_17-149_14:96,pine|2-3px,pine
+G035,eucalypt,med,Roadside belt of scattered dark crowns with long shadows across cultivated ground.,lat_34_lon_146:35_73-146_34:77,unlabelled|3-5px,unlabelled
+G036,eucalypt,low,Dark scrub on a slope beside a track; sparse and hard to call.,lat_34_lon_146:35_69-147_66:28,pine|3-5px,pine
+G037,eucalypt,med,Small group of dark rounded native crowns inside the outline in a dry paddock.,lat_32_lon_148:33_69-148_42:28,unlabelled|3-5px,unlabelled
+G038,uncertain,low,Outline covers low scrub on a slope beside a track; a rowed young planting is visible to the right but outside the patch.,lat_32_lon_148:33_77-149_18:97,pine|3-5px,pine
+G039,eucalypt,med,"Roadside belt of dark native crowns along a highway, inside the outline.",lat_34_lon_146:35_41-147_62:383,pine|<=2px,pine
+G040,uncertain,low,Faint rows of very small plants (tubestock or young planting) with almost no closed canopy.,lat_34_lon_146:35_89-147_38:56,pine|<=2px,pine
+G041,mixed,low,"Dark green crowns mixed with distinctly purple-brown ones; the purple could be autumn colour or senescence, so genus is unclear.",lat_34_lon_148:34_33-149_18:229,unlabelled|3-5px,unlabelled
+G042,pine,high,Dense fine-textured conifer plantation with a firebreak track running through it.,lat_36_lon_148:37_49-148_94:10,unlabelled|>10px,unlabelled
+G043,eucalypt,low,Farm dam in a dry paddock with one small dark clump inside the outline.,lat_34_lon_146:34_01-146_14:57,unlabelled|2-3px,unlabelled
+G044,eucalypt,med,Scattered dark rounded native crowns across dry grazing land.,lat_32_lon_148:33_29-148_54:139,unlabelled|>10px,unlabelled
+G045,eucalypt,med,Linear belt of dense dark trees planted along the edge of a farm dam.,lat_34_lon_148:34_01-148_30:52,unlabelled|<=2px,unlabelled
+G046,uncertain,med,"Single-row linear windbreak of small dark trees along a fenceline in a cropped paddock. Planted form is clear, genus is not.",lat_34_lon_146:34_69-147_18:97,unlabelled|<=2px,unlabelled
+G047,unusable,low,"Outline covers bare cropped ground; only a shadow line, no canopy.",lat_32_lon_148:33_05-149_86:165,pine|3-5px,pine
+G048,mixed,low,Purple-brown and green crowns around a dam; the purple tone is distinctive but ambiguous.,lat_34_lon_148:35_01-148_42:41,unlabelled|3-5px,unlabelled
+G049,uncertain,low,Cultivated slope with scattered small dark and purple-tinged crowns.,lat_36_lon_148:36_01-149_38:57,pine|2-3px,pine
+G050,eucalypt,med,Two dark clumps of native crowns in a dry cropped paddock.,lat_34_lon_146:35_85-146_46:89,unlabelled|<=2px,unlabelled
+G051,eucalypt,med,Linear roadside belt of dark native crowns between cropped paddocks.,lat_32_lon_148:32_33-148_22:10,unlabelled|<=2px,unlabelled
+G052,mixed,med,"Dark clumps beside a track, with a dense conifer-textured plantation block at the bottom right outside the outline.",lat_32_lon_148:33_85-149_78:149,pine|5-10px,pine
+G053,uncertain,low,Dense scrub with extensive pale silver-grey dead or burnt vegetation; canopy condition obscures genus.,lat_34_lon_148:35_97-148_34:51,unlabelled|>10px,unlabelled
+G054,eucalypt,low,Dense dark native scrub and regrowth on a slope.,lat_36_lon_148:36_13-149_70:37,unlabelled|>10px,unlabelled
+G055,eucalypt,med,Dense dark native scrub and regrowth beside a track.,lat_32_lon_148:33_05-149_10:285,pine|3-5px,pine
+G056,uncertain,low,Green drainage line with grass; little tree canopy inside the outline.,lat_36_lon_148:36_85-149_14:16,unlabelled|<=2px,unlabelled
+G057,other_exotic,low,"Isolated clump of purple-brown crowns in a dry paddock; colour suggests deciduous or senescing rather than eucalypt, but not certain.",lat_34_lon_146:35_57-147_18:212,unlabelled|3-5px,unlabelled
+G058,pine,high,Dense dark conifer plantation with the outline running along a firebreak track through it.,lat_36_lon_148:37_13-148_66:134,pine|<=2px,pine
+G059,eucalypt,med,Roadside belt of dense dark native crowns along a farm track.,lat_34_lon_146:35_33-147_34:29,unlabelled|5-10px,unlabelled
+G060,eucalypt,med,Scattered small dark native crowns across a dry paddock.,lat_32_lon_148:32_49-148_42:138,unlabelled|5-10px,unlabelled
+G061,eucalypt,low,Dense scrub and regrowth on a slope; crowns not individually resolvable.,lat_36_lon_148:37_05-149_54:94,unlabelled|5-10px,unlabelled
+G062,eucalypt,med,Linear belt of dark crowns following a fence and drainage line through cropped ground.,lat_34_lon_148:34_25-148_10:159,unlabelled|3-5px,unlabelled
+G063,uncertain,med,"Outline covers a firebreak strip with a few scattered broadleaf crowns, between two dense pine plantation blocks. The patch is not itself the plantation.",lat_36_lon_148:37_05-149_02:388,pine|<=2px,pine
+G064,mixed,med,"Rural property with garden trees and a dark narrow hedge row, likely cypress.",lat_36_lon_148:36_45-148_58:258,unlabelled|3-5px,unlabelled
+G065,unusable,low,Irrigated cropping with a bare/eroded drainage line; no canopy in the outline.,lat_36_lon_148:36_09-148_02:102,unlabelled|<=2px,unlabelled
+G066,mixed,med,Rural-residential block with scattered trees among buildings.,lat_34_lon_146:35_33-146_26:114,unlabelled|5-10px,unlabelled
+G067,eucalypt,med,Open woodland with scattered dark crowns on red soil.,lat_34_lon_146:34_65-146_50:39,unlabelled|>10px,unlabelled
+G068,eucalypt,med,One large paddock tree and a small clump inside the outline.,lat_34_lon_148:34_53-148_26:202,unlabelled|3-5px,unlabelled
+G069,eucalypt,med,Dense dark native woodland canopy.,lat_36_lon_148:36_21-149_42:88,pine|>10px,pine
+G070,uncertain,low,Eroded and cleared slope; a pine plantation edge is visible bottom-left but outside the outline.,lat_34_lon_148:35_17-148_38:140,pine|5-10px,pine
+G071,uncertain,med,Outline covers a grass strip between a young pine plantation and a paddock; the plantation itself is outside the patch.,lat_32_lon_148:33_01-149_86:280,pine|5-10px,pine
+G072,other_exotic,low,"Purple-brown scrub along a track. NOTE: this purple-brown tone recurs across several sub-boxes (G026, G041, G048, G049, G057, G072) and may be a capture colour-balance artefact rather than a species signal. Flagged, not trusted.",lat_32_lon_148:32_53-149_10:243,unlabelled|3-5px,unlabelled
+P001,pine,med,Outline follows a firebreak between blocks of fine-textured rowed young plantation; the same rowed texture continues inside the outline.,lat_32_lon_148:33_69-149_74:94,pine|5-10px,pine
+P002,eucalypt,high,"Isolated clump of dark broadleaf trees standing in open paddock, completely surrounded by dense pine plantation. The patch is a remnant INSIDE the plantation estate, not pine.",lat_32_lon_148:33_37-149_94:116,pine|5-10px,pine
+P003,pine,med,Rowed young plantation with small dark crowns; the outline covers part of it plus a gully.,lat_34_lon_148:35_93-148_22:367,pine|5-10px,pine
+P004,uncertain,low,Grassy slope with a small dark patch; too sparse to call.,lat_34_lon_148:35_13-148_38:42,pine|2-3px,pine
+P005,eucalypt,med,"Outline follows a narrow dark riparian gully line through grassland - a watercourse strip inside a plantation estate, not planted pine.",lat_36_lon_148:36_37-149_42:231,pine|<=2px,pine
+P006,mixed,high,"Farmhouse, sheds and garden trees inside the outline. Clearly a homestead within the plantation estate boundary, not pine.",lat_36_lon_148:37_69-148_70:97,pine|5-10px,pine
+P007,uncertain,low,Outline over grass and light scrub beside a track.,lat_34_lon_148:35_93-148_18:199,pine|3-5px,pine
+P008,uncertain,med,"Dense dark vegetation with partly rowed texture; plantation regrowth and scrub mixed, not separable.",lat_36_lon_148:37_09-149_54:141,pine|3-5px,pine
+P009,eucalypt,med,Two dark broadleaf clumps standing in a pink harvested/sprayed plantation area - remnants rather than stocked pine.,lat_34_lon_146:34_89-147_86:149,pine|5-10px,pine
+P010,pine,high,"Dense dark conifer plantation canopy filling the frame, though the patch outline is off-frame.",lat_32_lon_148:33_77-149_62:361,pine|>10px,pine
+P011,pine,med,Rowed young conifer plantation; outline off-frame.,lat_32_lon_148:33_65-149_86:75,pine|>10px,pine
+P012,uncertain,low,Paddock with scattered trees; outline largely off-frame.,lat_32_lon_148:33_05-149_90:134,pine|>10px,pine
+P013,uncertain,low,Green slope with sparse scattered dark crowns inside the outline.,lat_34_lon_148:35_53-148_02:195,pine|5-10px,pine
+P014,eucalypt,med,Isolated clump of dark broadleaf crowns in a dry paddock inside the outline.,lat_36_lon_148:36_37-149_42:118,pine|2-3px,pine
+P015,uncertain,low,Outline over grass and stubble with only a thin dark line of vegetation.,lat_34_lon_148:35_93-148_22:353,pine|2-3px,pine
+P016,uncertain,low,Outline over a strip of low scrub between tracks.,lat_32_lon_148:33_97-149_58:209,pine|3-5px,pine
+P017,uncertain,low,Outline over a narrow grassy strip with sparse scrub.,lat_34_lon_148:35_93-148_22:176,pine|<=2px,pine
+P018,pine,med,Dense rowed conifer block on the left with broadleaf on the right; the outline spans both.,lat_32_lon_148:33_45-149_98:279,pine|>10px,pine

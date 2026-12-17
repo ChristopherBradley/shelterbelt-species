@@ -1,0 +1,101 @@
+pid,code,source,stratum,weak_label,cls,confidence,framing,verdict,rationale
+lat_34_lon_148:35_41-149_10:481,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by open roadside/median trees with eucalypt-like grey-olive crowns; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_37-149_10:147,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by closed suburban parkland canopy; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_21-149_06:711,,actmapi,crown_eucalypt,eucalypt,mixed,med,interior,unresolved,"Window sits INSIDE a large (179 m) Trees-next-to-Roads patch; outline only nicks corners. Content is a suburban street network with mixed street trees: grey-green irregular eucalypts along the arterial plus clear exotics (one bright chartreuse crown top-left, several dense dark rounded crowns). Patch-level single species label is ill-posed here."
+lat_34_lon_148:35_37-149_06:453,,actmapi,crown_eucalypt,eucalypt,eucalypt,med,ok,supports,"Outline runs N-S through frame. East of line: open grassy slope with scattered open-grown grey-green eucalypts, clear eucalypt morphology. West: suburban gardens containing conifers/cypress but outside/marginal to patch. Supports crown_eucalypt."
+lat_34_lon_148:35_25-149_14:421,,actmapi,crown_exotic,other_exotic,other_exotic,med,ok,supports,"Continuous closed corridor of dense rounded bright-to-mid green crowns behind houses, smooth dense canopy texture typical of planted exotic broadleaf (elm/poplar/ash) in an urban drainage line. Supports crown_exotic."
+lat_34_lon_148:35_33-149_14:23,,actmapi,crown_exotic,other_exotic,other_exotic,high,ok,supports,"Suburban avenue planting: very large dense rounded deciduous crowns arching over the road, uniform spacing, classic exotic street trees. Supports crown_exotic."
+lat_34_lon_148:35_29-149_30:87,,actmapi,abares_pine,pine,pine,high,ok,supports,"Top-left is unmistakable standing pine plantation: conical crowns, regular rows, long hard shadows. Bottom is a harvested and replanted coupe with seedling rows. Patch outline spans both. Supports ABARES pine for the treed portion; textbook illustration of the harvested-coupe contamination."
+lat_34_lon_148:35_37-149_02:147,,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,"Dry sclerophyll hillslope: scattered grey-green open eucalypt crowns with standing dead stems, over a fine-textured low shrub layer likely acacia regrowth. Native mixed eucalypt/acacia. NEW label on a previously unlabelled patch."
+lat_34_lon_148:35_33-149_14:393,,actmapi,crown_pine,pine,uncertain,low,interior,unresolved,Scene at 160 m is dominated by golf-course fairways with scattered specimen trees; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_18:84,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by a treed strip between an arterial and an industrial estate; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_06:574,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by rural-residential garden and dam plantings; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_25-149_14:3,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by a linear roadside shelterbelt of dark dense crowns; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_18:30,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by a roadside strip through a rural property/nursery; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_14:184,,actmapi,crown_pine,pine,uncertain,low,interior,unresolved,Scene at 160 m is dominated by a treed slope beside a parkway; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_29-149_14:338,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by Lake Burley Griffin foreshore parkland; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_18:420,,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Scene at 160 m is dominated by a scrubby block between an industrial estate and a railway; the 7-13 registered Pinus crowns inside cover only a small fraction of the patch. Re-checked at 30 m on the crowns themselves: nadir RGB cannot separate Pinus from dense broadleaf at these crown sizes. Weak label neither confirmed nor refuted.
+lat_34_lon_148:35_33-149_06:481,N001,actmapi,unlabelled,unlabelled,mixed,med,ok,new_label,Suburban gardens with a heterogeneous canopy of native and ornamental crowns; no single genus dominates.
+lat_34_lon_148:35_25-149_06:324,N002,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban street and back gardens; mixed ornamental and native crowns along the patch.
+lat_34_lon_148:35_41-149_06:227,N003,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Scattered rounded grey-green crowns over open grassland - native eucalypt woodland structure.
+lat_34_lon_148:35_41-148_94:83,N004,actmapi,unlabelled,unlabelled,uncertain,low,ok,new_label,Grassy hillside with sparse dark shrubs and a few small trees; canopy too sparse to call.
+lat_34_lon_148:35_21-149_06:410,N005,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban street with a treed median; mixed ornamental and native crowns.
+lat_34_lon_148:35_29-149_30:205,N006,actmapi,abares_pine,pine,pine,high,ok,supports,Unmistakable pine plantation: regular rows of evenly spaced conical conifers with consistent shadow direction.
+lat_34_lon_148:35_33-149_30:71,N007,actmapi,abares_pine,pine,pine,high,ok,supports,Riparian corridor with a rowed conical-conifer plantation filling the right of the frame; patch outline sits on its edge.
+lat_34_lon_148:35_21-149_10:310,N008,actmapi,register,eucalypt,uncertain,low,ok,unresolved,Open parkland with only two isolated rounded dark crowns near a road junction.
+lat_34_lon_148:35_25-149_14:108,N009,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Parkway treed strip with dense rounded crowns of mixed urban character.
+lat_34_lon_148:35_29-148_94:197,N010,actmapi,unlabelled,unlabelled,eucalypt,low,ok,new_label,Dry grassland with widely scattered small crowns; reads native but canopy is very sparse.
+lat_34_lon_148:35_33-149_14:174,N011,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Institutional grounds and carpark with a mixed treed strip.
+lat_34_lon_148:35_21-149_14:164,N012,actmapi,crown_pine,pine,mixed,med,ok,unresolved,Roadside avenue of large rounded crowns beside a treed reserve; mixed urban planting.
+lat_34_lon_148:35_37-149_06:254,N013,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,"Suburban garden canopy, ornamental and native mixed."
+lat_34_lon_148:35_29-149_34:185,N014,actmapi,abares_pine,pine,pine,med,ok,supports,Regular linear rows with slash and low regrowth - a harvested/replanted pine coupe rather than standing timber.
+lat_34_lon_148:35_25-149_14:333,N015,actmapi,register,other_exotic,mixed,low,ok,unresolved,Hospital/institutional campus; only carpark and street trees within the patch.
+lat_34_lon_148:35_41-149_10:407,N016,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban gardens with a mixed ornamental and native canopy.
+lat_34_lon_148:35_33-149_14:259,N017,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Dense suburban garden canopy over large blocks; heterogeneous.
+lat_34_lon_148:35_41-149_10:487,N018,actmapi,crown_pine,pine,eucalypt,low,ok,contradicts,Grassy slope beside a parkway with scattered dark rounded crowns; reads native but sparse.
+lat_34_lon_148:35_25-149_10:453,N019,actmapi,crown_exotic,other_exotic,eucalypt,med,ok,contradicts,Roadside parkland with scattered dark rounded crowns over grass; native scattered-tree structure.
+lat_34_lon_148:35_41-149_06:420,N020,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Wedge of dense closed canopy between a road and playing fields; urban parkland mixture.
+lat_34_lon_148:35_33-149_06:445,N021,actmapi,crown_exotic,other_exotic,eucalypt,med,ok,contradicts,Broad band of scattered to moderately dense native-looking crowns along a highway corridor.
+lat_34_lon_148:35_37-149_06:11,N022,actmapi,register,eucalypt,mixed,med,ok,unresolved,"Suburban garden canopy, heterogeneous."
+lat_34_lon_148:35_25-149_06:564,N023,actmapi,register,eucalypt,mixed,med,ok,unresolved,Townhouse development with mixed garden canopy.
+lat_34_lon_148:35_41-149_10:574,N024,actmapi,register,eucalypt,mixed,med,ok,unresolved,Suburban gardens with mixed ornamental and native crowns.
+lat_34_lon_148:35_33-149_14:428,N025,actmapi,crown_pine,pine,other_exotic,high,ok,contradicts,"Regular grid of evenly spaced ROUNDED crowns around a farm dam - an orchard/grove, not a conifer plantation. Rowed planting geometry without conical crowns."
+lat_34_lon_148:35_33-149_02:230,N026,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Grassy slope with scattered dark rounded native crowns and shrubs.
+lat_34_lon_148:35_41-149_10:650,N027,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Suburban frontage with a treed strip along the road reserve.
+lat_34_lon_148:35_33-149_14:177,N028,actmapi,crown_pine,pine,eucalypt,med,ok,contradicts,Dense treed belt of dark rounded crowns running alongside a highway; reads native.
+lat_34_lon_148:35_37-148_98:251,N029,actmapi,unlabelled,unlabelled,uncertain,low,ok,new_label,Grassland with sparse shrubs along a drainage line; canopy too sparse to call.
+lat_34_lon_148:35_45-148_94:139,N030,actmapi,unlabelled,unlabelled,mixed,med,ok,new_label,Dense dark clump of rounded crowns at a road junction; genus not separable.
+lat_34_lon_148:35_29-149_10:135,N031,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Dense suburban garden canopy over large blocks.
+lat_34_lon_148:35_33-149_06:454,N032,actmapi,register,other_exotic,mixed,med,ok,unresolved,"Suburban gardens, mixed canopy."
+lat_34_lon_148:35_29-149_02:87,N033,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,River corridor with rocky bed and riparian trees along both banks.
+lat_34_lon_148:35_33-149_10:137,N034,actmapi,crown_exotic,other_exotic,uncertain,med,ok,unresolved,Dense dark treed strip along a road beside housing; crowns dark enough to be conifer but not resolvable.
+lat_34_lon_148:35_29-148_98:132,N035,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Linear belt of dense dark trees following a drainage line across a paddock - a shelterbelt; irregular crowns read native.
+lat_34_lon_148:35_25-149_14:570,N036,actmapi,crown_pine,pine,eucalypt,med,ok,contradicts,Dense treed belt along a paddock boundary beside a highway.
+lat_34_lon_148:35_41-149_10:28,N037,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban gardens with mixed canopy.
+lat_34_lon_148:35_37-149_06:669,N038,actmapi,register,eucalypt,mixed,med,ok,unresolved,Suburban frontage and roadside trees.
+lat_34_lon_148:35_25-148_94:202,N039,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Grassy slope with scattered dark rounded native crowns.
+lat_34_lon_148:35_41-149_14:84,N040,actmapi,register,eucalypt,mixed,med,ok,unresolved,"Suburban gardens, dense mixed canopy."
+lat_34_lon_148:35_25-149_06:231,N041,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban street with garden canopy both sides.
+lat_34_lon_148:35_25-149_06:289,N042,actmapi,register,eucalypt,uncertain,med,ok,unresolved,Dense dark treed strip along a rail/track corridor at the suburban edge.
+lat_34_lon_148:35_37-148_94:86,N043,actmapi,abares_pine,pine,pine,high,ok,supports,Dense dark conifer forest with visible conical crowns beside a cleared/harvested area and track. Pine plantation.
+lat_34_lon_148:35_45-149_10:537,N044,actmapi,register,other_exotic,eucalypt,low,ok,contradicts,Grassy slope with widely scattered dark shrubs and small crowns; sparse native.
+lat_34_lon_148:35_37-149_10:486,N045,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Institutional campus grounds with mixed parkland trees between buildings.
+lat_34_lon_148:35_29-149_38:403,N046,actmapi,abares_pine,pine,pine,high,ok,supports,Pine plantation in regular rows with conical crowns; harvested edge along the track.
+lat_34_lon_148:35_33-148_98:487,N047,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Small clump of dark rounded native crowns in an open paddock.
+lat_34_lon_148:35_29-149_30:255,N048,actmapi,abares_pine,pine,pine,high,ok,supports,Dense rowed conifer plantation with conical crowns running up to a track.
+lat_34_lon_148:35_21-149_02:496,N049,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Riparian parkland with dense closed canopy along a creek and footbridge.
+lat_34_lon_148:35_21-149_10:274,N050,actmapi,crown_pine,pine,uncertain,low,ok,unresolved,Houses beside dry grassland with only scattered shrubs; canopy too sparse.
+lat_34_lon_148:35_17-149_02:116,N051,actmapi,register,other_exotic,mixed,med,ok,unresolved,Lakeside parkland with regularly spaced rounded amenity crowns.
+lat_34_lon_148:35_25-149_10:307,N052,actmapi,register,eucalypt,mixed,low,ok,unresolved,Institutional building and road frontage; only incidental trees inside the patch.
+lat_34_lon_148:35_37-149_18:94,N053,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Treed strip of dense rounded crowns between a highway and an industrial estate.
+lat_34_lon_148:35_21-149_14:214,N054,actmapi,register,eucalypt,eucalypt,med,ok,supports,Grassy roadside reserve with scattered dark rounded native crowns.
+lat_34_lon_148:35_37-149_10:459,N055,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Suburban gardens with mixed canopy.
+lat_34_lon_148:35_37-149_10:543,N056,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Playing field edged by a dense treed belt with a regularly spaced row of trees along the left.
+lat_34_lon_148:35_25-149_02:47,N057,actmapi,crown_eucalypt,eucalypt,eucalypt,med,ok,supports,Roadside parkland with scattered native crowns and a treed strip.
+lat_34_lon_148:35_41-149_06:64,N058,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,"Suburban gardens, mixed canopy."
+lat_34_lon_148:35_37-149_10:103,N059,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Large suburban blocks with garden trees and clipped hedges.
+lat_34_lon_148:35_45-149_10:531,N060,actmapi,register,other_exotic,eucalypt,med,ok,contradicts,Dense grey-green irregular native woodland on a slope.
+lat_34_lon_148:35_33-149_06:403,N061,actmapi,register,other_exotic,mixed,med,ok,unresolved,School/community grounds with parkland trees and carpark.
+lat_34_lon_148:35_33-148_86:5,N062,actmapi,abares_pine,pine,eucalypt,med,ok,contradicts,Dense fine-textured grey-green native regrowth across a hillside.
+lat_34_lon_148:35_25-149_22:138,N063,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Scattered dark rounded native crowns over open grass.
+lat_34_lon_148:35_25-149_14:433,N064,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Dense suburban garden canopy.
+lat_34_lon_148:35_29-149_18:196,N065,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Rural school/nursery grounds with dense mixed trees.
+lat_34_lon_148:35_37-149_10:555,N066,actmapi,crown_exotic,other_exotic,eucalypt,med,ok,contradicts,Linear belt of dense dark native trees between a highway and playing fields.
+lat_34_lon_148:35_25-149_06:310,N067,actmapi,crown_exotic,other_exotic,eucalypt,med,ok,contradicts,Native woodland/parkland with scattered dark crowns around low buildings.
+lat_34_lon_148:35_29-149_30:122,N068,actmapi,abares_pine,pine,pine,med,ok,supports,"Cleared coupe with windrowed slash and regular rows of small dark replanted stock, remnant clumps at the edge. Harvested/replanted plantation."
+lat_34_lon_148:35_33-149_38:198,N069,actmapi,abares_pine,pine,eucalypt,med,ok,contradicts,Dense fine-textured grey-green native scrub and regrowth.
+lat_34_lon_148:35_17-149_06:118,N070,actmapi,register,eucalypt,eucalypt,med,ok,supports,Grassy paddock beside a highway with scattered dark rounded native crowns.
+lat_34_lon_148:35_25-149_14:94,N071,actmapi,crown_pine,pine,mixed,med,ok,unresolved,Landscaped highway interchange with a tree clump including a palm.
+lat_34_lon_148:35_25-149_06:144,N072,actmapi,register,eucalypt,mixed,med,ok,unresolved,Treed highway verge and median beside commercial premises.
+lat_34_lon_148:35_41-149_02:42,N073,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Large suburban blocks with garden canopy and tennis courts.
+lat_34_lon_148:35_41-149_14:323,N074,actmapi,crown_pine,pine,eucalypt,med,ok,contradicts,Linear belt of dark trees following a drainage line through parkland beside a road.
+lat_34_lon_148:35_57-149_10:210,N075,actmapi,unlabelled,unlabelled,uncertain,low,ok,new_label,Open dry grass with only scattered small shrubs.
+lat_34_lon_148:35_29-149_34:316,N076,actmapi,abares_pine,pine,pine,high,ok,supports,Pine plantation: dense conical crowns in regular rows running to a track.
+lat_34_lon_148:35_33-149_30:240,N077,actmapi,abares_pine,pine,pine,high,ok,supports,Regular grid of conical conifers with a harvested edge - pine plantation.
+lat_34_lon_148:35_41-149_10:467,N078,actmapi,crown_pine,pine,mixed,med,ok,unresolved,"Linear belt of dense dark rounded crowns along a highway; planted belt, genus not separable."
+lat_34_lon_148:35_25-149_02:6,N079,actmapi,crown_pine,pine,mixed,med,ok,unresolved,Suburban street with mixed garden canopy.
+lat_34_lon_148:35_37-148_98:189,N080,actmapi,unlabelled,unlabelled,eucalypt,med,ok,new_label,Two clumps of dark native crowns in an open paddock.
+lat_34_lon_148:35_45-149_10:2,N081,actmapi,crown_eucalypt,eucalypt,mixed,med,ok,unresolved,Treed highway verges backing onto suburban blocks.
+lat_34_lon_148:35_29-149_14:247,N082,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Dense suburban garden canopy.
+lat_34_lon_148:35_29-149_30:165,N083,actmapi,abares_pine,pine,pine,med,ok,supports,Dark dense conifer woodland with a clear row of conical conifers along the track on the left edge.
+lat_34_lon_148:35_33-149_14:342,N084,actmapi,crown_exotic,other_exotic,mixed,med,ok,unresolved,Dense dark trees along a creek with a row of conifers at the top right.
