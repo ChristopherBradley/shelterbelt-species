@@ -154,7 +154,7 @@ approve it. `/auto-review-loop` enforces this structurally — do not bypass it.
 - Never silently relax pass/fail criteria, review thresholds, or acceptance criteria to force a
   positive outcome. Write `output/CONTRACT_VIOLATION.md` and stop instead.
 - Never exceed the 2 KSU allocation without asking the user first.
-- Never `git push`; never commit without the user's explicit in-the-moment request.
+- Git: commit and push as you think appropriate (user, 21 Dec 2026: "you only need to ask me about commits in the main public shelterbelts repo"); run the scan_before_push.py check before every push (global CLAUDE.md).
 - Never `pip install` into the shared `shelterbelts` env.
 - Never send the user's email address to any service unless they have explicitly asked.
 
