@@ -1,6 +1,6 @@
 # Status: ACT four-source tree species paper
 
-Updated 2026-12-22 22:37 AEDT.
+Updated 2026-12-22 23:07 AEDT.
 
 ## Main finding so far: the register names are the weak point
 - A blind look at 480 crowns in spring and winter aerial images found that 24 % have a leaf habit that contradicts the
@@ -34,16 +34,21 @@ Updated 2026-12-22 22:37 AEDT.
 - [x] Common classifier on crown means for all four sources (macro F1, 24 species, held-out 2 km blocks): PlanetScope 0.45,
   Sentinel-2 0.41, Esri 0.36, ACT aerial 0.36. Texture statistics raise ACT aerial to 0.43 and Esri to 0.42
 
+- [x] Esri image network, block folds 0-4 (species macro F1 per fold 0.36 to 0.45 before name screening of the test crowns)
+- [x] Sentinel-2 scenes shifted onto the crowns, as was already done for PlanetScope (raises Sentinel-2 from 0.41 to 0.42)
+- [x] Crown size test: size and mixed pixels matter little for crowns above 100 m2. Same-species neighbours help every source,
+  and help Sentinel-2 and PlanetScope about 6 % more than the aerial images
+
 ## Running
 | job | id | what |
 |---|---|---|
-| asp_ftE01, asp_ftE23 | 187410687, 187411420 | Esri image network, block folds 0-3 (fold 4 done) |
+| asp_ftA01, asp_ftA23, asp_ftA4 | 187411724, 187413789, 187415265 | aerial image network, block folds |
 | asp_lE01, asp_lE23 | 187412394, 187413571 | Esri image network, district folds 0-3 |
-| asp_hract | 187411722 | network inputs from the aerial images |
-| asp_embA, asp_ftA01 | 187411723, 187411724 | aerial image networks, start after asp_hract |
+| asp_prA | 187414614 | linear classifier on frozen network features, aerial |
+| asp_tabS, asp_s2cnn | 187415563, 187415572 | Sentinel-2 models again with the shifted scenes |
 
 ## SU used
-410.88 SU at 22:37 (budget 3,000).
+513.83 SU at 23:07 (budget 3,000).
 
 ## Next
 Remaining GPU folds, evaluation, figures, results text.

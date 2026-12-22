@@ -63,10 +63,11 @@ def nearest_filled(X, i):
 
 
 def feature_sets():
-    s2 = np.load(f'{F}/s2_monthly.npz')['X']; pf = f'{F}/ps_monthly.npz'
+    s2 = np.load(f'{F}/s2_monthly_reg.npz')['X']; pf = f'{F}/ps_monthly.npz'
     p3, sd3, p10 = (np.load(pf)[k] for k in ('X3', 'SD3', 'X10')) if os.path.exists(pf) else (np.full((len(s2), 24, 8), np.nan, np.float32),) * 3
     S, P = C.S2_BANDS, C.PS_BANDS
-    fs = {'s2_all': lambda: flat(s2, S), 'ps_all': lambda: flat(p3, P), 'ps10_all': lambda: flat(p10, P)}
+    fs = {'s2_all': lambda: flat(s2, S), 'ps_all': lambda: flat(p3, P), 'ps10_all': lambda: flat(p10, P),
+          's2_unshifted': lambda: flat(np.load(f'{F}/s2_monthly.npz')['X'], S)}                # before the scenes are moved onto the crown layer (s03b)
     hr = {}
     for k in ('act', 'esri'):
         if os.path.exists(f'{F}/{k}_crown.npz'):

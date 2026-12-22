@@ -185,7 +185,7 @@ class TempCNN(nn.Module):
 def series(src, epochs=40, bs=128, seeds=3):
     import pandas as pd
     from s07_tabular import indices
-    s = E.sample(); X, b = (np.load(f'{W}/features/s2_monthly.npz')['X'], C.S2_BANDS) if src == 's2' else (np.load(f'{W}/features/ps_monthly.npz')['X3'], C.PS_BANDS)
+    s = E.sample(); X, b = (np.load(f'{W}/features/s2_monthly_reg.npz')['X'], C.S2_BANDS) if src == 's2' else (np.load(f'{W}/features/ps_monthly.npz')['X3'], C.PS_BANDS)
     X = np.concatenate([X, indices(X, b)], -1); n, T, c = X.shape; miss = np.isnan(X[..., :1]); t = np.arange(T)
     Z = pd.DataFrame(X.transpose(1, 0, 2).reshape(T, -1)).interpolate(limit_direction='both').values.reshape(T, n, c).transpose(1, 0, 2); Z = np.where(np.isnan(Z), np.nanmean(Z, 0)[None], Z)
     sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); yt = torch.tensor(y, device=DEV); f = f'{W}/preds/scores_series.json'; R = json.load(open(f)) if os.path.exists(f) else {}

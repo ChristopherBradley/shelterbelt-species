@@ -83,7 +83,7 @@ def fig_example(row=None):
         return np.clip(a.transpose(1, 2, 0) / scale, 0, 1) ** .8, (t.c + c0 * t.a, t.c + (c0 + n) * t.a, t.f + (r0 + n) * t.e, t.f + r0 * t.e)
     S = {}; [S.setdefault(k[0][:7], []).append((k, v)) for k, v in S2.scenes()]
     site, Z, j = max(((k, z, int(np.nonzero(z['rows'] == row)[0][0])) for k in C.PS_SITE_BOX for z in [np.load(f'{C.WORK}/features/ps_{k}.npz')] if (z['rows'] == row).any()), key=lambda q: np.isfinite(q[1]['X3'][:, q[2], 0]).sum()); dirs = dict(P.list_scenes(site))
-    X = np.load(f'{C.WORK}/features/s2_scenes.npz'); red = {d: v for d, v in zip(X['dates'], X['X'][:, row, 2]) if np.isfinite(v)}; near = lambda q: sorted(q, key=lambda x: abs(x[1] - np.median([y[1] for y in q])))[0][0]
+    X = np.load(f'{C.WORK}/features/s2_scenes_reg.npz'); red = {d: v for d, v in zip(X['dates'], X['X'][:, row, 2]) if np.isfinite(v)}; near = lambda q: sorted(q, key=lambda x: abs(x[1] - np.median([y[1] for y in q])))[0][0]
     for k, m in enumerate(mon):
         date = near([(x[0][0], red[x[0][0]]) for x in S[m] if x[0][0] in red]); v = [y for x in S[m] if x[0][0] == date for y in x[1]]; import glob
         d = max((x[1] for x in v), key=lambda x: crop(glob.glob(x + '/*nbart*_band04.tif')[0], [1], 1e4)[0].min())      # the granule that covers the window
@@ -216,7 +216,7 @@ def fig_fusion():
 
 def fig_phenology():
     import evalu as E
-    s = E.sample(); z = np.load(f'{C.WORK}/features/ps_monthly.npz')['X3']; y = np.load(f'{C.WORK}/features/s2_monthly.npz')['X']; f, ax = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True, gridspec_kw=dict(wspace=.06))
+    s = E.sample(); z = np.load(f'{C.WORK}/features/ps_monthly.npz')['X3']; y = np.load(f'{C.WORK}/features/s2_monthly_reg.npz')['X']; f, ax = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True, gridspec_kw=dict(wspace=.06))
     G = [('Eucalyptus', '#008a17'), ('Casuarina', '#00b894'), ('Pinus', '#257de0'), ('Quercus', '#f47230'), ('Fraxinus', '#f2a600'), ('Platanus', '#6a4ce2')]
     for a, x, r, n, t in ((ax[0], y, 2, 6, 'Sentinel-2'), (ax[1], z, 5, 7, 'PlanetScope')):
         v = (x[..., n] - x[..., r]) / (x[..., n] + x[..., r]); last = []

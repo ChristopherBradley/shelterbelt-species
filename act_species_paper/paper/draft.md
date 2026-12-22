@@ -45,7 +45,7 @@ Table 1 lists the four sources, and Figure 2 shows one crown in each of them. Se
 | ACT aerial | 0.075 m | 3, visible | 7 surveys, 2024-2025 |
 | Esri satellite | 0.31 - 0.5 m | 3, visible | 8 releases, 2018-2025 |
 
-**Sentinel-2.** We used surface reflectance (NBART) from the Digital Earth Australia Collection 3 archive, with clouds and shadows removed using the Fmask layer (Qiu et al. 2019). The ten bands at 10 m and 20 m were sampled on a 10 m grid from 144 scenes.
+**Sentinel-2.** We used surface reflectance (NBART) from the Digital Earth Australia Collection 3 archive, with clouds and shadows removed using the Fmask layer (Qiu et al. 2019). The ten bands at 10 m and 20 m were sampled on a 10 m grid from 136 scenes. In each scene, the crown layer was moved in 3 m steps to the position with the highest correlation between vegetation index and canopy share.
 
 **PlanetScope.** We used eight-band surface reflectance from the SuperDove satellites, with clouds removed using the Planet usable data mask. Up to eight of the clearest scenes per month were used at each of four sites, which gave 768 scenes. Each scene was shifted by up to two whole pixels to the position with the largest contrast in vegetation index between crowns and their surroundings.
 
@@ -63,7 +63,7 @@ Table 1 lists the four sources, and Figure 2 shows one crown in each of them. Se
 
 Each crown was represented by the same outline in all four sources. For Sentinel-2 and PlanetScope, the crown value in each band was the mean of the pixels touching the crown, weighted by the area of overlap. Each month was then summarised by the median of its clear scenes. For the aerial and Esri images, the crown value was the mean of all pixels inside the outline.
 
-The Esri images are not aligned to the lidar crowns, and the offset changes between capture dates. We measured the offset of each date by matching its edges to those in the November 2024 aerial survey. The matching was averaged over the 40 nearest crowns with the same capture date. @@OFF@@, and the crown outlines were shifted accordingly.
+The Esri images are not aligned to the lidar crowns, and the offset changes between capture dates. We measured the offset of each date by matching its edges to those in the November 2024 aerial survey. The matching was averaged over the 40 nearest crowns with the same capture date. The median length of the offset was between 0.9 m and 3.1 m for the eight releases, and the crown outlines were shifted accordingly.
 
 ### 3.2 Classifiers
 

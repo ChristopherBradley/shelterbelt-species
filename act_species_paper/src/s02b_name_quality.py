@@ -34,7 +34,7 @@ def main():
     j['d'] = np.hypot(j.geometry.x.values - c.x.values[j.row], j.geometry.y.values - c.y.values[j.row]); f = j.groupby('row').d.agg(['min', 'size'])
     q = pd.DataFrame(dict(row=s.row, n_register=f['size'].reindex(s.row).values, centre_offset=(f['min'].reindex(s.row).values / np.sqrt(s.area_m2 / np.pi)).round(4)))
     q['strict'] = (q.n_register == 1) & (q.centre_offset <= .45); q['deciduous'] = ~s.genus.isin(EVERGREEN).values
-    q['amp'] = ndvi_change(np.load(f'{C.WORK}/features/ps_monthly.npz')['X3'], 7, 5); q['amp_s2'] = ndvi_change(np.load(f'{C.WORK}/features/s2_monthly.npz')['X'], 6, 2); f = f'{C.WORK}/features/act_crown.npz'
+    q['amp'] = ndvi_change(np.load(f'{C.WORK}/features/ps_monthly.npz')['X3'], 7, 5); q['amp_s2'] = ndvi_change(np.load(f'{C.WORK}/features/s2_monthly_reg.npz')['X'], 6, 2); f = f'{C.WORK}/features/act_crown.npz'
     if os.path.exists(f):                                            # excess green, late spring 2024 minus winter 2025
         m = np.load(f)['mean']; g = (2 * m[..., 1] - m[..., 0] - m[..., 2]) / m.sum(-1); q['amp_act'] = g[:, C.ACT_DATES.index('2024-11')] - g[:, C.ACT_DATES.index('2025-08')]
     R = []; here = os.path.dirname(os.path.abspath(__file__)) + '/../results/'
