@@ -1,5 +1,5 @@
 """Figures for paper/draft.md (300 dpi PNG in paper/figures). Every number drawn comes from results/*.csv or the feature files.
-Usage: s13_figures.py [map] [example] [main] [ablation] [dates] [purity] [species] [confusion] [fusion] [phenology] [labels]"""
+Usage: s13_figures.py [map] [example] [main] [ablation] [dates] [purity] [species] [confusion] [fusion] [phenology] [labels] [testsets] [highres]"""
 import json
 import os
 import sys
@@ -19,7 +19,7 @@ MARK = {'s2': 'o', 'ps': 's', 'act': '^', 'esri': 'D', 'ctl': 'x'}
 NAME = {'s2': 'Sentinel-2', 'ps': 'PlanetScope', 'act': 'ACT aerial', 'esri': 'Esri satellite'}
 LEV = {'origin': 'Native or exotic (2)', 'genus': 'Genus (15)', 'species': 'Species (24)'}
 plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecolor': MUTE, 'axes.labelcolor': INK, 'text.color': INK, 'xtick.color': MUTE, 'ytick.color': INK,
-                     'axes.spines.top': False, 'axes.spines.right': False, 'axes.linewidth': .6, 'xtick.major.width': .6, 'ytick.major.width': .6, 'legend.frameon': False, 'savefig.dpi': 300})
+                     'axes.spines.top': False, 'axes.spines.right': False, 'axes.linewidth': .6, 'xtick.major.width': .6, 'ytick.major.width': .6, 'legend.frameon': False, 'axes.unicode_minus': False, 'savefig.dpi': 300})
 
 
 def pretty(s):
@@ -30,8 +30,8 @@ def save(f, n):
     f.savefig(f'{FIG}/{n}.png', bbox_inches='tight', facecolor='white'); plt.close(f); print('Saved', n, flush=True)
 
 
-def scores():
-    return pd.read_csv(f'{RES}/scores.csv').set_index(['model', 'split', 'level'])
+def scores(test='checked'):
+    d = pd.read_csv(f'{RES}/scores.csv'); return d[d.test == test].set_index(['model', 'split', 'level'])
 
 
 def fig_map():
@@ -128,7 +128,7 @@ def fig_main():
                 a.set_xlabel('Macro F1')
     ax[0, 0].text(0, 1.17, '(a) Held-out 2 km blocks', transform=ax[0, 0].transAxes, weight='bold'); ax[1, 0].text(0, 1.06, '(b) Held-out districts', transform=ax[1, 0].transAxes, weight='bold')
     h = [plt.Line2D([], [], marker='o', ls='', mfc='white', mec=INK, ms=6, label='Common classifier on crown means'), plt.Line2D([], [], marker='o', ls='', color=INK, ms=6, label='Best sensible model for the source')]
-    f.legend(handles=h, loc='lower center', ncol=2, bbox_to_anchor=(.5, -.05)); save(f, 'fig3_main_scores')
+    f.legend(handles=h, loc='lower center', ncol=2, bbox_to_anchor=(.5, -.05)); save(f, 'fig4_main_scores')
 
 
 def rows_plot(a, d, items, sch, lev):
@@ -150,7 +150,7 @@ def fig_ablation():
         rows_plot(a, d, items, 'block', lev); a.set_title(LEV[lev], fontsize=8); a.set_xlabel('Macro F1'); a.set_xlim(0, .75)
     for y, t in ((-.75, 'Same 7 months, red-green-blue only'), (7.1, 'Same 7 months, all bands'), (11.1, 'All 24 months, all bands')):
         ax[0].text(-.02, y, t, transform=ax[0].get_yaxis_transform(), ha='right', va='center', weight='bold', fontsize=7.5)
-    save(f, 'fig4_ablation')
+    save(f, 'fig5_ablation')
 
 
 def fig_dates():
@@ -161,7 +161,7 @@ def fig_dates():
             v = [d.loc[(f'dates_{q}_{n}', 'block', lev)] for n in ns]; a.fill_between(ns, [x.lo for x in v], [x.hi for x in v], color=COL[k], alpha=.10, lw=0); a.plot(ns, [x.macro_f1 for x in v], color=COL[k], marker=MARK[k], ms=5, lw=2, label=NAME[k]); end[k] = v[-1].macro_f1
         a.grid(axis='y', color=GRID, lw=.6); a.set_xticks([1, 2, 4, 6, 7, 8, 12]); a.set_xlabel('Number of dates'); a.set_ylabel('Macro F1'); a.set_title(LEV[lev], fontsize=8); a.set_ylim(0, None)
         h, l = a.get_legend_handles_labels(); o = sorted(range(4), key=lambda i: -end[list(N)[i]]); a.legend([h[i] for i in o], [l[i] for i in o], fontsize=7, loc='lower right')
-    save(f, 'fig5_number_of_dates')
+    save(f, 'fig6_number_of_dates')
 
 
 def fig_purity():
@@ -174,7 +174,7 @@ def fig_purity():
             if len(q):
                 a.fill_between(q.bin_median, q.lo, q.hi, color=COL[k], alpha=.10, lw=0); a.plot(q.bin_median, q.balanced_accuracy, ls, color=COL[k], marker=MARK[k], ms=4.5, lw=1.8, mfc=COL[k] if ls == '-' else 'white', label=NAME[k] + (' averaged to 10 m' if ls == '--' else '')); ends[m] = q.balanced_accuracy.mean()
         a.grid(axis='y', color=GRID, lw=.6); a.set_xlabel(t); a.set_ylim(0, None)
-    ax[0].set_ylabel('Balanced accuracy, species (24)'); h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, ncol=5, loc='lower center', bbox_to_anchor=(.5, -.14), fontsize=7, columnspacing=1.2, handletextpad=.4); save(f, 'fig6_crown_size_and_mixing')
+    ax[0].set_ylabel('Balanced accuracy, species (24)'); h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, ncol=5, loc='lower center', bbox_to_anchor=(.5, -.14), fontsize=7, columnspacing=1.2, handletextpad=.4); save(f, 'fig7_crown_size_and_mixing')
 
 
 def fig_species():
@@ -190,7 +190,7 @@ def fig_species():
             yt.append(y); yl.append(pretty(n)); y += 1
         y += 1.4
     ax.set_yticks(yt); ax.set_yticklabels(yl, style='italic'); ax.set_ylim(y - 1.6, -1.5); ax.set_xlim(0, 1); ax.grid(axis='x', color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel('F1, best model of each source, held-out 2 km blocks'); ax.tick_params(length=0)
-    ax.legend(handles=[plt.Line2D([], [], marker=MARK[k], ls='', color=COL[k], ms=5.5, label=NAME[k]) for k in ('act', 'ps', 's2', 'esri') if k in p], loc='lower right', fontsize=7); save(f, 'fig7_per_species')
+    ax.legend(handles=[plt.Line2D([], [], marker=MARK[k], ls='', color=COL[k], ms=5.5, label=NAME[k]) for k in ('act', 'ps', 's2', 'esri') if k in p], loc='lower right', fontsize=7); save(f, 'fig9_per_species')
 
 
 def fig_confusion():
@@ -202,7 +202,7 @@ def fig_confusion():
         a.axhline(n - .5, color=MUTE, lw=.7); a.axvline(n - .5, color=MUTE, lw=.7); a.set_xticks(range(len(o))); a.set_xticklabels([pretty(x) for x in o], rotation=90, fontsize=5.5, style='italic'); a.set_yticks(range(len(o))); a.set_yticklabels([pretty(x) for x in o] if k == 'act' else [], fontsize=5.5, style='italic'); a.tick_params(length=0); a.set_title(NAME[k], fontsize=8); a.set_xlabel('Predicted')
         for x in a.spines.values():
             x.set_visible(True); x.set_color(GRID)
-    ax[0].set_ylabel('Register name'); c = f.colorbar(im, ax=ax, shrink=.7, pad=.015); c.set_label('Share of the register class'); c.outline.set_visible(False); save(f, 'fig8_confusion')
+    ax[0].set_ylabel('Register name'); c = f.colorbar(im, ax=ax, shrink=.7, pad=.015); c.set_label('Share of the register class'); c.outline.set_visible(False); save(f, 'fig10_confusion')
 
 
 def fig_fusion():
@@ -211,7 +211,7 @@ def fig_fusion():
     f, ax = plt.subplots(1, 2, figsize=(7.2, 3.9), sharey=True, gridspec_kw=dict(wspace=.06))
     for a, sch, t in zip(ax, ('block', 'lodo'), ('Held-out 2 km blocks', 'Held-out districts')):
         rows_plot(a, d, row, sch, 'species'); a.set_title(t, fontsize=8); a.set_xlabel('Macro F1, species (24)'); a.set_xlim(0, .85)
-    save(f, 'fig9_fusion')
+    save(f, 'fig11_fusion')
 
 
 def fig_phenology():
@@ -223,6 +223,62 @@ def fig_phenology():
             m = np.nanmedian(v[(s.genus == g).values], 0); a.plot(range(24), m, color=c, lw=1.8, label=g); last.append(m[6] + m[18])
         a.set_title(t, fontsize=8); a.grid(axis='y', color=GRID, lw=.6); a.set_xticks(range(0, 24, 3)); a.set_xticklabels([C.MONTHS[i] for i in range(0, 24, 3)], rotation=45, ha='right'); o = np.argsort(last)[::-1]
     ax[0].set_ylabel('NDVI, median crown'); h, l = ax[1].get_legend_handles_labels(); ax[1].legend([h[i] for i in o], [l[i] for i in o], loc='center left', bbox_to_anchor=(1, .5), fontsize=7); save(f, 'figA1_phenology')
+
+
+def fig_testsets():
+    """The common classifier and the best models on every set of test crowns."""
+    f, ax = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True, gridspec_kw=dict(wspace=.06)); best = json.load(open(f'{RES}/best_models.json')); L = pd.read_csv(f'{RES}/scores.csv')
+    T = [('checked', 'PlanetScope screening (main)'), ('checked_s2', 'Sentinel-2 screening'), ('checked_act', 'ACT aerial screening'), ('checked_area', 'PlanetScope screening, areas where\n90% of the neighbours pass'), ('all', 'No screening')]; T = [x for x in T if x[0] in set(L.test)]
+    for a, (M, t) in zip(ax, ((COMMON, 'Common classifier'), (best, 'Best sensible model'))):
+        a.grid(axis='x', color=GRID, lw=.6); a.set_axisbelow(True)
+        for i, (k, _) in enumerate(T):
+            d = scores(k)
+            for j, q in enumerate(('act', 'ps', 's2', 'esri')):
+                if (M[q], 'block', 'species') in d.index:
+                    v = d.loc[(M[q], 'block', 'species')]; y = i + (j - 1.5) * .17; a.plot([v.lo, v.hi], [y, y], color=COL[q], lw=1.4); a.plot(v.macro_f1, y, MARK[q], ms=4.5, color=COL[q], label=NAME[q] if i == 0 else None)
+        a.set_yticks(range(len(T))); a.set_yticklabels([x[1] for x in T]); a.set_ylim(len(T) - .4, -.6); a.set_xlim(0, .85); a.set_title(t, fontsize=8); a.set_xlabel('Macro F1, species (24)'); a.tick_params(length=0)
+    h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, ncol=4, loc='lower center', bbox_to_anchor=(.5, -.1), fontsize=7); save(f, 'figA2_test_sets')
+
+
+def fig_highres():
+    """What the high-resolution models use: colours, texture, crown pattern and surroundings."""
+    d = scores(); f, ax = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True, gridspec_kw=dict(wspace=.06))
+    M = [('mean', 'Crown mean colour'), ('tex', 'Crown colour and texture statistics'), ('dino_crown', 'Frozen network, inside the crown'), ('dino_outside', 'Frozen network, surroundings only'), ('dino_cls', 'Frozen network, whole window'), ('ft', 'Fine-tuned network, whole window')]
+    for a, sch, t in zip(ax, ('block', 'lodo'), ('Held-out 2 km blocks', 'Held-out districts')):
+        a.grid(axis='x', color=GRID, lw=.6); a.set_axisbelow(True)
+        for i, (m, _) in enumerate(M):
+            for k, dy in (('act', -.14), ('esri', .14)):
+                if (f'{k}_{m}', sch, 'species') in d.index:
+                    v = d.loc[(f'{k}_{m}', sch, 'species')]; a.plot([v.lo, v.hi], [i + dy] * 2, color=COL[k], lw=1.6); a.plot(v.macro_f1, i + dy, MARK[k], ms=5.5, color=COL[k], label=NAME[k] if i == 0 else None); a.annotate(f'{v.macro_f1:.2f}', (v.hi, i + dy), xytext=(4, 0), textcoords='offset points', va='center', fontsize=6.5)
+        a.set_yticks(range(len(M))); a.set_yticklabels([x[1] for x in M]); a.set_ylim(len(M) - .4, -.6); a.set_xlim(0, .85); a.set_title(t, fontsize=8); a.set_xlabel('Macro F1, species (24)'); a.tick_params(length=0)
+    h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, ncol=2, loc='lower center', bbox_to_anchor=(.5, -.1), fontsize=7); save(f, 'fig8_high_resolution')
+
+
+def fig_labels():
+    """Register names against the blind leaf habit calls: examples, and the seasonal NDVI change that screens the names."""
+    import geopandas as gpd
+    import chips
+    g = gpd.read_file(f'{C.WORK}/labels/sample.gpkg'); q = pd.read_parquet(f'{C.WORK}/labels/name_quality.parquet'); c = pd.read_csv(f'{RES}/label_check.csv'); c['amp'] = q.amp.values[c.row]
+    thr = pd.read_csv(f'{RES}/name_check_rule.csv').query("rule == 'amp'").threshold.iloc[0]; c = c[c.call != 'X']; H = [chips.Chips('act', k) for k in ('2024-11', '2025-08')]
+    ex = [c[c.row == k].iloc[0] for k in json.load(open(f'{RES}/label_example_rows.json'))]
+    f = plt.figure(figsize=(7.2, 2.9)); gs = f.add_gridspec(1, 2, width_ratios=[2, 1], wspace=.22); gl = gs[0].subgridspec(2, 4, wspace=.05, hspace=.05); gr = gs[1].subgridspec(2, 1, hspace=.6)
+    for j, e in enumerate(ex):
+        for i, h in enumerate(H):
+            a = f.add_subplot(gl[i, j]); a.imshow(h.image(e.row)[50:398, 50:398]); p = h.polygon(e.row, g.geometry[e.row]) - 50; a.plot(*np.r_[p, p[:1]].T, color='#ffe600', lw=.9); a.set_xlim(0, 348); a.set_ylim(348, 0); a.set_xticks([]); a.set_yticks([])
+            if i == 0:
+                a.set_title(f'{pretty(e.species)}', fontsize=6.5, style='italic', pad=2)
+            if j == 0:
+                a.set_ylabel(('November 2024', 'August 2025')[i], fontsize=7)
+    f.text(.125, 1.0, '(a) Register name and image', weight='bold', fontsize=8)
+    for x, w in ((.235, 'Name agrees'), (.47, 'Name contradicted')):
+        f.text(x, .95, w, ha='center', fontsize=7)
+    b = np.linspace(-.2, .4, 41)
+    for k, (col, lab, t) in enumerate((('call', {'E': 'Evergreen', 'D': 'Deciduous'}, '(b) By the blind visual call'), ('habit', {'E': 'Evergreen', 'D': 'Deciduous'}, '(c) By the register name'))):
+        a = f.add_subplot(gr[k]); a.axvline(thr, color=MUTE, lw=.8, ls=':')
+        for v, cc in (('E', COL['act']), ('D', COL['ps'])):
+            a.hist(c.amp[c[col] == v], b, color=cc, alpha=.55, label=lab[v])
+        a.set_title(t, loc='left', weight='bold', fontsize=8); a.set_ylabel('Crowns'); a.set_xlabel('Summer minus winter NDVI' if k else ''); a.legend(fontsize=7, loc='upper right')
+    save(f, 'fig3_name_check')
 
 
 if __name__ == '__main__':

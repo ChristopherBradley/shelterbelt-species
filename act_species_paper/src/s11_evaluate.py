@@ -27,8 +27,9 @@ def names(sch):
 
 def subsets(s):
     """Main test set: `checked`, the crowns whose name passes the leaf habit check (s02b). The others test how much the results
-    depend on that check: one register tree near the crown centre as well, the check made with Sentinel-2 or the aerial images, all crowns."""
-    d = {'checked': s.checked.values, 'checked_strict': (s.checked & s.strict).values, 'checked_s2': s.checked_s2.values}
+    depend on that check: only areas where at least 90 % of the neighbouring names pass as well (s02c), the check made with
+    Sentinel-2 or the aerial images, all crowns."""
+    d = {'checked': s.checked.values, 'checked_area': (s.checked & (s.near >= .9)).values, 'checked_s2': s.checked_s2.values}
     if 'checked_act' in s:
         d['checked_act'] = s.checked_act.values
     return {**d, 'all': np.ones(len(s), bool)}
@@ -143,6 +144,11 @@ def habit(s):
             for n in names(sch):
                 add(n, sch, (np.where(load(n, sch)[u.row][:, ev].sum(1) > .5, 'E', 'D') == u.call.values).astype(float), test)
     d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/leaf_habit_check.csv', index=False); print(d[d.split != 'lodo'].to_string())
+    q = pd.read_csv(f'{C.WORK}/labels/check_key3.csv'); q['call'] = [x for r in pd.read_csv(f'{OUT}/label_check_calls_round3.csv').calls for x in r.split()]    # round 3: pine or eucalypt
+    q['name'] = np.where(q.species == 'Pinus_radiata', 'P', 'E'); q.to_csv(f'{OUT}/label_check_pine.csv', index=False); print(pd.crosstab(q['name'], q.call)); u = q[q.call != 'X']; T = [dict(model='register', n=len(u), agree=(u['name'] == u.call).mean())]
+    for n in names('block'):
+        P = load(n, 'block')[u.row]; T.append(dict(model=n, n=len(u), agree=(np.where(P[:, np.isin(gen, ('Pinus', 'Cupressus'))].sum(1) > P[:, gen == 'Eucalyptus'].sum(1), 'P', 'E') == u.call).mean()))
+    T = pd.DataFrame(T).round(4); T.to_csv(f'{OUT}/pine_check.csv', index=False); print(T.to_string())
 
 
 if __name__ == '__main__':

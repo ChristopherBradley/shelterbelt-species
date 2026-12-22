@@ -5,7 +5,7 @@ register  offset of every Wayback release against the ACT aerial capture of 2024
 features  per crown and capture: mean red, green, blue inside the crown (the common recipe), texture statistics inside the
           crown, and for the aerial captures the crown mean after averaging the image to 3 m and 10 m cells.
 tensors   24 m x 24 m windows centred on the crown (224 px for the aerial captures, 112 px for Esri) and the crown mask.
-Usage: s08_highres.py register|features|tensors [act|esri]        (torch env: needs cv2)
+Usage: s08_highres.py register features:esri tensors:esri        (torch env: needs cv2)
 """
 import os
 import sys
@@ -59,7 +59,7 @@ def match(i):
 
 def register():
     s = grids.load_sample(7855); xy = np.c_[s.ux, s.uy]; d = pd.read_parquet(f'{C.WORK}/labels/esri_captures.parquet')
-    off = np.zeros((len(s), len(WB), 2), np.float32); peak = np.zeros((len(s), len(WB)), np.float32)
+    off = np.zeros((len(s), len(WB), 2), np.float32); peak = np.zeros((len(s), len(WB)), np.float32); filled = np.zeros(len(WB), int)
     for k, cap in enumerate(WB):
         with ProcessPoolExecutor(NW, initializer=init, initargs=('esri', cap)) as ex:
             S = np.stack(list(ex.map(match, range(len(s)), chunksize=100)))
@@ -70,10 +70,14 @@ def register():
             for j, i in enumerate(m):
                 Q = S[m[nb[j]]].mean(0); r, c = np.unravel_index(Q.argmax(), Q.shape); peak[i, k] = Q.max()
                 off[i, k] = c - 20, r - 20
+            edge = m[np.abs(off[m, k]).max(1) == 20]; good = np.setdiff1d(m, edge)          # no peak inside the search window: median of the nearest crowns with one
+            if len(edge) and len(good):
+                nb = cKDTree(xy[good]).query(xy[edge], k=min(40, len(good)))[1].reshape(len(edge), -1); off[edge, k] = np.median(off[good[nb], k], 1)
+            filled[k] += len(edge)
         m = np.hypot(*off[:, k].T) * MPP['esri']
         print(cap, 'median offset m', (np.median(off[:, k], 0) * MPP['esri']).round(2).tolist(), 'length p50 p90 max', np.percentile(m, [50, 90, 100]).round(2).tolist(),
-              'peak', np.median(peak[:, k]).round(3), flush=True)
-    np.savez_compressed(f'{C.WORK}/features/esri_offsets.npz', offset=off, peak=peak, captures=list(WB))
+              'peak', np.median(peak[:, k]).round(3), 'taken from neighbours', filled[k], flush=True)
+    np.savez_compressed(f'{C.WORK}/features/esri_offsets.npz', offset=off, peak=peak, filled=filled, captures=list(WB))
 
 
 def crown_mask(i):
@@ -143,5 +147,6 @@ def tensors(kind):
     A.flush(); B.flush(); np.save(f'{C.WORK}/chips/{kind}_ok.npy', ok)
 
 
-if __name__ == '__main__':
-    register() if sys.argv[1] == 'register' else {'features': features, 'tensors': tensors}[sys.argv[1]](sys.argv[2])
+if __name__ == '__main__':                                            # steps in order: register, features:act, tensors:esri ...
+    for a in sys.argv[1:]:
+        q, *k = a.split(':'); {'register': register, 'features': features, 'tensors': tensors}[q](*k)

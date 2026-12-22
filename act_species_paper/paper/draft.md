@@ -45,13 +45,13 @@ Table 1 lists the four sources, and Figure 2 shows one crown in each of them. Se
 | ACT aerial | 0.075 m | 3, visible | 7 surveys, 2024-2025 |
 | Esri satellite | 0.31 - 0.5 m | 3, visible | 8 releases, 2018-2025 |
 
-**Sentinel-2.** We used surface reflectance (NBART) from the Digital Earth Australia Collection 3 archive, with clouds and shadows removed using the Fmask layer (Qiu et al. 2019). The ten bands at 10 m and 20 m were sampled on a 10 m grid from @@S2N@@ scenes.
+**Sentinel-2.** We used surface reflectance (NBART) from the Digital Earth Australia Collection 3 archive, with clouds and shadows removed using the Fmask layer (Qiu et al. 2019). The ten bands at 10 m and 20 m were sampled on a 10 m grid from 144 scenes.
 
-**PlanetScope.** We used eight-band surface reflectance from the SuperDove satellites, with clouds removed using the Planet usable data mask. Up to eight of the clearest scenes per month were used at each of four sites, which gave @@PSN@@ scenes. Each scene was shifted by up to two whole pixels to the position with the largest contrast in vegetation index between crowns and their surroundings.
+**PlanetScope.** We used eight-band surface reflectance from the SuperDove satellites, with clouds removed using the Planet usable data mask. Up to eight of the clearest scenes per month were used at each of four sites, which gave 768 scenes. Each scene was shifted by up to two whole pixels to the position with the largest contrast in vegetation index between crowns and their surroundings.
 
 **ACT aerial.** The ACT Government publishes urban aerial surveys with 7.5 cm pixels through its ACTmapi service. We used the seven surveys from February, September and November 2024, and March, May, August and December 2025. The images are colour-balanced photographs, so brightness is not comparable between surveys.
 
-**Esri satellite.** We used eight releases of the Esri World Imagery Wayback archive between 2018 and 2026. These releases contain images from the WorldView-2, WorldView-3, GeoEye-1 and Legion satellites, taken on @@ESRIDATES@@. The newest release, from December 2026, contains aerial photographs over Canberra and was left out so that this series only contains satellite images.
+**Esri satellite.** We used eight releases of the Esri World Imagery Wayback archive between 2018 and 2026. These releases contain images from the WorldView-2, WorldView-3, GeoEye-1 and Legion satellites, taken between January 2018 and September 2025 for all but one crown. The newest release, from December 2026, contains aerial photographs over Canberra and was left out so that this series only contains satellite images.
 
 ![Figure 2](figures/fig2_example_crown.png)
 
@@ -81,7 +81,7 @@ For each crown we also calculated what its Sentinel-2 pixels contain. This inclu
 
 ### 3.4 Spatially separate testing
 
-All scores are for crowns in areas without training crowns. The main test divides the city into 2 km blocks, assigned to five folds with similar class shares, and holds out one fold at a time. The second test holds out one of six districts at a time. This test is harder because the planting history differs between districts, and some species are almost absent from some districts.
+The main test divides the city into 2 km blocks, assigned to five folds with similar class shares, and holds out one fold at a time. The second test holds out one of six districts at a time. This test is harder because the planting history differs between districts, and some species are almost absent from some districts.
 
 Scores were calculated from the pooled predictions of all held-out crowns. The main score is macro F1, which is the mean of the F1 scores of the classes. Predictions for genus and origin were made by summing the predicted probabilities of the species in each group. The 95% intervals were calculated by resampling whole 2 km blocks 1,000 times. The same resampled blocks were used for all sources, so differences between sources have their own intervals.
 
@@ -89,7 +89,13 @@ Two controls were included to show what can be predicted without imagery. The fi
 
 ### 3.5 Checking the species names
 
-@@LABELMETHOD@@
+A crown can carry the name of a neighbouring tree, or of a tree that has since been replaced. We therefore checked the register names against image sheets from the aerial surveys of November 2024 and August 2025. The species names were hidden during the checks. The calls were made by a vision language model (Claude, Anthropic) and have not yet been repeated by a person.
+
+Three sets of crowns were checked. The first set was 240 crowns drawn from the full sample, and the second was 240 crowns with a single register tree near the crown centre. Each of these crowns was called evergreen, deciduous or unclear. The third set was drawn after the screening described below, with 48 crowns named *Pinus radiata* and 48 crowns named as eucalypts. Each of these crowns was called pine, eucalypt or unclear.
+
+The seasonal change of each crown was used to screen all names. We calculated the difference between summer and winter NDVI from the PlanetScope series, and set one threshold using the first set of crowns. The second set was used to test the rule. A crown was kept when the rule agreed with the leaf habit of its register name. All models were trained on the kept crowns, and the main scores are for the kept crowns.
+
+This screening could favour PlanetScope, because it uses PlanetScope images. We therefore calculated the scores again for four other sets of test crowns. Two sets were screened with Sentinel-2 NDVI and with the change in greenness between the two aerial surveys. One set only included the areas where at least 90% of the 30 nearest named crowns also passed the screening. The last set was all 20,135 crowns without screening.
 
 ## 4. Results
 

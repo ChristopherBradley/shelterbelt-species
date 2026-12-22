@@ -15,7 +15,8 @@ SUFFIX = '' if TRAIN == 'checked' else f'_tr{TRAIN}'
 
 def sample():
     s = pd.read_parquet(f'{C.WORK}/labels/sample.parquet'); f = f'{C.WORK}/labels/name_quality.parquet'
-    return s.merge(pd.read_parquet(f), on='row') if os.path.exists(f) else s
+    s = s.merge(pd.read_parquet(f), on='row') if os.path.exists(f) else s; f = f'{C.WORK}/labels/area_reliability.parquet'
+    return s.merge(pd.read_parquet(f)[['row', 'near']], on='row') if os.path.exists(f) else s
 
 
 def classes(s):

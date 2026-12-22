@@ -1,6 +1,6 @@
 # Status: ACT four-source tree species paper
 
-Updated 2026-12-22 21:22 AEDT.
+Updated 2026-12-22 21:58 AEDT.
 
 ## Main finding so far: the register names are the weak point
 - A blind look at 480 crowns in spring and winter aerial images found that 24 % have a leaf habit that contradicts the
@@ -25,16 +25,21 @@ Updated 2026-12-22 21:22 AEDT.
 - [x] Old repos inspected (verdict goes in the final report)
 - [x] Introduction, data and methods drafted in paper/draft.md
 
+- [x] Satellite models retrained on the screened names (macro F1 for 24 species, held-out 2 km blocks): PlanetScope 0.51 and
+  Sentinel-2 0.41 to 0.45 depending on the model, coordinates only 0.06
+- [x] Third label check: 18 of 43 screened crowns named Pinus radiata look like eucalypts, so wrong names remain inside the
+  evergreen group and all species scores are lower bounds
+
 ## Running
 | job | id | what |
 |---|---|---|
-| asp_act1, asp_act2 | 187406197, 187406198 | ACT aerial crown chips (copyq), expected to finish about 22:20 |
-| asp_esri | 187406199 | Esri Wayback crown chips (copyq) |
-| asp_ctl, asp_main, asp_abl, asp_dts | 187409660-663 | satellite models with the common classifier, retrained on the screened names |
-| asp_pscnn | 187409516 | PlanetScope temporal network (1 GPU) |
+| asp_act1 | 187406197 | last ACT aerial capture (2024-09), expected about 22:15 |
+| asp_hresri | 187410682 | Esri registration, crown statistics and network inputs |
+| asp_embE, asp_ftE01 | 187410686, 187410687 | Esri image networks (1 GPU each), start after asp_hresri |
 
 ## SU used
-140 SU so far (budget 3,000).
+See the end of this file for the last count. Budget 3,000.
 
 ## Next
-Aerial and Esri models, image networks (GPU), figures, results text.
+ACT aerial models, remaining GPU folds, figures, results text.
+SU at 21:58: 280.01
