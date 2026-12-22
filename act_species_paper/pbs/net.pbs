@@ -1,0 +1,18 @@
+#!/bin/bash
+#PBS -N asp_net
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1
+#PBS -l mem=4GB
+#PBS -l jobfs=5GB
+#PBS -l walltime=10:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_species_paper/logs/
+# Download step (copyq has internet): qsub -N name -v CMD="s05_tiles.py act" pbs/net.pbs
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh; conda activate shelterbelts
+cd /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/src
+L=/scratch/xe2/cb8590/act_species_paper/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log
+echo "CMD: $CMD  host $(hostname)  $(date)"
+python -u $CMD > $L 2>&1; rc=$?; tail -30 $L; echo "exit $rc $(date)"; exit $rc

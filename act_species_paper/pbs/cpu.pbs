@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N asp
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=4
+#PBS -l mem=32GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2+gdata/ka08
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_species_paper/logs/
+# Generic CPU step: qsub -N name -v CMD="s01_crown_table.py",ENVN=shelterbelts pbs/cpu.pbs   (ENVN: a conda env, or torch)
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+if [ "${ENVN:-shelterbelts}" = torch ]; then source /g/data/xe2/John/geospatenv/bin/activate
+else source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh; conda activate ${ENVN:-shelterbelts}; fi
+cd /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/src
+echo "CMD: $CMD  host $(hostname)  $(date)"
+python -u $CMD > /scratch/xe2/cb8590/act_species_paper/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log 2>&1
+rc=$?; tail -40 /scratch/xe2/cb8590/act_species_paper/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log; echo "exit $rc $(date)"; exit $rc
