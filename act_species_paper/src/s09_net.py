@@ -186,13 +186,16 @@ class TempCNN(nn.Module):
         return self.h(self.f(x))
 
 
-def series(src, epochs=40, bs=128, seeds=3):
+def series(src, epochs=40, bs=128, seeds=3, ctx=False):
     import pandas as pd
     from s07_tabular import indices
     s = E.sample(); X, b = (np.load(f'{W}/features/s2_monthly_reg.npz')['X'], C.S2_BANDS) if src == 's2' else (np.load(f'{W}/features/ps_monthly.npz')['X3'], C.PS_BANDS)
-    X = np.concatenate([X, indices(X, b)], -1); n, T, c = X.shape; miss = np.isnan(X[..., :1]); t = np.arange(T)
+    X = np.concatenate([X, indices(X, b)], -1)
+    if ctx:                                                            # the same bands and indices for the pixels around the crown (s04b)
+        q = np.load(f'{W}/features/{src}_monthly_ctx.npz')['X']; X = np.concatenate([X, q, indices(q, b)], -1)
+    n, T, c = X.shape; miss = np.isnan(X[..., :1]); t = np.arange(T)
     Z = pd.DataFrame(X.transpose(1, 0, 2).reshape(T, -1)).interpolate(limit_direction='both').values.reshape(T, n, c).transpose(1, 0, 2); Z = np.where(np.isnan(Z), np.nanmean(Z, 0)[None], Z)
-    sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); yt = torch.tensor(y, device=DEV); f = f'{W}/preds/scores_series.json'; R = json.load(open(f)) if os.path.exists(f) else {}
+    sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); yt = torch.tensor(y, device=DEV); f = f'{W}/preds/scores_series{"_ctx_" + src if ctx else str()}.json'; R = json.load(open(f)) if os.path.exists(f) else {}
     for sch in ('block', 'lodo'):
         g = E.groups(s, sch); P = np.zeros((len(s), len(sp)), np.float32)
         for k in np.unique(g):
@@ -208,13 +211,15 @@ def series(src, epochs=40, bs=128, seeds=3):
                 with torch.no_grad():
                     P[te] += m(V[torch.tensor(te, device=DEV)]).softmax(1).cpu().numpy() / seeds
             print(src, sch, k, 'done', flush=True)
-        R[f'{src}_tcnn__{sch}'] = E.save(f'{src}_tcnn', P, s, sch); json.dump(R, open(f, 'w'), indent=1)
+        R[f'{src}_tcnn{"_ctx" * ctx}__{sch}'] = E.save(f'{src}_tcnn{"_ctx" * ctx}', P, s, sch); json.dump(R, open(f, 'w'), indent=1)
 
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'fine':
         fine(a[1], a[2], [int(v) for v in a[3:]])
+    elif a[0] == 'series_ctx':
+        series(a[1], ctx=True)
     elif a[0] == 'probe':
         for part in a[2:]:
             probe(a[1], part)

@@ -1,6 +1,6 @@
 # Status: ACT four-source tree species paper
 
-Updated 2026-12-23 00:15 AEDT. The full draft exists: paper/draft.md (figures in paper/figures). Two numbers for held-out
+Updated 2026-12-23 00:50 AEDT. The full draft exists: paper/draft.md (figures in paper/figures). Two numbers for held-out
 districts wait for the last GPU folds.
 
 ## Results
@@ -21,6 +21,8 @@ Macro F1 for 24 species in held-out 2 km blocks, on crowns whose register name p
 - Dates and bands matter more than pixel size when only crown mean colour is used. Crown size matters little above 100 m2.
 - One aerial survey (May 2025) with a frozen image network scores 0.43, as good as 24 months of Sentinel-2 with the common
   classifier.
+- Giving the satellite networks the pixels around the crown (as the image networks have) adds under 0.01, so the lead of the
+  aerial images holds.
 
 ## Running
 | job | id | what |
@@ -29,7 +31,7 @@ Macro F1 for 24 species in held-out 2 km blocks, on crowns whose register name p
 | asp_lE45 | 187417121 | Esri image network, district folds 4-5 (running) |
 
 ## SU used
-727.91 SU at 00:15 (budget 3,000).
+847 SU at 00:50 (budget 3,000).
 
 ## Outputs
 - /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/paper: draft.md, figures, numbers.csv (source of each number)

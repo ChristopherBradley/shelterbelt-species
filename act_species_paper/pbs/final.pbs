@@ -1,0 +1,21 @@
+#!/bin/bash
+#PBS -N asp_final
+#PBS -P xe2
+#PBS -q express
+#PBS -l ncpus=4
+#PBS -l mem=16GB
+#PBS -l walltime=00:40:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_species_paper/logs/
+# Final evaluation from the saved predictions: fused predictions, all tables, figures and the filled draft
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh; conda activate shelterbelts
+cd /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/src; L=/scratch/xe2/cb8590/act_species_paper/logs/live_asp_final
+python -W ignore -u s11_evaluate.py fusion scores paired classes > $L.1.log 2>&1 &
+python -W ignore -u s11_evaluate.py purity > $L.2.log 2>&1 &
+wait
+python -W ignore -u s11_evaluate.py habit agreement distance names_summary evergreen_origin > $L.3.log 2>&1
+python -u s13_figures.py main ablation dates purity species confusion fusion phenology testsets highres > $L.4.log 2>&1
+python -u s15_export.py > $L.5.log 2>&1; python -u s14_fill.py > $L.6.log 2>&1
+tail -n 4 $L.?.log; echo "exit 0 $(date)"

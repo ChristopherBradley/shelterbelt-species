@@ -63,7 +63,7 @@ PAIRS = [('ps_all', 's2_all'), ('act_mean', 's2_all'), ('esri_mean', 's2_all'), 
          ('act_mean_3m', 'act_mean'), ('act_mean_10m', 'act_mean'), ('ps_rgb_actdates', 'act_mean'), ('ps_rgb_actdates', 'act_mean_3m'), ('s2_rgb_actdates', 'act_mean_10m'), ('ps_ms_actdates', 'ps_rgb_actdates'),
          ('s2_ms_actdates', 's2_rgb_actdates'), ('ps_all', 'ps_ms_actdates'), ('s2_all', 's2_ms_actdates'), ('ps_rgb_all', 'ps_rgb_actdates'), ('s2_vnir_all', 's2_all'), ('ps_vnir_all', 's2_vnir_all'),
          ('act_ft', 'ps_tcnn'), ('act_ft', 's2_tcnn'), ('act_ft', 'esri_ft'), ('ps_tcnn', 's2_tcnn'), ('ps_tcnn', 'ps_all'), ('s2_tcnn', 's2_all'), ('act_ft', 'act_mean'), ('esri_ft', 'esri_mean'), ('act_ft', 'act_dino_crown'),
-         ('esri_ft', 'ps_tcnn'), ('esri_ft', 's2_tcnn'), ('act_dino_crown', 'act_dino_outside'), ('esri_dino_crown', 'esri_dino_outside'), ('act_tex', 'act_mean'), ('esri_tex', 'esri_mean'), ('act_dino_crown', 'esri_dino_crown'), ('act_tex', 'esri_tex'), ('act_dino_crown', 'ps_tcnn'), ('act_dino_outside', 'esri_dino_outside')]
+         ('esri_ft', 'ps_tcnn'), ('esri_ft', 's2_tcnn'), ('act_dino_crown', 'act_dino_outside'), ('esri_dino_crown', 'esri_dino_outside'), ('act_tex', 'act_mean'), ('esri_tex', 'esri_mean'), ('act_dino_crown', 'esri_dino_crown'), ('act_tex', 'esri_tex'), ('act_dino_crown', 'ps_tcnn'), ('act_dino_outside', 'esri_dino_outside'), ('s2_tcnn_ctx', 's2_tcnn'), ('ps_tcnn_ctx', 'ps_tcnn'), ('act_ft', 'ps_tcnn_ctx'), ('act_ft', 's2_tcnn_ctx'), ('esri_ft', 'ps_tcnn_ctx'), ('esri_ft', 's2_tcnn_ctx'), ('ps_tcnn_ctx', 's2_tcnn_ctx')]
 
 
 def paired(s0):
@@ -119,7 +119,7 @@ def purity(s0):
     m = pd.read_parquet(f'{C.WORK}/features/mixed.parquet'); s = s0.merge(m, on='row'); keep = s.checked.values; s = s[keep].reset_index(drop=True); s['other_canopy'] = s.canopy10 - s.same10; s['neighbour_same'] = s.same10 - s.own10; R = []
     pd.DataFrame([dict(item=k, mean=s[k].mean(), median=s[k].median(), whole_pixel_share=(s[k] >= .99).mean()) for k in ('own10', 'same10', 'canopy10', 'own3', 'area_m2')]).round(4).to_csv(f'{OUT}/mixed_summary.csv', index=False)
     use = [n for n in ('s2_all', 'ps_all', 'ps10_all', 'act_mean', 'esri_mean', 's2_tcnn', 'ps_tcnn', 'act_ft', 'esri_ft', 'act_mean_10m', 'act_mean_3m', 'act_dino_crown', 'act_dino_outside') if os.path.exists(f'{C.WORK}/preds/{n}__block.npz')]
-    b, bi = np.unique(s.block, return_inverse=True); rng = np.random.default_rng(C.SEED); W = [np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b))[bi] for _ in range(500)]
+    b, bi = np.unique(s.block, return_inverse=True); rng = np.random.default_rng(C.SEED); W = [np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b))[bi] for _ in range(1000)]
     cw = (1 / s.groupby('species').row.transform('size')).values
     for var in ('area_m2', 'own10', 'neighbour_same', 'other_canopy', 'knn_purity'):
         # quintiles inside each class, so every bin has the same class mix

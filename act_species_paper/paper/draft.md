@@ -75,7 +75,9 @@ Two classifiers were used for each source. The first is a common classifier, whi
 
 The second is a stronger model suited to each source, which we call the best model. These models were chosen before the image networks were evaluated. For Sentinel-2 and PlanetScope, we used a temporal convolutional network on the 24 monthly values (Pelletier et al. 2019), averaged over three training runs. For the aerial and Esri images, we used a ConvNeXt-Tiny image network (Liu et al. 2022) pretrained on ImageNet-22k. The network was fine-tuned on 24 m windows centred on each crown, with the crown outline as a fourth input channel. The features of all dates were combined with learned weights to give one prediction per crown. To combine sources, we averaged the class probabilities of their best models with equal weights.
 
-We also trained a linear classifier on features from a frozen DINOv2 vision transformer (Oquab et al. 2023, Darcet et al. 2023) for the aerial and Esri images. These features were averaged separately over the crown and over its surroundings. The surroundings model shows how much can be predicted from the street, verge and neighbouring trees without the crown itself. A third simple test added statistics of crown texture and shade to the inputs of the common classifier.
+We also trained a linear classifier on features from a frozen DINOv2 vision transformer (Oquab et al. 2023, Darcet et al. 2023) for the aerial and Esri images. These features were averaged separately over the crown and over its surroundings. The surroundings model shows how much can be predicted from the street, verge and neighbouring trees without the crown itself. Another test added statistics of crown texture and shade to the inputs of the common classifier.
+
+The image networks could also use the area around the crown, while the satellite networks only used the crown values. We therefore trained the satellite networks again with the mean of the pixels in the rest of the same 24 m window as extra inputs.
 
 ### 3.3 Separating pixel size, bands and dates
 
@@ -160,6 +162,8 @@ The species of the neighbouring trees mattered more. Sentinel-2 accuracy was 17%
 The mean colour of a crown gave the same species score for the aerial and Esri images (Figure 8). Adding statistics of texture and shade raised the score to 0.43 for the aerial images and 0.42 for Esri. Features from the frozen network inside the crown raised the aerial score further to 0.51, but the Esri score stayed at 0.42. The finer pixels of the aerial images therefore had a clear benefit only when the model could use small patterns such as branching. Fine-tuning closed part of this gap, because it raised the Esri score to 0.51.
 
 The surroundings were also informative. A model that used only the features outside the crown scored 0.48 with the aerial images, which is 0.03 lower than the model inside the crown. Its accuracy was 22% higher for the fifth of crowns with the most neighbours of the same class than for the fifth with the fewest. Most of this information is therefore likely to come from neighbouring trees of the same species, along with the type of street or park. The two sets of features are not fully separate, because the network relates all parts of the window to each other.
+
+The surroundings do not explain why the aerial images were better than the satellites. Adding the pixels around the crown only raised the species score from 0.484 to @@S s2_tcnn_ctx block species .3f@@ for Sentinel-2 and from 0.510 to @@S ps_tcnn_ctx block species .3f@@ for PlanetScope. The aerial images were still @@D act_ft ps_tcnn_ctx block species +@@ higher than PlanetScope (95% interval @@DL act_ft ps_tcnn_ctx block species@@ to @@DH act_ft ps_tcnn_ctx block species@@).
 
 ![Figure 8](figures/fig8_high_resolution.png)
 
