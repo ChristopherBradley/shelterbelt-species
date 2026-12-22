@@ -115,6 +115,18 @@ def purity(s0):
                     i = q == k; w = cw * i; bs = [np.sum(w * v * ok) / np.sum(w * v) for v in W]
                     R.append(dict(variable=var, bin=k, bin_median=s[var][i].median(), model=n, level=lev, balanced_accuracy=np.sum(w * ok) / w.sum(), lo=np.percentile(bs, 2.5), hi=np.percentile(bs, 97.5), n=int(i.sum())))
     pd.DataFrame(R).round(4).to_csv(f'{OUT}/purity_bins.csv', index=False)
+    # change from the lowest to the highest fifth, and how much larger that change is than for the aerial model of the same kind
+    T = []; ref = {'act_mean': ('s2_all', 'ps_all', 'ps10_all', 'esri_mean', 'act_mean_10m', 'act_mean_3m'), 'act_ft': ('s2_tcnn', 'ps_tcnn', 'esri_ft')}
+    for var in ('area_m2', 'own10', 'neighbour_same', 'other_canopy', 'knn_purity'):
+        q = s.groupby('species')[var].transform(lambda v: pd.qcut(v.rank(method='first'), 5, labels=False)).values; D = {}
+        for n in use:
+            ok = (E.to_levels(load(n, 'block'), s0)['species'][keep] == s.species.values).astype(float); f = lambda w: [np.sum(w * cw * (q == k) * ok) / np.sum(w * cw * (q == k)) for k in (0, 4)]
+            a = f(1.); b_ = np.array([f(v) for v in W]); D[n] = a[1] - a[0], b_[:, 1] - b_[:, 0]; T.append(dict(variable=var, model=n, minus='', change=D[n][0], lo=np.percentile(D[n][1], 2.5), hi=np.percentile(D[n][1], 97.5)))
+        for r, ms in ref.items():
+            for n in ms:
+                if r in D and n in D:
+                    T.append(dict(variable=var, model=n, minus=r, change=D[n][0] - D[r][0], lo=np.percentile(D[n][1] - D[r][1], 2.5), hi=np.percentile(D[n][1] - D[r][1], 97.5)))
+    T = pd.DataFrame(T).round(4); T.to_csv(f'{OUT}/purity_change.csv', index=False); print(T.to_string())
 
 
 EVERGREEN = ('Eucalyptus', 'Casuarina', 'Pinus', 'Cupressus')

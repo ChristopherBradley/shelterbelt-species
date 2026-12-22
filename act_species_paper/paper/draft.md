@@ -55,7 +55,7 @@ Table 1 lists the four sources, and Figure 2 shows one crown in each of them. Se
 
 ![Figure 2](figures/fig2_example_crown.png)
 
-**Figure 2.** One @@EXAMPLE@@ crown (yellow outline) on five dates in each image source. Sentinel-2 and PlanetScope are shown in natural colour. Images: Copernicus Sentinel data processed by Geoscience Australia, Planet Labs PBC, Esri, Vantor, Earthstar Geographics and the GIS User Community, and ACT Government.
+**Figure 2.** One *Quercus palustris* crown (yellow outline) on five dates in each image source. Sentinel-2 and PlanetScope are shown in natural colour. Images: Copernicus Sentinel data processed by Geoscience Australia, Planet Labs PBC, Esri, Vantor, Earthstar Geographics and the GIS User Community, and ACT Government.
 
 ## 3. Methods
 
@@ -63,7 +63,7 @@ Table 1 lists the four sources, and Figure 2 shows one crown in each of them. Se
 
 Each crown was represented by the same outline in all four sources. For Sentinel-2 and PlanetScope, the crown value in each band was the mean of the pixels touching the crown, weighted by the area of overlap. Each month was then summarised by the median of its clear scenes. For the aerial and Esri images, the crown value was the mean of all pixels inside the outline.
 
-The Esri images are not aligned to the lidar crowns, and the offset changes between capture dates. We measured the offset of each date by matching its edges to those in the November 2024 aerial survey. The matching was averaged over the 40 nearest crowns with the same capture date. The median offset was between @@OFFMIN@@ m and @@OFFMAX@@ m for the eight releases, and the crown outlines were shifted accordingly.
+The Esri images are not aligned to the lidar crowns, and the offset changes between capture dates. We measured the offset of each date by matching its edges to those in the November 2024 aerial survey. The matching was averaged over the 40 nearest crowns with the same capture date. @@OFF@@, and the crown outlines were shifted accordingly.
 
 ### 3.2 Classifiers
 

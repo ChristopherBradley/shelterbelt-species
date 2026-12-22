@@ -66,9 +66,11 @@ def bootstrap(preds, s, level, n=1000, seed=C.SEED):
     preds: {name: predicted labels}. Returns {name: array of n macro F1}."""
     u, y = np.unique(s[level], return_inverse=True); b, bi = np.unique(s.block, return_inverse=True)
     rng = np.random.default_rng(seed); W = np.stack([np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b)) for _ in range(n)])
-    out = {}
+    out = {}; nb, nc = len(b), len(u); count = lambda i, c: np.bincount(bi[i] * nc + c, minlength=nb * nc).reshape(nb, nc).astype(float)
+    A = W @ count(slice(None), y)                                     # crowns per class in every draw
     for k, p in preds.items():
-        pi = np.searchsorted(u, p); out[k] = np.array([macro_f1_counts(y, pi, len(u), w[bi].astype(float)) for w in W])
+        pi = np.searchsorted(u, p); T, Q = W @ count(y == pi, y[y == pi]), W @ count(slice(None), pi); f = 2 * T / np.maximum(A + Q, 1e-9)
+        out[k] = np.where(A > 0, f, 0).sum(1) / (A > 0).sum(1)
     return out
 
 

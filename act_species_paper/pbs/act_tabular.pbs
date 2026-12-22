@@ -1,0 +1,20 @@
+#!/bin/bash
+#PBS -N asp_tabA
+#PBS -P xe2
+#PBS -q express
+#PBS -l ncpus=24
+#PBS -l mem=48GB
+#PBS -l jobfs=5GB
+#PBS -l walltime=01:30:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_species_paper/logs/
+# Everything with the common classifier that needs the aerial crown statistics, plus the name screening with the aerial images
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0 NT=6
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh; conda activate species
+cd /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/src; L=/scratch/xe2/cb8590/act_species_paper/logs/live_asp_tabA
+python -u s07_tabular.py main --only act_mean act_tex > ${L}_main.log 2>&1 &
+python -u s07_tabular.py ablate --only act_mean_3m act_mean_10m > ${L}_ablate.log 2>&1 &
+python -u s07_tabular.py dates --schemes block --only dates_act_1 dates_act_2 dates_act_4 dates_act_7 > ${L}_dates.log 2>&1 &
+python -u s07_tabular.py main --only esri_mean act_mean --schemes random > ${L}_random.log 2>&1 &
+wait; tail -n 3 ${L}_*.log; echo "exit $? $(date)"

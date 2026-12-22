@@ -78,19 +78,19 @@ def fig_example(row=None):
         a.plot(*xy.T, color='#ffe600', lw=1); a.set_title(title, fontsize=7, pad=2); a.set_xticks([]); a.set_yticks([])
     def crop(path, bands, scale):
         with rasterio.open(path) as r:
-            w = from_bounds(cx - h, cy - h, cx + h, cy + h, r.transform); c0, r0 = int(np.floor(w.col_off)), int(np.floor(w.row_off)); n = int(np.ceil(2 * h / r.res[0])) + 1
+            w = from_bounds(cx - h, cy - h, cx + h, cy + h, r.transform); c0, r0 = int(np.floor(w.col_off)), int(np.floor(w.row_off)); n = int(np.ceil(2 * h / r.res[0])) + 5; c0 -= 2; r0 -= 2
             a = r.read(bands, window=((r0, r0 + n), (c0, c0 + n))).astype(float); t = r.transform
-        return np.clip(a.transpose(1, 2, 0) / scale, 0, 1) ** .7, (t.c + c0 * t.a, t.c + (c0 + n) * t.a, t.f + (r0 + n) * t.e, t.f + r0 * t.e)
+        return np.clip(a.transpose(1, 2, 0) / scale, 0, 1) ** .8, (t.c + c0 * t.a, t.c + (c0 + n) * t.a, t.f + (r0 + n) * t.e, t.f + r0 * t.e)
     S = {}; [S.setdefault(k[0][:7], []).append((k, v)) for k, v in S2.scenes()]
-    site = next(k for k, b in C.PS_SITE_BOX.items() if b[0] + 60 < cx < b[2] - 60 and b[1] + 60 < cy < b[3] - 60); Z = np.load(f'{C.WORK}/features/ps_{site}.npz'); j = int(np.nonzero(Z['rows'] == row)[0][0]); dirs = dict(P.list_scenes(site))
-    X = np.load(f'{C.WORK}/features/s2_scenes.npz'); okd = {d for d, v in zip(X['dates'], X['X'][:, row, 0]) if np.isfinite(v)}
+    site, Z, j = max(((k, z, int(np.nonzero(z['rows'] == row)[0][0])) for k in C.PS_SITE_BOX for z in [np.load(f'{C.WORK}/features/ps_{k}.npz')] if (z['rows'] == row).any()), key=lambda q: np.isfinite(q[1]['X3'][:, q[2], 0]).sum()); dirs = dict(P.list_scenes(site))
+    X = np.load(f'{C.WORK}/features/s2_scenes.npz'); red = {d: v for d, v in zip(X['dates'], X['X'][:, row, 2]) if np.isfinite(v)}; near = lambda q: sorted(q, key=lambda x: abs(x[1] - np.median([y[1] for y in q])))[0][0]
     for k, m in enumerate(mon):
-        (date, sat), v = next(x for x in S[m] if x[0][0] in okd); d = v[0][1] if cy < 6099900 else v[-1][1]
-        import glob
-        ims = [crop(glob.glob(d + f'/*nbart*_{b}.tif')[0], [1], 1700)[0][..., 0] for b in ('band04', 'band03', 'band02')]; ext = crop(glob.glob(d + '/*nbart*_band04.tif')[0], [1], 1700)[1]
+        date = near([(x[0][0], red[x[0][0]]) for x in S[m] if x[0][0] in red]); v = [y for x in S[m] if x[0][0] == date for y in x[1]]; import glob
+        d = max((x[1] for x in v), key=lambda x: crop(glob.glob(x + '/*nbart*_band04.tif')[0], [1], 1e4)[0].min())      # the granule that covers the window
+        ims = [crop(glob.glob(d + f'/*nbart*_{b}.tif')[0], [1], 2400)[0][..., 0] for b in ('band04', 'band03', 'band02')]; ext = crop(glob.glob(d + '/*nbart*_band04.tif')[0], [1], 1700)[1]
         draw(ax[0, k], np.dstack(ims), ext, date)
-        q = next(i for i, st in enumerate(Z['stems']) if st.startswith(m.replace('-', '')) and np.isfinite(Z['X3'][i, j, 0]) and abs(Z['shift'][i]).max() == 0); st = str(Z['stems'][q])
-        im, ext = crop(f'{dirs[st]}/{st}{P.SUF}', [6, 4, 2], 1700); draw(ax[1, k], im, ext, f'{st[:4]}-{st[4:6]}-{st[6:8]}')
+        q = near([(i, Z['X3'][i, j, 5]) for i, st in enumerate(Z['stems']) if st.startswith(m.replace('-', '')) and np.isfinite(Z['X3'][i, j, 0])]); st = str(Z['stems'][q]); dx, dy = (3 * int(v) for v in Z['shift'][q])
+        im, e = crop(f'{dirs[st]}/{st}{P.SUF}', [6, 4, 2], 2400); ext = (e[0] - dx, e[1] - dx, e[2] + dy, e[3] + dy); draw(ax[1, k], im, ext, f'{st[:4]}-{st[4:6]}-{st[6:8]}')
     for r, (kind, caps) in enumerate((('esri', esr), ('act', act))):
         for k, c in enumerate(caps):
             z = chips.Chips(kind, c); im = z.image(row); p = z.polygon(row, geom); mpp = .24370 if kind == 'esri' else .0746455; o = off['offset'][row, list(WB).index(c)] if kind == 'esri' else (0, 0)
@@ -173,8 +173,8 @@ def fig_purity():
             q = d[(d.variable == v) & (d.model == m) & (d.level == 'species')].sort_values('bin')
             if len(q):
                 a.fill_between(q.bin_median, q.lo, q.hi, color=COL[k], alpha=.10, lw=0); a.plot(q.bin_median, q.balanced_accuracy, ls, color=COL[k], marker=MARK[k], ms=4.5, lw=1.8, mfc=COL[k] if ls == '-' else 'white', label=NAME[k] + (' averaged to 10 m' if ls == '--' else '')); ends[m] = q.balanced_accuracy.mean()
-        a.grid(axis='y', color=GRID, lw=.6); a.set_xlabel(t); a.set_ylim(0, None)
-    ax[0].set_ylabel('Balanced accuracy, species (24)'); h, l = ax[0].get_legend_handles_labels(); f.legend(h, l, ncol=5, loc='lower center', bbox_to_anchor=(.5, -.14), fontsize=7, columnspacing=1.2, handletextpad=.4); save(f, 'fig7_crown_size_and_mixing')
+        a.grid(axis='y', color=GRID, lw=.6); a.set_xlabel(t); a.set_ylim(0, .62)
+    ax[0].set_ylabel('Balanced accuracy, species (24)'); h, l = ax[0].get_legend_handles_labels(); o = np.argsort([-v for v in ends.values()]); h, l = [h[i] for i in o], [l[i] for i in o]; f.legend(h, l, ncol=5, loc='lower center', bbox_to_anchor=(.5, -.14), fontsize=7, columnspacing=1.2, handletextpad=.4); save(f, 'fig7_crown_size_and_mixing')
 
 
 def fig_species():
@@ -215,12 +215,13 @@ def fig_fusion():
 
 
 def fig_phenology():
-    s = pd.read_parquet(f'{C.WORK}/labels/sample.parquet'); z = np.load(f'{C.WORK}/features/ps_monthly.npz')['X3']; y = np.load(f'{C.WORK}/features/s2_monthly.npz')['X']; f, ax = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True, gridspec_kw=dict(wspace=.06))
+    import evalu as E
+    s = E.sample(); z = np.load(f'{C.WORK}/features/ps_monthly.npz')['X3']; y = np.load(f'{C.WORK}/features/s2_monthly.npz')['X']; f, ax = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True, gridspec_kw=dict(wspace=.06))
     G = [('Eucalyptus', '#008a17'), ('Casuarina', '#00b894'), ('Pinus', '#257de0'), ('Quercus', '#f47230'), ('Fraxinus', '#f2a600'), ('Platanus', '#6a4ce2')]
     for a, x, r, n, t in ((ax[0], y, 2, 6, 'Sentinel-2'), (ax[1], z, 5, 7, 'PlanetScope')):
         v = (x[..., n] - x[..., r]) / (x[..., n] + x[..., r]); last = []
         for g, c in G:
-            m = np.nanmedian(v[(s.genus == g).values], 0); a.plot(range(24), m, color=c, lw=1.8, label=g); last.append(m[6] + m[18])
+            m = np.nanmedian(v[((s.genus == g) & s.checked).values], 0); a.plot(range(24), m, color=c, lw=1.8, label=g); last.append(m[6] + m[18])
         a.set_title(t, fontsize=8); a.grid(axis='y', color=GRID, lw=.6); a.set_xticks(range(0, 24, 3)); a.set_xticklabels([C.MONTHS[i] for i in range(0, 24, 3)], rotation=45, ha='right'); o = np.argsort(last)[::-1]
     ax[0].set_ylabel('NDVI, median crown'); h, l = ax[1].get_legend_handles_labels(); ax[1].legend([h[i] for i in o], [l[i] for i in o], loc='center left', bbox_to_anchor=(1, .5), fontsize=7); save(f, 'figA1_phenology')
 
