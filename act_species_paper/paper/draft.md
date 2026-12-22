@@ -4,7 +4,11 @@ Draft of 23 December 2026. Authors, affiliations and acknowledgements to be adde
 
 ## Abstract
 
-@@ABSTRACT@@
+Tree species maps can keep city tree registers up to date, but it is unclear which images are best for making them. We compared Sentinel-2 (10 m), PlanetScope (3 m), aerial surveys (7.5 cm) and sub-metre Esri satellite images on the same tree crowns in Canberra, Australia. The 20,135 crowns had names from the ACT Government tree register, in 24 classes and 15 genera. All models were tested in 2 km blocks and in districts without training trees.
+
+The images contradicted the leaf habit of 24% of the 465 names that were checked, so we used the seasonal change in greenness to screen all names. On the crowns that passed, the best models had macro F1 scores for species of 0.55 for the aerial images, 0.51 for PlanetScope, 0.51 for Esri and 0.48 for Sentinel-2. Averaging the predictions of all four sources raised the score to 0.59. Crown coordinates alone scored 0.06. All sources separated native from exotic trees with a score of at least 0.93, although this was harder within the evergreen trees.
+
+Spectral bands and the number of dates mattered more than pixel size when only the mean colour of a crown was used. The aerial images were best because an image network could use the pattern of the crown, and one autumn survey was as good as 24 months of Sentinel-2 with a simple classifier. Crown size had little effect for these mature trees, but neighbours of the same species raised the accuracy of Sentinel-2. We recommend checking register names against seasonal greenness before they are used to train or test species maps.
 
 ## 1. Introduction
 
@@ -69,9 +73,9 @@ The Esri images are not aligned to the lidar crowns, and the offset changes betw
 
 Two classifiers were used for each source. The first is a common classifier, which is identical for all sources and uses only the crown means of each date. It is a gradient boosted tree model (LightGBM, Ke et al. 2017) with 200 rounds, 31 leaves and class weights that give each class the same total weight. The inputs are the bands of every date, along with normalised differences between bands such as the normalised difference vegetation index (NDVI).
 
-The second is a stronger model suited to each source, which we call the best model. These models were chosen before the image networks were evaluated. For Sentinel-2 and PlanetScope, we used a temporal convolutional network on the 24 monthly values (Pelletier et al. 2019), averaged over three training runs. For the aerial and Esri images, we used a ConvNeXt-Tiny image network (Liu et al. 2022) pretrained on ImageNet. The network was fine-tuned on 24 m windows centred on each crown, with the crown outline as a fourth input channel. The features of all dates were combined with learned weights to give one prediction per crown.
+The second is a stronger model suited to each source, which we call the best model. These models were chosen before the image networks were evaluated. For Sentinel-2 and PlanetScope, we used a temporal convolutional network on the 24 monthly values (Pelletier et al. 2019), averaged over three training runs. For the aerial and Esri images, we used a ConvNeXt-Tiny image network (Liu et al. 2022) pretrained on ImageNet-22k. The network was fine-tuned on 24 m windows centred on each crown, with the crown outline as a fourth input channel. The features of all dates were combined with learned weights to give one prediction per crown. To combine sources, we averaged the class probabilities of their best models with equal weights.
 
-We also trained a linear classifier on features from a frozen DINOv2 vision transformer (Oquab et al. 2023) for the aerial and Esri images. These features were averaged separately over the crown and over its surroundings. The surroundings model shows how much can be predicted from the street, verge and neighbouring trees without the crown itself. A third simple test added statistics of crown texture and shade to the inputs of the common classifier.
+We also trained a linear classifier on features from a frozen DINOv2 vision transformer (Oquab et al. 2023, Darcet et al. 2023) for the aerial and Esri images. These features were averaged separately over the crown and over its surroundings. The surroundings model shows how much can be predicted from the street, verge and neighbouring trees without the crown itself. A third simple test added statistics of crown texture and shade to the inputs of the common classifier.
 
 ### 3.3 Separating pixel size, bands and dates
 
@@ -101,7 +105,7 @@ This screening could favour PlanetScope, because it uses PlanetScope images. We 
 
 ### 4.1 A quarter of the register names are contradicted by the images
 
-The leaf habit in the images contradicted the register name for 26% of the 233 clear crowns in the first set (Figure 3). The share was 22% for the 232 clear crowns with a single register tree near the crown centre, so careful matching only removed a small part of the wrong names. The difference between summer and winter NDVI separated evergreen and deciduous crowns almost completely. The screening rule agreed with 97% of the calls in the second set.
+The leaf habit in the images contradicted the register name for 26% of the 233 clear crowns in the first set (Figure 3). The share was 22% for the 232 clear crowns with a single register tree near the crown centre, so careful matching only removed a small part of the wrong names. The difference between summer and winter NDVI separated evergreen and deciduous crowns almost completely (Figures 3 and A1). The screening rule agreed with 97% of the calls in the second set.
 
 The screening kept 15,218 of the 20,135 crowns. In the second set, 98% of the kept crowns had a register name with the correct leaf habit. Wrong names were concentrated in some parts of the city. 92% of names passed the screening where at least 90% of the neighbouring names passed, compared with 31% where fewer than half of them passed.
 
@@ -111,19 +115,19 @@ The screening kept 15,218 of the 20,135 crowns. In the second set, 98% of the ke
 
 Some wrong names remained after the screening, because it only tests leaf habit. In the third set, 18 of the 43 clear crowns named *Pinus radiata* were called eucalypts. Only 2 of the 45 clear crowns named as eucalypts were called pines. However, the models agreed with the images more often than the names they were trained on. The common classifier of each source agreed with 97% of the evergreen and deciduous calls for held-out crowns, compared with 76% for the register. The scores below are measured against the register names, so they are likely to be lower than the true accuracy.
 
-### 4.2 Aerial images were best for species and all sources were similar for origin
+### 4.2 Aerial images gave the best species scores
 
-All four sources separated native from exotic trees in areas without training trees (Figure 4). The best models scored 0.93 for Sentinel-2, 0.94 for PlanetScope, @@S act_ft block origin@@ for the aerial images and 0.93 for Esri. For genus the same models scored 0.59, 0.62, @@S act_ft block genus@@ and 0.60.
+All four sources separated native from exotic trees in areas without training trees (Figure 4). The best models scored 0.93 for Sentinel-2, 0.94 for PlanetScope, 0.93 for the aerial images and 0.93 for Esri. However, origin is closely linked to leaf habit, which was used to screen the names. For the evergreen crowns alone, the score for origin was 0.75 - 0.78 across the four sources, because pines and cypresses were often predicted as native trees. Some of these crowns are likely to be native trees with a wrong name.
 
-Species were harder to separate. With the common classifier, PlanetScope scored 0.45, Sentinel-2 0.42 and both high-resolution sources 0.36. The best models raised these scores to @@S act_ft block species@@ for the aerial images, 0.51 for PlanetScope, 0.51 for Esri and 0.48 for Sentinel-2. The aerial images were @@D act_ft ps_tcnn block species +@@ higher than PlanetScope (95% interval @@DL act_ft ps_tcnn block species@@ to @@DH act_ft ps_tcnn block species@@) and @@D act_ft esri_ft block species +@@ higher than Esri (@@DL act_ft esri_ft block species@@ to @@DH act_ft esri_ft block species@@). PlanetScope was 0.03 higher than Sentinel-2 (0.01 to 0.04).
+Genus and species were harder to separate. The best models scored 0.65 for genus with the aerial images, 0.62 with PlanetScope, 0.60 with Esri and 0.59 with Sentinel-2. For species, the common classifier scored 0.45 with PlanetScope, 0.42 with Sentinel-2 and 0.36 with both high-resolution sources. The best models raised these scores to 0.55 for the aerial images, 0.51 for PlanetScope, 0.51 for Esri and 0.48 for Sentinel-2. The aerial images were 0.04 higher than PlanetScope (95% interval 0.03 to 0.06) and 0.05 higher than Esri (0.04 to 0.06). PlanetScope was 0.03 higher than Sentinel-2 (0.01 to 0.04).
 
 ![Figure 4](figures/fig4_main_scores.png)
 
 **Figure 4.** Macro F1 of each image source at the level of origin, genus and species, for (a) held-out 2 km blocks and (b) held-out districts. Lines are 95% intervals from resampled blocks. The controls use the crown coordinates or the most common training class.
 
-All scores were lower when whole districts were held out. The species scores of the best models were then @@S act_ft lodo species@@ for the aerial images, 0.40 for PlanetScope, @@S esri_ft lodo species@@ for Esri and 0.38 for Sentinel-2. The coordinates alone scored 0.06 in held-out blocks, so the models did not benefit from location. A random split of crowns would have raised the species score of the common Sentinel-2 classifier from 0.42 to 0.56, and the score of the coordinates to 0.15.
+All scores were lower when whole districts were held out. The species scores of the best models were then @@S act_ft lodo species@@ for the aerial images, 0.40 for PlanetScope, @@S esri_ft lodo species@@ for Esri and 0.38 for Sentinel-2. The coordinates alone scored 0.06 in held-out blocks. However, some streets cross the edge of a block. The 11,865 test crowns that were at least 200 m from any training crown had species scores of 0.54 for the aerial images, 0.49 for Esri, 0.49 for PlanetScope and 0.46 for Sentinel-2. A random split of crowns would have raised the species score of the common Sentinel-2 classifier from 0.42 to 0.56, and the score of the coordinates to 0.15.
 
-The order of the sources was the same with all four alternative sets of test crowns (Figure A2). The species score of the aerial network was @@S act_ft block species checked_area@@ in the areas where at least 90% of the neighbouring names passed the screening, and @@S act_ft block species all@@ on all crowns without screening. Training on all crowns in place of the screened crowns reduced the species score of the common classifier from 0.45 to 0.43 for PlanetScope and from 0.42 to 0.40 for Sentinel-2.
+The aerial images were first and Sentinel-2 was last among the best models with all four alternative sets of test crowns (Figure A2). The species score of the aerial network was 0.58 in the areas where at least 90% of the neighbouring names passed the screening, and 0.44 on all crowns without screening. Training on all crowns in place of the screened crowns reduced the species score of the common classifier from 0.45 to 0.43 for PlanetScope and from 0.42 to 0.40 for Sentinel-2.
 
 ### 4.3 Dates and bands matter more than pixel size
 
@@ -155,7 +159,7 @@ The species of the neighbouring trees mattered more. Sentinel-2 accuracy was 17%
 
 The mean colour of a crown gave the same species score for the aerial and Esri images (Figure 8). Adding statistics of texture and shade raised the score to 0.43 for the aerial images and 0.42 for Esri. Features from the frozen network inside the crown raised the aerial score further to 0.51, but the Esri score stayed at 0.42. The finer pixels of the aerial images therefore had a clear benefit only when the model could use small patterns such as branching. Fine-tuning closed part of this gap, because it raised the Esri score to 0.51.
 
-The surroundings were also informative. A model that used only the area outside the crown scored 0.48 with the aerial images, which is 0.03 lower than the model inside the crown. Its accuracy was 22% higher for the fifth of crowns with the most neighbours of the same class than for the fifth with the fewest. Most of this information is therefore likely to come from neighbouring trees of the same species, along with the type of street or park.
+The surroundings were also informative. A model that used only the features outside the crown scored 0.48 with the aerial images, which is 0.03 lower than the model inside the crown. Its accuracy was 22% higher for the fifth of crowns with the most neighbours of the same class than for the fifth with the fewest. Most of this information is therefore likely to come from neighbouring trees of the same species, along with the type of street or park. The two sets of features are not fully separate, because the network relates all parts of the window to each other.
 
 ![Figure 8](figures/fig8_high_resolution.png)
 
@@ -163,13 +167,15 @@ The surroundings were also informative. A model that used only the area outside 
 
 ### 4.6 Which species were predicted well
 
-@@SPECIESTEXT@@
+The exotic deciduous species were predicted best (Figure 9). The aerial network had F1 scores of 0.82 for *Styphnolobium japonicum*, 0.78 for *Ulmus parvifolia* and 0.75 for *Gleditsia triacanthos*. The lowest scores were for *Zelkova serrata* and *Eucalyptus melliodora*, both at 0.25. *Zelkova serrata* also had the largest share of names removed by the screening. The aerial images had the highest score for 18 of the 24 classes. PlanetScope was best for *Cupressus*, at 0.56 compared with 0.45 for the aerial images.
 
 ![Figure 9](figures/fig9_per_species.png)
 
 **Figure 9.** F1 score of each species with the best model of each source, for held-out 2 km blocks.
 
-@@CONFUSIONTEXT@@
+Eucalypts were easy to recognise as a genus but hard to separate from each other (Figure 10). The F1 score of the genus was 0.88 - 0.89 for all four sources. When the species of a eucalypt was wrong, the aerial network predicted another eucalypt in 80% of cases. The most common confusion was between *Eucalyptus blakelyi* and *Eucalyptus melliodora*. Pines were also confused with other evergreen trees, which is consistent with the wrong pine names found in the third set of checks.
+
+The sources agreed with each other more often than with the register. At the level of genus, two sources predicted the same class for 77% - 82% of the crowns. The agreement with the register name was 72% - 76%. Wrong names in the register would cause this pattern, although the models may also share mistakes learned from the same names.
 
 ![Figure 10](figures/fig10_confusion.png)
 
@@ -177,7 +183,7 @@ The surroundings were also informative. A model that used only the area outside 
 
 ### 4.7 Combining sources
 
-@@FUSIONTEXT@@
+Averaging the predictions of two sources gave a higher species score than either source alone, for all six pairs (Figure 11). The best pair was the aerial images with PlanetScope at 0.58, which is 0.03 higher than the aerial images alone (95% interval 0.02 to 0.04). All four sources together scored 0.59. Sentinel-2 with the Esri images scored 0.54, which was almost as good as the aerial images alone.
 
 ![Figure 11](figures/fig11_fusion.png)
 
@@ -187,11 +193,11 @@ The surroundings were also informative. A model that used only the area outside 
 
 ### 5.1 Which images to use
 
-The best source depends on the level of detail that is needed. For a map of native and exotic trees, the free Sentinel-2 series was almost as good as any other source. For genus and species, the aerial images gave the best results, and a single autumn survey with a frozen image network matched the common classifier on 24 months of Sentinel-2. PlanetScope was slightly better than Sentinel-2 at every level, which may not justify its cost where Sentinel-2 is already in use.
+The best source depends on the level of detail that is needed. For a map of native and exotic trees, the free Sentinel-2 series was about as good as any other source. For genus and species, the aerial images gave the best results, and a single autumn survey with a frozen image network matched the common classifier on 24 months of Sentinel-2. PlanetScope was slightly better than Sentinel-2 at every level, which may not justify its cost where Sentinel-2 is already in use.
 
-The four sources contain different information about species. The satellite series record the seasonal cycle in many bands, and both of these properties raised the scores. The high-resolution images contain few dates and three uncalibrated bands, so their crown colour alone gave the lowest scores. However, their pixels show the shape and texture of the crown, which made up for the missing bands and dates. This explains why averaging the predictions of different sources gave better results than any single source.
+The four sources contain different information about species. The satellite series record the seasonal cycle in many bands, and both of these properties raised the scores. The high-resolution images contain few dates and three uncalibrated bands, so their crown colour alone gave the lowest scores. However, their pixels show the shape and texture of the crown, which made up for the missing bands and dates. This is consistent with the better results from averaging the predictions of different sources.
 
-The two high-resolution series did not lead to the same conclusion. Their crown colours were equally useful, but the aerial images gave higher scores as soon as crown patterns were used. The Esri pixels are four to seven times wider than the aerial pixels, so most branches are not visible. The Esri images also cover a longer period and are less well aligned to the crowns. Where aerial surveys do not exist, the Esri archive with a fine-tuned network was about as good as PlanetScope.
+The two high-resolution series did not lead to the same conclusion. Their crown colours were equally useful, but the aerial images gave higher scores as soon as crown patterns were used. The Esri pixels are four to seven times wider than the aerial pixels, so most branches are not visible. The Esri images also cover a longer period and are less well aligned to the crowns. Where aerial surveys do not exist, the Esri archive with a fine-tuned network was about as good as PlanetScope. Sentinel-2 and the Esri archive together were almost as good as the aerial surveys, and neither needs an image purchase. The Esri terms of use would need to be checked before this archive is used for operational mapping.
 
 ### 5.2 Comparison with other cities and forests
 
@@ -201,9 +207,9 @@ Our scores are lower than those in several of these studies. We tested in areas 
 
 ### 5.3 Tree registers as training data
 
-Registers are the main source of names for urban species maps, but their errors are rarely reported. In our sample, the images contradicted the leaf habit of about a quarter of the names. Some of these crowns belong to a neighbouring tree, and others may have been replanted since the register entry was made. Similar problems occur in other inventories. In a volunteer inventory at a university campus in Florida, only 57.8% of the trees had coordinates that were accurate enough to find the tree again (Hamilton et al. 2018).
+Tree registers are a common source of names for urban species maps (Beery et al. 2022). In our sample, the images contradicted the leaf habit of about a quarter of the names. Some of these crowns belong to a neighbouring tree, and others may have been replanted since the register entry was made. Similar problems occur in other inventories. In a volunteer inventory at a university campus in Florida, only 57.8% of the trees had coordinates that were accurate enough to find the tree again (Hamilton et al. 2018).
 
-The seasonal change in NDVI found most of these wrong names at no cost. Sentinel-2 worked as well as PlanetScope for this purpose, so the same check can be applied to registers in other cities with deciduous and evergreen trees. Models trained on the remaining names agreed with the images for 97% of the checked crowns, which is much higher than the register itself. Crowns where a model and the register disagree could therefore be used as a list for field checks.
+The seasonal change in NDVI found most of the names with the wrong leaf habit at no extra cost. Sentinel-2 worked as well as PlanetScope for this purpose, so the same check can be applied to registers in other cities with deciduous and evergreen trees. Models trained on the remaining names agreed with the images for 97% of the checked crowns, which is much higher than the register itself. Crowns where a model and the register disagree could therefore be used as a list for field checks.
 
 ### 5.4 Limitations
 
@@ -217,6 +223,16 @@ We compared four image sources on the same 20,135 tree crowns, classes and test 
 
 About a quarter of the names in the tree register were contradicted by the images. A simple check of the seasonal change in greenness removed most of these errors. For city governments, this means that existing aerial surveys and free satellite images can both help to extend a tree register and show which entries need a visit.
 
+## Appendix A. Seasonal greenness and alternative test crowns
+
+![Figure A1](figures/figA1_phenology.png)
+
+**Figure A1.** Median NDVI in each month of 2024 and 2025 for the crowns of six genera that passed the screening, measured with Sentinel-2 and PlanetScope.
+
+![Figure A2](figures/figA2_test_sets.png)
+
+**Figure A2.** Species score in held-out 2 km blocks for five sets of test crowns, using the common classifier and the best model of each source. Lines are 95% intervals from resampled blocks.
+
 ## Data and code availability
 
 The register of urban trees, the 2020 map of mature tree crowns and the aerial surveys are published by the ACT Government through ACTmapi (https://www.actmapi.act.gov.au). The aerial surveys have a CC BY 4.0 licence. Sentinel-2 surface reflectance is available from Digital Earth Australia (https://explorer.dea.ga.gov.au). Earlier releases of Esri World Imagery can be viewed in the Wayback archive (https://livingatlas.arcgis.com/wayback). PlanetScope images are commercial and cannot be redistributed.
@@ -226,6 +242,8 @@ The code for every step is in the folder `act_species_paper` of the project repo
 ## References
 
 Beery, S., Wu, G., Edwards, T., Pavetic, F., Majewski, B., Mukherjee, S., et al. (2022). The Auto Arborist Dataset: A Large-Scale Benchmark for Multiview Urban Forest Monitoring Under Domain Shift. 2022 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 21262-21275. https://doi.org/10.1109/cvpr52688.2022.02061
+
+Darcet, T., Oquab, M., Mairal, J., Bojanowski, P. (2023). Vision Transformers Need Registers. arXiv 2309.16588. https://doi.org/10.48550/arXiv.2309.16588
 
 Daryaei, A., Lechner, M., Iglseder, A., Waser, L.T., Immitzer, M. (2025). Sentinel-2 vs. PlanetScope: Comparison and combination for tree species classification in two central European forest ecosystems. Remote Sensing Applications: Society and Environment 38, 101617. https://doi.org/10.1016/j.rsase.2025.101617
 

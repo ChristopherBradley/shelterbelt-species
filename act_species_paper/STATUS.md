@@ -1,46 +1,40 @@
 # Status: ACT four-source tree species paper
 
-Updated 2026-12-22 23:32 AEDT.
+Updated 2026-12-23 00:15 AEDT. The full draft exists: paper/draft.md (figures in paper/figures). Two numbers for held-out
+districts wait for the last GPU folds.
 
-## Findings so far
+## Results
 Macro F1 for 24 species in held-out 2 km blocks, on crowns whose register name passes the leaf habit screening.
 
 | Source | Common classifier | Best model |
 |---|---|---|
-| PlanetScope | 0.45 | 0.51 |
-| Sentinel-2 | 0.42 | 0.48 |
-| Esri satellite | 0.36 | 0.51 |
-| ACT aerial | 0.36 | running (0.51 with a frozen network) |
+| ACT aerial (7.5 cm) | 0.36 | 0.55 |
+| PlanetScope (3 m) | 0.45 | 0.51 |
+| Esri satellite (0.31-0.5 m) | 0.36 | 0.51 |
+| Sentinel-2 (10 m) | 0.42 | 0.48 |
+| All four averaged | | 0.59 |
 
-- Coordinates only score 0.06. Native or exotic origin scores 0.90 to 0.94 for every source.
-- Register names are the weak point. Images contradict the leaf habit of about 24 % of the names (465 crowns looked at
-  by Claude, still to be repeated by a person). Models train on the 15,218 of 20,135 crowns that pass a screening by
-  seasonal NDVI. Wrong names remain inside the evergreen group, for example 18 of 43 crowns named Pinus radiata.
-- Number of dates and spectral bands matter more than pixel size. Crown size matters little for crowns above 100 m2.
-
-## Design (fixed before the image networks were evaluated)
-- 20,135 crowns, 24 classes, 15 genera. Names from the ACT tree register, crowns from 2020 lidar.
-- Same crowns, classes and folds for Sentinel-2, PlanetScope 8-band, ACT Government aerial images (7 dates, 7.5 cm) and
-  Esri World Imagery Wayback (8 satellite releases, 0.31-0.5 m).
-- Splits: five folds of whole 2 km blocks (106 blocks) and leave one of six districts out.
-
-## Done
-- [x] All image data on /scratch, crown series, labels, folds
-- [x] Label checks and name screening
-- [x] Common classifier for all sources, pixel size, band and date tests, crown size test
-- [x] Best models for Sentinel-2 and PlanetScope, Esri network for the block folds
-- [x] Draft: introduction, data, methods, three of six results sections
+- Coordinates only score 0.06. Native or exotic origin scores 0.93 to 0.94, and 0.75 to 0.78 within the evergreen trees.
+- Register names are the weak point. Images contradict the leaf habit of 24 % of 465 names that were looked at (by Claude,
+  still to be repeated by a person). Models train on the 15,218 of 20,135 crowns that pass a screening by seasonal NDVI.
+  Wrong names remain inside the evergreen group, for example 18 of 43 crowns named Pinus radiata.
+- Dates and bands matter more than pixel size when only crown mean colour is used. Crown size matters little above 100 m2.
+- One aerial survey (May 2025) with a frozen image network scores 0.43, as good as 24 months of Sentinel-2 with the common
+  classifier.
 
 ## Running
 | job | id | what |
 |---|---|---|
-| asp_ftA01, asp_ftA23, asp_ftA4 | 187411724, 187413789, 187415265 | aerial image network, block folds |
-| asp_lE23, asp_lE45 | 187413571, 187417121 | Esri image network, district folds 2-5 |
-| asp_lA01, asp_lA23 | 187416445, 187417169 | aerial image network, district folds 0-3 |
-| asp_s2all | 187417477 | Sentinel-2 common classifier, repeated with the shifted scenes |
+| asp_lA01, asp_lA23, asp_lA45 | 187416445, 187417169, 187418188 | aerial image network, district folds (first running) |
+| asp_lE45 | 187417121 | Esri image network, district folds 4-5 (running) |
 
 ## SU used
-619.57 SU at 23:32 (budget 3,000).
+727.91 SU at 00:15 (budget 3,000).
+
+## Outputs
+- /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/paper: draft.md, figures, numbers.csv (source of each number)
+- /scratch/xe2/cb8590/act_species_paper (43 GB, about 500 files): crowns, chips, features, models' predictions,
+  crown_predictions.gpkg for QGIS and label_check_for_a_person (image sheets with an empty table)
 
 ## Next
-Remaining GPU folds, evaluation, figures, rest of the results, discussion and abstract.
+District folds, final evaluation, last read of the draft, final report.

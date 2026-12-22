@@ -22,6 +22,10 @@ plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecol
                      'axes.spines.top': False, 'axes.spines.right': False, 'axes.linewidth': .6, 'xtick.major.width': .6, 'ytick.major.width': .6, 'legend.frameon': False, 'axes.unicode_minus': False, 'savefig.dpi': 300})
 
 
+def full(n):
+    return n.replace('_', ' ').replace(' spp', ' spp.')
+
+
 def pretty(s):
     g, *r = s.split('_'); return f'{g} spp.' if r == ['spp'] else f'{g[0]}. {r[0]}' if r else g
 
@@ -109,7 +113,7 @@ COMMON = {'s2': 's2_all', 'ps': 'ps_all', 'act': 'act_mean', 'esri': 'esri_mean'
 
 
 def fig_main():
-    d = scores(); best = json.load(open(f'{RES}/best_models.json')); f, ax = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, gridspec_kw=dict(wspace=.08, hspace=.38)); order = ['act', 'ps', 's2', 'esri']
+    d = scores(); best = json.load(open(f'{RES}/best_models.json')); f, ax = plt.subplots(2, 3, figsize=(7.2, 4.4), sharey=True, gridspec_kw=dict(wspace=.08, hspace=.38)); order = ['act', 'ps', 'esri', 's2']
     ctl = [('ctl_xy', 'Coordinates only'), ('ctl_majority', 'Majority class')]
     for r, sch in enumerate(('block', 'lodo')):
         for c, lev in enumerate(('origin', 'genus', 'species')):
@@ -121,7 +125,7 @@ def fig_main():
                         a.annotate(f'{v.macro_f1:.2f}', (v.hi, i + dy), xytext=(4, 0), textcoords='offset points', va='center', fontsize=6.5, color=INK)
             for i, (m, _) in enumerate(ctl):
                 v = d.loc[(m, sch, lev)]; a.plot([v.lo, v.hi], [4 + i] * 2, color=COL['ctl'], lw=1.6); a.plot(v.macro_f1, 4 + i, 'o', ms=4, color=COL['ctl']); a.annotate(f'{v.macro_f1:.2f}', (v.hi, 4 + i), xytext=(4, 0), textcoords='offset points', va='center', fontsize=6.5)
-            a.set_ylim(5.6, -.6); a.set_yticks(range(6)); a.set_yticklabels([NAME[k] for k in order] + [t for _, t in ctl]); a.set_xlim(0, 1); a.tick_params(length=0)
+            a.set_ylim(5.6, -.6); a.set_yticks(range(6)); a.set_yticklabels([NAME[k] for k in order] + [t for _, t in ctl]); a.set_xlim(0, 1.13); a.set_xticks([0, .2, .4, .6, .8, 1]); a.tick_params(length=0)
             if r == 0:
                 a.set_title(LEV[lev], fontsize=8)
             if r == 1:
@@ -190,13 +194,13 @@ def fig_species():
         q = p[s.reindex(p.index) == o]; q = q.loc[q.max(axis=1).sort_values(ascending=False).index]; ax.text(-.02, y - .9, f'{o.capitalize()}', transform=ax.get_yaxis_transform(), ha='right', weight='bold')
         for n, r in q.iterrows():
             ax.plot([r.min(), r.max()], [y, y], color='#cfcfcf', lw=1.2, zorder=1)
-            for k in ('act', 'ps', 's2', 'esri'):
+            for k in ('s2', 'esri', 'ps', 'act'):
                 if k in r:
                     ax.plot(r[k], y, MARK[k], color=COL[k], ms=5.5, mec='white', mew=.5, zorder=2)
-            yt.append(y); yl.append(pretty(n)); y += 1
+            yt.append(y); yl.append(full(n)); y += 1
         y += 1.4
     ax.set_yticks(yt); ax.set_yticklabels(yl, style='italic'); ax.set_ylim(y - 1.6, -1.5); ax.set_xlim(0, 1); ax.grid(axis='x', color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel('F1, best model of each source, held-out 2 km blocks'); ax.tick_params(length=0)
-    ax.legend(handles=[plt.Line2D([], [], marker=MARK[k], ls='', color=COL[k], ms=5.5, label=NAME[k]) for k in ('act', 'ps', 's2', 'esri') if k in p], loc='lower right', fontsize=7); save(f, 'fig9_per_species')
+    ax.legend(handles=[plt.Line2D([], [], marker=MARK[k], ls='', color=COL[k], ms=5.5, label=NAME[k]) for k in ('act', 'ps', 'esri', 's2') if k in p], loc='lower right', fontsize=7); save(f, 'fig9_per_species')
 
 
 def fig_confusion():
@@ -205,7 +209,7 @@ def fig_confusion():
     cm = LinearSegmentedColormap.from_list('b', ['#ffffff', '#cfe2fa', '#257de0', '#0c2f5e'])
     for a, k in zip(ax, ('act', 's2')):
         m = pd.read_csv(f'{RES}/confusion_{k}_block_species.csv', index_col=0); o = sorted(m.index, key=lambda x: (s.origin[x] == 'exotic', x)); m = m.loc[o, o]; v = m.values / m.values.sum(1, keepdims=True); im = a.imshow(v, cmap=cm, vmin=0, vmax=.8); n = (s.origin[o] == 'native').sum()
-        a.axhline(n - .5, color=MUTE, lw=.7); a.axvline(n - .5, color=MUTE, lw=.7); a.set_xticks(range(len(o))); a.set_xticklabels([pretty(x) for x in o], rotation=90, fontsize=5.5, style='italic'); a.set_yticks(range(len(o))); a.set_yticklabels([pretty(x) for x in o] if k == 'act' else [], fontsize=5.5, style='italic'); a.tick_params(length=0); a.set_title(NAME[k], fontsize=8); a.set_xlabel('Predicted')
+        a.axhline(n - .5, color=MUTE, lw=.7); a.axvline(n - .5, color=MUTE, lw=.7); a.set_xticks(range(len(o))); a.set_xticklabels([full(x) for x in o], rotation=90, fontsize=5.5, style='italic'); a.set_yticks(range(len(o))); a.set_yticklabels([full(x) for x in o] if k == 'act' else [], fontsize=5.5, style='italic'); a.tick_params(length=0); a.set_title(NAME[k], fontsize=8); a.set_xlabel('Predicted')
         for x in a.spines.values():
             x.set_visible(True); x.set_color(GRID)
     ax[0].set_ylabel('Register name'); c = f.colorbar(im, ax=ax, shrink=.7, pad=.015); c.set_label('Share of the register class'); c.outline.set_visible(False); save(f, 'fig10_confusion')
@@ -229,7 +233,7 @@ def fig_phenology():
         for g, c in G:
             m = np.nanmedian(v[((s.genus == g) & s.checked).values], 0); a.plot(range(24), m, color=c, lw=1.8, label=g); last.append(m[6] + m[18])
         a.set_title(t, fontsize=8); a.grid(axis='y', color=GRID, lw=.6); a.set_xticks(range(0, 24, 3)); a.set_xticklabels([C.MONTHS[i] for i in range(0, 24, 3)], rotation=45, ha='right'); o = np.argsort(last)[::-1]
-    ax[0].set_ylabel('NDVI, median crown'); h, l = ax[1].get_legend_handles_labels(); ax[1].legend([h[i] for i in o], [l[i] for i in o], loc='center left', bbox_to_anchor=(1, .5), fontsize=7); save(f, 'figA1_phenology')
+    ax[0].set_ylabel('NDVI, median crown'); h, l = ax[1].get_legend_handles_labels(); ax[1].legend([h[i] for i in o], [l[i] for i in o], loc='center left', bbox_to_anchor=(1, .5), prop=dict(size=7, style='italic')); save(f, 'figA1_phenology')
 
 
 def fig_testsets():
@@ -240,7 +244,7 @@ def fig_testsets():
         a.grid(axis='x', color=GRID, lw=.6); a.set_axisbelow(True)
         for i, (k, _) in enumerate(T):
             d = scores(k)
-            for j, q in enumerate(('act', 'ps', 's2', 'esri')):
+            for j, q in enumerate(('act', 'ps', 'esri', 's2')):
                 if (M[q], 'block', 'species') in d.index:
                     v = d.loc[(M[q], 'block', 'species')]; y = i + (j - 1.5) * .17; a.plot([v.lo, v.hi], [y, y], color=COL[q], lw=1.4); a.plot(v.macro_f1, y, MARK[q], ms=4.5, color=COL[q], label=NAME[q] if i == 0 else None)
         a.set_yticks(range(len(T))); a.set_yticklabels([x[1] for x in T]); a.set_ylim(len(T) - .4, -.6); a.set_xlim(0, .85); a.set_title(t, fontsize=8); a.set_xlabel('Macro F1, species (24)'); a.tick_params(length=0)

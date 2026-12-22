@@ -19,5 +19,5 @@ if __name__ == '__main__':
     pred = {}
     for k, n in best.items():
         P = np.load(f'{C.WORK}/preds/{n}__block.npz')['P']; P = P / P.sum(1, keepdims=True); pred[k] = sp[P.argmax(1)]; o[f'{k}_species'], o[f'{k}_prob'] = pred[k], P.max(1).round(3)
-    A = np.stack(list(pred.values()), 1); o['n_agree'] = (A == s.species.values[:, None]).sum(1); o['check_first'] = ~s.checked.values & (A == A[:, :1]).all(1) & (A[:, 0] != s.species.values)
+    A = np.stack(list(pred.values()), 1); name = np.array(s.species.tolist()); o['n_agree'] = (A == name[:, None]).sum(1); o['check_first'] = ~s.checked.values & (A == A[:, :1]).all(1) & (A[:, 0] != name)
     f = f'{C.WORK}/crown_predictions.gpkg'; o.to_file(f, driver='GPKG'); print(f, len(o), 'crowns,', int(o.check_first.sum()), 'to check first'); print(pd.crosstab(o.name_passes_screening, o.n_agree))

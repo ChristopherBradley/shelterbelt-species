@@ -95,6 +95,22 @@ def classes(s0):
                 if lev != 'origin' and not src.endswith('common'):
                     u = np.unique(s[lev]); pd.DataFrame(confusion_matrix(s[lev], L[lev], labels=u), u, u).to_csv(f'{OUT}/confusion_{src}_{sch}_{lev}.csv')
     pd.concat(R).round(4).to_csv(f'{OUT}/per_class.csv', index=False)
+    d = pd.concat(R); d = d[(d.split == 'block') & (d.level == 'species') & d.source.isin(SOURCES)].pivot(index='label', columns='source', values='f1').idxmax(axis=1).value_counts(); d.rename('classes').rename_axis('source').to_csv(f'{OUT}/best_source_counts.csv')
+    confusion_summary()
+
+
+def confusion_summary():
+    """Largest confusions of each best model, and the share of the wrong eucalypt predictions that are another eucalypt."""
+    T = []
+    for k in SOURCES:
+        f = f'{OUT}/confusion_{k}_block_species.csv'
+        if os.path.exists(f):
+            m = pd.read_csv(f, index_col=0); a = m.values.astype(float); eu = m.index.str.startswith('Eucalyptus'); hit = np.diag(a)[eu].sum()
+            T += [dict(source=k, item='eucalypts_named_eucalypt', share=a[np.ix_(eu, eu)].sum() / a[eu].sum()), dict(source=k, item='wrong_eucalypts_named_other_eucalypt', share=(a[np.ix_(eu, eu)].sum() - hit) / (a[eu].sum() - hit)),
+                  dict(source=k, item='n', share=a.sum())]
+            v = a / a.sum(1, keepdims=True); v[np.diag_indices(len(v))] = 0
+            T += [dict(source=k, item=f'{m.index[i]}->{m.index[j]}', share=v[i, j]) for i, j in zip(*np.unravel_index(np.argsort(-v, axis=None)[:12], v.shape))]
+    T = pd.DataFrame(T).round(4); T.to_csv(f'{OUT}/confusion_summary.csv', index=False); print(T.to_string())
 
 
 def purity(s0):
@@ -177,6 +193,30 @@ def agreement(s):
     d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/model_agreement.csv', index=False); print(d[(d.split == 'block') & (d.level != 'origin')].to_string())
 
 
+def distance(s):
+    """Species score of the screened test crowns by distance to the nearest training crown (streets can cross the edge of a held-out block)."""
+    from scipy.spatial import cKDTree
+    xy = s[['ux', 'uy']].values; ck = s.checked.values; d = np.zeros(len(s)); best = json.load(open(f'{OUT}/best_models.json')); R = []
+    for k in range(5):
+        te = (s.fold == k).values; d[te] = cKDTree(xy[~te & ck]).query(xy[te])[0]
+    y = np.unique(s.species, return_inverse=True)[1]
+    for lo, hi in ((0, 100), (100, 200), (200, 400), (400, 9999), (200, 9999), (0, 9999)):
+        m = ck & (d >= lo) & (d < hi)
+        for n in ['s2_all', 'ps_all', 'act_mean', 'esri_mean', *best.values()]:
+            if os.path.exists(f'{C.WORK}/preds/{n}__block.npz'):
+                R.append(dict(band=f'{lo}-{hi}', model=n, n=int(m.sum()), macro_f1=E.macro_f1_counts(y[m], load(n, 'block')[m].argmax(1), 24)))
+    R = pd.DataFrame(R).round(4); R.to_csv(f'{OUT}/distance_to_training.csv', index=False); print(R.pivot(index='model', columns='band', values='macro_f1'))
+
+
+def evergreen_origin(s):
+    """Native or exotic among the evergreen crowns only (the screening is based on leaf habit, which makes origin easy for the other crowns)."""
+    m = (s.checked & ~s.deciduous).values; best = json.load(open(f'{OUT}/best_models.json')); y = (s.origin[m] == 'exotic').values.astype(int); R = []
+    for n in ['s2_all', 'ps_all', 'act_mean', 'esri_mean', *best.values()]:
+        if os.path.exists(f'{C.WORK}/preds/{n}__block.npz'):
+            p = (E.to_levels(load(n, 'block'), s)['origin'][m] == 'exotic').astype(int); R.append(dict(model=n, n=int(m.sum()), exotic=int(y.sum()), macro_f1=E.macro_f1_counts(y, p, 2), exotic_recall=p[y == 1].mean(), native_recall=1 - p[y == 0].mean()))
+    R = pd.DataFrame(R).round(4); R.to_csv(f'{OUT}/origin_evergreen.csv', index=False); print(R.to_string())
+
+
 def names_summary(s):
     """Counts used in the text on register names: contradicted names per checked set, pass rates of the screening by area."""
     q = calls().merge(s[['row', 'checked']], on='row'); q = q[q.call != 'X']; q['wrong'] = q.habit != q.call; R = []
@@ -193,4 +233,4 @@ def names_summary(s):
 if __name__ == '__main__':
     s = E.sample()
     for a in sys.argv[1:] or ['scores', 'paired', 'classes', 'purity']:
-        globals()[a](s)
+        globals()[a](s) if a != 'confusion_summary' else confusion_summary()
