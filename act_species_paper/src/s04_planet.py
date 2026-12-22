@@ -1,7 +1,7 @@
 """Step 4: PlanetScope 8-band surface reflectance crown means, 2024-2025, at 3 m and block-averaged to the 10 m lattice.
 
 For each site and month the MAX_PER_MONTH scenes with the most clear labelled-crown area are kept (screened on the UDM2 mask at reduced size).
-Each scene is shifted by whole pixels (up to 3) to the position with the largest NDVI contrast between all labelled crowns
+Each scene is shifted by whole pixels (up to 2) to the position with the largest NDVI contrast between all labelled crowns
 and their surroundings, the same rule as tree-species-full-nora. Recipes:
   ps3   area-weighted crown mean of the 3 m pixels, and the standard deviation of the pixels at least half inside the crown
   ps10  the scene averaged to the 10 m Sentinel-2 lattice, then the Sentinel-2 recipe (isolates pixel size)

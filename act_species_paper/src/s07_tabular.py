@@ -42,7 +42,7 @@ def fit_predict(X, s, scheme, rounds=200, seed=0):
     sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); g = E.groups(s, scheme)
     P = np.zeros((len(s), len(sp)))
     for k in np.unique(g):
-        tr, te = g != k, g == k
+        tr, te = (g != k) & E.train_mask(s), g == k
         n = np.bincount(y[tr], minlength=len(sp)); w = (n.sum() / len(sp) / np.maximum(n, 1))[y[tr]]
         m = lgb.train({**PAR, 'num_class': len(sp), 'seed': PAR['seed'] + seed}, lgb.Dataset(X[tr], y[tr], weight=w, free_raw_data=False), rounds)
         P[te] = m.predict(X[te], num_threads=NT)
@@ -101,25 +101,25 @@ def controls(s):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('runset'); ap.add_argument('--schemes', nargs='*', default=['block', 'lodo']); ap.add_argument('--only', nargs='*'); a = ap.parse_args()
-    s = E.sample(); os.makedirs(f'{C.WORK}/preds', exist_ok=True); res = f'{C.WORK}/preds/scores_{a.runset}{"_" + a.only[0] if a.only else ""}.json'; R = json.load(open(res)) if os.path.exists(res) else {}
+    s = E.sample(); os.makedirs(f'{C.WORK}/preds', exist_ok=True); res = f'{C.WORK}/preds/scores_{a.runset}{"_" + a.only[0] if a.only else ""}{E.SUFFIX}.json'; R = json.load(open(res)) if os.path.exists(res) else {}
     if a.runset == 'controls':
         sets = {k: (lambda v=v: v) for k, v in controls(s).items()}
         u = np.array(sorted(s.species.unique()))
         for sch in a.schemes:                                          # majority class of each training fold
             g = E.groups(s, sch); P = np.zeros((len(s), len(u)))
             for k in np.unique(g):
-                P[np.ix_(g == k, [np.searchsorted(u, s.species[g != k].value_counts().idxmax())])] = 1
+                P[np.ix_(g == k, [np.searchsorted(u, s.species[(g != k) & E.train_mask(s)].value_counts().idxmax())])] = 1
             R[f'ctl_majority__{sch}'] = E.save('ctl_majority', P, s, sch)
     elif a.runset == 'dates':                                          # score against number of dates, all bands of each source
-        sets, _, X = feature_sets(); hr = _; order = [3, 9, 0, 6, 1, 7, 4, 10, 2, 8, 5, 11]
+        _, hr, series = feature_sets(); order = [3, 9, 0, 6, 1, 7, 4, 10, 2, 8, 5, 11]
         sets = {}
         for k, bands in (('s2', C.S2_BANDS), ('p3', C.PS_BANDS)):
             for n in (1, 2, 4, 6, 12):
-                m = sorted(order[:n]); sets[f'dates_{k}_{n}'] = lambda k=k, m=m, b=bands: flat(np.stack([nearest_filled(X[k], 12 + i) for i in m], 1), b)
+                m = sorted(order[:n]); sets[f'dates_{k}_{n}'] = lambda k=k, m=m, b=bands: flat(np.stack([nearest_filled(series[k], 12 + i) for i in m], 1), b)
         for k, o in (('act', [4, 0, 5, 1, 2, 3, 6]), ('esri', [2, 7, 0, 1, 5, 4, 6, 3])):
             if k in hr:
                 for n in (1, 2, 4, len(o)):
-                    sets[f'dates_{k}_{n}'] = lambda k=k, m=sorted(o[:n]): np.c_[flat(hr[k]['mean'][:, m], rgb_), hr[k]['tex'][:, m].reshape(len(s), -1)]
+                    sets[f'dates_{k}_{n}'] = lambda k=k, m=sorted(o[:n]): flat(hr[k]['mean'][:, m], rgb_)
     else:
         fs, _, _ = feature_sets()
         pick = {'main': ['s2_all', 'ps_all', 'act_mean', 'esri_mean', 'act_tex', 'esri_tex', 'ps_all_sd'], 'ablate': None}[a.runset]

@@ -6,6 +6,7 @@ probe  KIND PART           linear classifier on the frozen features of all dates
 fine   KIND SCHEME G ...   ConvNeXt-T fine-tuned end to end on all dates of a crown for held-out groups G
 collect KIND               join the fine-tuned folds into one prediction file
 series SRC                 temporal CNN on the monthly series of s2 / ps (all bands), three seeds averaged
+Networks train on the crowns whose name passes the leaf habit check (TRAIN=checked, evalu.py) and predict every held-out crown.
 Settings are fixed in advance; the held-out folds are never used to choose anything. Torch env.
 """
 import json
@@ -90,7 +91,7 @@ def probe(kind, part, schemes=('block', 'lodo')):
     for sch in schemes:
         g = E.groups(s, sch); P = np.zeros((len(s), len(sp)), np.float32)
         for k in np.unique(g):
-            tr, te = np.nonzero(g != k)[0], np.nonzero(g == k)[0]; rng = np.random.default_rng(k); blk = s.block.values[tr]; u = np.unique(blk)
+            tr, te = np.nonzero((g != k) & E.train_mask(s))[0], np.nonzero(g == k)[0]; rng = np.random.default_rng(k); blk = s.block.values[tr]; u = np.unique(blk)
             v = np.isin(blk, rng.choice(u, len(u) // 5, replace=False)); best = None       # weight decay chosen on inner blocks of the training folds
             for wd in (.1, 1., 10.):
                 p = linear(X[tr[~v]], yt[tr[~v]], class_weights(y[tr[~v]], len(sp)), X[tr[v]], len(sp), wd)
@@ -133,7 +134,7 @@ def fine(kind, scheme, held, epochs=8, B=20):
         out = f'{W}/preds/parts/{kind}_ft__{scheme}_{k}.npz'
         if os.path.exists(out):
             continue
-        torch.manual_seed(100 + k); rng = np.random.default_rng(100 + k); tr, te = np.nonzero(g != k)[0], np.nonzero(g == k)[0]
+        torch.manual_seed(100 + k); rng = np.random.default_rng(100 + k); tr, te = np.nonzero((g != k) & E.train_mask(s))[0], np.nonzero(g == k)[0]
         net = MultiDate(D, len(sp)).to(DEV); w = class_weights(y[tr], len(sp)); steps = epochs * (len(tr) // B)
         opt = torch.optim.AdamW([dict(params=net.b.parameters(), lr=1e-4), dict(params=[net.e, *net.a.parameters(), *net.h.parameters()], lr=1e-3)], weight_decay=.05)
         sch = torch.optim.lr_scheduler.OneCycleLR(opt, [1e-4, 1e-3], total_steps=steps, pct_start=.1); sc = torch.cuda.amp.GradScaler(enabled=DEV == 'cuda'); t0 = time.time()
@@ -191,7 +192,7 @@ def series(src, epochs=40, bs=128, seeds=3):
     for sch in ('block', 'lodo'):
         g = E.groups(s, sch); P = np.zeros((len(s), len(sp)), np.float32)
         for k in np.unique(g):
-            tr, te = np.nonzero(g != k)[0], np.nonzero(g == k)[0]; mu, sd = Z[tr].mean((0, 1)), Z[tr].std((0, 1)) + 1e-6
+            tr, te = np.nonzero((g != k) & E.train_mask(s))[0], np.nonzero(g == k)[0]; mu, sd = Z[tr].mean((0, 1)), Z[tr].std((0, 1)) + 1e-6
             V = torch.tensor(np.concatenate([(Z - mu) / sd, miss], -1).transpose(0, 2, 1), dtype=torch.float32, device=DEV); w = class_weights(y[tr], len(sp)); trt = torch.tensor(tr, device=DEV)
             for q in range(seeds):
                 torch.manual_seed(q); m = TempCNN(c + 1, len(sp), T).to(DEV); opt = torch.optim.AdamW(m.parameters(), 1e-3, weight_decay=.05); st = epochs * (len(tr) // bs); sc = torch.optim.lr_scheduler.OneCycleLR(opt, 2e-3, total_steps=st)

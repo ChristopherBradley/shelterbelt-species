@@ -25,17 +25,26 @@ def names(sch):
     return sorted(os.path.basename(f)[:-len(f'__{sch}.npz')] for f in glob.glob(f'{C.WORK}/preds/*__{sch}.npz'))
 
 
-def scores(s):
+def subsets(s):
+    """Main test set: `checked`, the crowns whose name passes the leaf habit check (s02b). The others test how much the results
+    depend on that check: one register tree near the crown centre as well, the check made with Sentinel-2 or the aerial images, all crowns."""
+    d = {'checked': s.checked.values, 'checked_strict': (s.checked & s.strict).values, 'checked_s2': s.checked_s2.values}
+    if 'checked_act' in s:
+        d['checked_act'] = s.checked_act.values
+    return {**d, 'all': np.ones(len(s), bool)}
+
+
+def scores(s0):
     R = []
-    for sch in ('block', 'lodo'):
-        L = {n: E.to_levels(load(n, sch), s) for n in names(sch)}
+    for sch, (sub, m) in ((a, b) for a in ('block', 'lodo', 'random') for b in subsets(s0).items()):
+        s = s0[m].reset_index(drop=True); L = {n: {k: v[m] for k, v in E.to_levels(load(n, sch), s0).items()} for n in names(sch)}
         for lev in E.LEVELS:
             p = {n: v[lev] for n, v in L.items()}; B = E.bootstrap(p, s, lev)
             u, y = np.unique(s[lev], return_inverse=True)
             for n in p:
-                R.append(dict(model=n, split=sch, level=lev, macro_f1=E.macro_f1_counts(y, np.searchsorted(u, p[n]), len(u)), lo=np.percentile(B[n], 2.5), hi=np.percentile(B[n], 97.5),
+                R.append(dict(model=n, split=sch, test=sub, level=lev, macro_f1=E.macro_f1_counts(y, np.searchsorted(u, p[n]), len(u)), lo=np.percentile(B[n], 2.5), hi=np.percentile(B[n], 97.5),
                               accuracy=(p[n] == s[lev].values).mean(), balanced_accuracy=np.mean([(p[n][y == k] == u[k]).mean() for k in range(len(u))])))
-    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/scores.csv', index=False); print(d[d.level == 'species'].to_string())
+    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/scores.csv', index=False); print(d[(d.level == 'species') & (d.test == 'checked')].to_string())
 
 
 def fusion(s):
@@ -56,28 +65,30 @@ PAIRS = [('ps_all', 's2_all'), ('act_mean', 's2_all'), ('esri_mean', 's2_all'), 
          ('esri_ft', 'ps_tcnn'), ('esri_ft', 's2_tcnn'), ('act_dino_crown', 'act_dino_outside'), ('esri_dino_crown', 'esri_dino_outside'), ('act_tex', 'act_mean'), ('esri_tex', 'esri_mean')]
 
 
-def paired(s):
+def paired(s0):
     R = []
-    for sch in ('block', 'lodo'):
+    for sch, (sub, m) in ((a, b) for a in ('block', 'lodo') for b in subsets(s0).items()):
+        s = s0[m].reset_index(drop=True)
         have = set(names(sch)); fuse = [n for n in have if n.startswith('fuse_')]
         best = json.load(open(f'{OUT}/best_models.json')) if os.path.exists(f'{OUT}/best_models.json') else {}
         pr = [(a, b) for a, b in PAIRS if a in have and b in have] + [(f, best[k]) for f in fuse for k in ('act',) if best.get(k) in have]
-        use = {x for p in pr for x in p}; L = {n: E.to_levels(load(n, sch), s) for n in use}
+        use = {x for p in pr for x in p}; L = {n: {k: v[m] for k, v in E.to_levels(load(n, sch), s0).items()} for n in use}
         for lev in E.LEVELS:
             u, y = np.unique(s[lev], return_inverse=True); B = E.bootstrap({n: L[n][lev] for n in use}, s, lev)
             f = lambda n: E.macro_f1_counts(y, np.searchsorted(u, L[n][lev]), len(u))
             for a, b in pr:
-                d = B[a] - B[b]; R.append(dict(a=a, b=b, split=sch, level=lev, diff=f(a) - f(b), lo=np.percentile(d, 2.5), hi=np.percentile(d, 97.5)))
-    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/paired_differences.csv', index=False); print(d[(d.level == 'species')].to_string())
+                d = B[a] - B[b]; R.append(dict(a=a, b=b, split=sch, test=sub, level=lev, diff=f(a) - f(b), lo=np.percentile(d, 2.5), hi=np.percentile(d, 97.5)))
+    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/paired_differences.csv', index=False); print(d[(d.level == 'species') & (d.test == 'checked')].to_string())
 
 
-def classes(s):
+def classes(s0):
+    s = s0[s0.checked].reset_index(drop=True); m = s0.checked.values
     best = json.load(open(f'{OUT}/best_models.json')); R = []
     for sch in ('block', 'lodo'):
         for src, n in list(best.items()) + [(k + '_common', v) for k, v in zip(SOURCES, ('s2_all', 'ps_all', 'act_mean', 'esri_mean'))]:
             if not os.path.exists(f'{C.WORK}/preds/{n}__{sch}.npz'):
                 continue
-            L = E.to_levels(load(n, sch), s)
+            L = {k: v[m] for k, v in E.to_levels(load(n, sch), s0).items()}
             for lev in E.LEVELS:
                 d = E.per_class(s[lev].values, L[lev]); d['model'], d['source'], d['split'], d['level'] = n, src, sch, lev; R.append(d)
                 if lev != 'origin' and not src.endswith('common'):
@@ -85,10 +96,10 @@ def classes(s):
     pd.concat(R).round(4).to_csv(f'{OUT}/per_class.csv', index=False)
 
 
-def purity(s):
+def purity(s0):
     """Species and genus recall (class-balanced) by quintile of crown area and of the crown's share of its 10 m pixels, plus the same
     quintiles split by how much of the rest of the pixel is the same class."""
-    m = pd.read_parquet(f'{C.WORK}/features/mixed.parquet'); s = s.merge(m, on='row'); s['other_canopy'] = s.canopy10 - s.same10; s['neighbour_same'] = s.same10 - s.own10; R = []
+    m = pd.read_parquet(f'{C.WORK}/features/mixed.parquet'); s = s0.merge(m, on='row'); keep = s.checked.values; s = s[keep].reset_index(drop=True); s['other_canopy'] = s.canopy10 - s.same10; s['neighbour_same'] = s.same10 - s.own10; R = []
     use = [n for n in ('s2_all', 'ps_all', 'ps10_all', 'act_mean', 'esri_mean', 's2_tcnn', 'ps_tcnn', 'act_ft', 'esri_ft', 'act_mean_10m', 'act_mean_3m') if os.path.exists(f'{C.WORK}/preds/{n}__block.npz')]
     b, bi = np.unique(s.block, return_inverse=True); rng = np.random.default_rng(C.SEED); W = [np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b))[bi] for _ in range(500)]
     cw = (1 / s.groupby('species').row.transform('size')).values
@@ -96,13 +107,42 @@ def purity(s):
         # quintiles inside each class, so every bin has the same class mix
         q = s.groupby('species')[var].transform(lambda v: pd.qcut(v.rank(method='first'), 5, labels=False)).values
         for n in use:
-            L = E.to_levels(load(n, 'block'), s)
+            L = {k: v[keep] for k, v in E.to_levels(load(n, 'block'), s0).items()}
             for lev in ('species', 'genus', 'origin'):
                 ok = (L[lev] == s[lev].values).astype(float)
                 for k in range(5):
                     i = q == k; w = cw * i; bs = [np.sum(w * v * ok) / np.sum(w * v) for v in W]
                     R.append(dict(variable=var, bin=k, bin_median=s[var][i].median(), model=n, level=lev, balanced_accuracy=np.sum(w * ok) / w.sum(), lo=np.percentile(bs, 2.5), hi=np.percentile(bs, 97.5), n=int(i.sum())))
     pd.DataFrame(R).round(4).to_csv(f'{OUT}/purity_bins.csv', index=False)
+
+
+EVERGREEN = ('Eucalyptus', 'Casuarina', 'Pinus', 'Cupressus')
+
+
+def calls():
+    """Blind leaf habit calls (E evergreen, D deciduous, X unclear or tree gone) of the two label check rounds, with the register name."""
+    R = []
+    for rnd, k, f in ((1, 'check_key.csv', 'label_check_calls.csv'), (2, 'check_key2.csv', 'label_check_calls_round2.csv')):
+        if os.path.exists(f'{OUT}/{f}'):
+            q = pd.read_csv(f'{C.WORK}/labels/{k}'); q['call'] = [x for r in pd.read_csv(f'{OUT}/{f}').calls for x in r.split()]; q['round'] = rnd; R.append(q)
+    q = pd.concat(R, ignore_index=True); q['habit'] = np.where(q.species.str.split('_').str[0].isin(EVERGREEN), 'E', 'D')
+    return q
+
+
+def habit(s):
+    """Leaf habit: the register, and every model, against the blind calls."""
+    q = calls(); q = q.merge(s[['row', 'strict', 'block']], on='row'); q.to_csv(f'{OUT}/label_check.csv', index=False); u = q[q.call != 'X'].reset_index(drop=True); R = []
+    print(pd.crosstab([q['round'], q.strict, q.habit], q.call))
+    rng = np.random.default_rng(C.SEED); b, bi = np.unique(u.block, return_inverse=True); W = np.stack([np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b))[bi] for _ in range(2000)]).astype(float)
+    sp, gen, _ = E.classes(s); ev = np.isin(gen, EVERGREEN)
+    def add(name, sch, ok, test):
+        m = u.strict.values if test == 'strict' else np.ones(len(u), bool); v = (W[:, m] * ok[m]).sum(1) / W[:, m].sum(1); R.append(dict(model=name, split=sch, test=test, n=int(m.sum()), agree=ok[m].mean(), lo=np.percentile(v, 2.5), hi=np.percentile(v, 97.5)))
+    for test in ('strict', 'all'):
+        add('register', '', (u.habit == u.call).values.astype(float), test)
+        for sch in ('block', 'lodo'):
+            for n in names(sch):
+                add(n, sch, (np.where(load(n, sch)[u.row][:, ev].sum(1) > .5, 'E', 'D') == u.call.values).astype(float), test)
+    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/leaf_habit_check.csv', index=False); print(d[d.split != 'lodo'].to_string())
 
 
 if __name__ == '__main__':

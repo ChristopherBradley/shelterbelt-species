@@ -9,10 +9,13 @@ from sklearn.metrics import f1_score, precision_recall_fscore_support
 import config as C
 
 LEVELS = ['species', 'genus', 'origin']
+TRAIN = os.environ.get('TRAIN', 'checked')                             # crowns used for training: checked (names that pass the leaf habit check, s02b), all, strict
+SUFFIX = '' if TRAIN == 'checked' else f'_tr{TRAIN}'
 
 
 def sample():
-    return pd.read_parquet(f'{C.WORK}/labels/sample.parquet')
+    s = pd.read_parquet(f'{C.WORK}/labels/sample.parquet'); f = f'{C.WORK}/labels/name_quality.parquet'
+    return s.merge(pd.read_parquet(f), on='row') if os.path.exists(f) else s
 
 
 def classes(s):
@@ -29,6 +32,10 @@ def to_levels(P, s):
     return out
 
 
+def train_mask(s):
+    return np.ones(len(s), bool) if TRAIN == 'all' else s[TRAIN].values
+
+
 def groups(s, scheme):
     if scheme == 'random':                                           # only to show what a non-spatial split would have reported
         return np.random.default_rng(C.SEED).permutation(np.arange(len(s)) % 5)
@@ -36,9 +43,11 @@ def groups(s, scheme):
 
 
 def save(name, P, s, scheme):
+    """Predictions are kept for all crowns; the printed scores are for the checked crowns."""
+    name += SUFFIX
     os.makedirs(f'{C.WORK}/preds', exist_ok=True)
     np.savez_compressed(f'{C.WORK}/preds/{name}__{scheme}.npz', P=P.astype(np.float32))
-    pred = to_levels(P, s); r = {f'macroF1_{k}': round(float(f1_score(s[k], pred[k], average='macro')), 4) for k in LEVELS}
+    m = s.checked.values; pred = {k: v[m] for k, v in to_levels(P, s).items()}; s = s[m]; r = {f'macroF1_{k}': round(float(f1_score(s[k], pred[k], average='macro')), 4) for k in LEVELS}
     r.update({f'acc_{k}': round(float((s[k].values == pred[k]).mean()), 4) for k in LEVELS})
     print(name, scheme, json.dumps(r), flush=True)
     return r
