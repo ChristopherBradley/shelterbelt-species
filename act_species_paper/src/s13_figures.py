@@ -127,7 +127,7 @@ def fig_main():
             if r == 1:
                 a.set_xlabel('Macro F1')
     ax[0, 0].text(0, 1.17, '(a) Held-out 2 km blocks', transform=ax[0, 0].transAxes, weight='bold'); ax[1, 0].text(0, 1.06, '(b) Held-out districts', transform=ax[1, 0].transAxes, weight='bold')
-    h = [plt.Line2D([], [], marker='o', ls='', mfc='white', mec=INK, ms=6, label='Common classifier on crown means'), plt.Line2D([], [], marker='o', ls='', color=INK, ms=6, label='Best sensible model for the source')]
+    h = [plt.Line2D([], [], marker='o', ls='', mfc='white', mec=INK, ms=6, label='Common classifier on crown means'), plt.Line2D([], [], marker='o', ls='', color=INK, ms=6, label='Best model for the source')]
     f.legend(handles=h, loc='lower center', ncol=2, bbox_to_anchor=(.5, -.05)); save(f, 'fig4_main_scores')
 
 
@@ -159,9 +159,15 @@ def fig_dates():
         end = {}
         for k, (q, ns) in N.items():
             v = [d.loc[(f'dates_{q}_{n}', 'block', lev)] for n in ns]; a.fill_between(ns, [x.lo for x in v], [x.hi for x in v], color=COL[k], alpha=.10, lw=0); a.plot(ns, [x.macro_f1 for x in v], color=COL[k], marker=MARK[k], ms=5, lw=2, label=NAME[k]); end[k] = v[-1].macro_f1
+        for k in ('act', 'esri'):                                       # frozen image network inside the crown
+            q = [(n, f'{k}_dino_crown_{n}') for n in (1, 2, 4)] + [(N[k][1][-1], f'{k}_dino_crown')]
+            if all((m, 'block', lev) in d.index for _, m in q):
+                v = [d.loc[(m, 'block', lev)].macro_f1 for _, m in q]; a.plot([n for n, _ in q], v, '--', color=COL[k], marker=MARK[k], mfc='white', ms=5, lw=1.6, label=NAME[k] + ', frozen network'); end[k + '_net'] = v[-1]
         a.grid(axis='y', color=GRID, lw=.6); a.set_xticks([1, 2, 4, 6, 7, 8, 12]); a.set_xlabel('Number of dates'); a.set_ylabel('Macro F1'); a.set_title(LEV[lev], fontsize=8); a.set_ylim(0, None)
-        h, l = a.get_legend_handles_labels(); o = sorted(range(4), key=lambda i: -end[list(N)[i]]); a.legend([h[i] for i in o], [l[i] for i in o], fontsize=7, loc='lower right')
-    save(f, 'fig6_number_of_dates')
+        h, l = a.get_legend_handles_labels(); o = np.argsort([-v for v in end.values()])
+        if lev == 'genus':
+            H, La = [h[i] for i in o], [l[i] for i in o]
+    f.legend(H, La, ncol=3, loc='lower center', bbox_to_anchor=(.5, -.17), fontsize=7); save(f, 'fig6_number_of_dates')
 
 
 def fig_purity():
@@ -230,7 +236,7 @@ def fig_testsets():
     """The common classifier and the best models on every set of test crowns."""
     f, ax = plt.subplots(1, 2, figsize=(7.2, 3.1), sharey=True, gridspec_kw=dict(wspace=.06)); best = json.load(open(f'{RES}/best_models.json')); L = pd.read_csv(f'{RES}/scores.csv')
     T = [('checked', 'PlanetScope screening (main)'), ('checked_s2', 'Sentinel-2 screening'), ('checked_act', 'ACT aerial screening'), ('checked_area', 'PlanetScope screening, areas where\n90% of the neighbours pass'), ('all', 'No screening')]; T = [x for x in T if x[0] in set(L.test)]
-    for a, (M, t) in zip(ax, ((COMMON, 'Common classifier'), (best, 'Best sensible model'))):
+    for a, (M, t) in zip(ax, ((COMMON, 'Common classifier'), (best, 'Best model'))):
         a.grid(axis='x', color=GRID, lw=.6); a.set_axisbelow(True)
         for i, (k, _) in enumerate(T):
             d = scores(k)

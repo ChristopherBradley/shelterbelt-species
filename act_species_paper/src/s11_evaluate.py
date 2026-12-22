@@ -62,8 +62,8 @@ def fusion(s):
 PAIRS = [('ps_all', 's2_all'), ('act_mean', 's2_all'), ('esri_mean', 's2_all'), ('act_mean', 'ps_all'), ('esri_mean', 'act_mean'), ('ps10_all', 'ps_all'), ('ps10_all', 's2_all'),
          ('act_mean_3m', 'act_mean'), ('act_mean_10m', 'act_mean'), ('ps_rgb_actdates', 'act_mean'), ('ps_rgb_actdates', 'act_mean_3m'), ('s2_rgb_actdates', 'act_mean_10m'), ('ps_ms_actdates', 'ps_rgb_actdates'),
          ('s2_ms_actdates', 's2_rgb_actdates'), ('ps_all', 'ps_ms_actdates'), ('s2_all', 's2_ms_actdates'), ('ps_rgb_all', 'ps_rgb_actdates'), ('s2_vnir_all', 's2_all'), ('ps_vnir_all', 's2_vnir_all'),
-         ('act_ft', 'ps_tcnn'), ('act_ft', 's2_tcnn'), ('esri_ft', 'act_ft'), ('ps_tcnn', 's2_tcnn'), ('ps_tcnn', 'ps_all'), ('s2_tcnn', 's2_all'), ('act_ft', 'act_mean'), ('esri_ft', 'esri_mean'), ('act_ft', 'act_dino_crown'),
-         ('esri_ft', 'ps_tcnn'), ('esri_ft', 's2_tcnn'), ('act_dino_crown', 'act_dino_outside'), ('esri_dino_crown', 'esri_dino_outside'), ('act_tex', 'act_mean'), ('esri_tex', 'esri_mean')]
+         ('act_ft', 'ps_tcnn'), ('act_ft', 's2_tcnn'), ('act_ft', 'esri_ft'), ('ps_tcnn', 's2_tcnn'), ('ps_tcnn', 'ps_all'), ('s2_tcnn', 's2_all'), ('act_ft', 'act_mean'), ('esri_ft', 'esri_mean'), ('act_ft', 'act_dino_crown'),
+         ('esri_ft', 'ps_tcnn'), ('esri_ft', 's2_tcnn'), ('act_dino_crown', 'act_dino_outside'), ('esri_dino_crown', 'esri_dino_outside'), ('act_tex', 'act_mean'), ('esri_tex', 'esri_mean'), ('act_dino_crown', 'esri_dino_crown'), ('act_tex', 'esri_tex'), ('act_dino_crown', 'ps_tcnn'), ('act_dino_outside', 'esri_dino_outside')]
 
 
 def paired(s0):
@@ -101,7 +101,8 @@ def purity(s0):
     """Species and genus recall (class-balanced) by quintile of crown area and of the crown's share of its 10 m pixels, plus the same
     quintiles split by how much of the rest of the pixel is the same class."""
     m = pd.read_parquet(f'{C.WORK}/features/mixed.parquet'); s = s0.merge(m, on='row'); keep = s.checked.values; s = s[keep].reset_index(drop=True); s['other_canopy'] = s.canopy10 - s.same10; s['neighbour_same'] = s.same10 - s.own10; R = []
-    use = [n for n in ('s2_all', 'ps_all', 'ps10_all', 'act_mean', 'esri_mean', 's2_tcnn', 'ps_tcnn', 'act_ft', 'esri_ft', 'act_mean_10m', 'act_mean_3m') if os.path.exists(f'{C.WORK}/preds/{n}__block.npz')]
+    pd.DataFrame([dict(item=k, mean=s[k].mean(), median=s[k].median(), whole_pixel_share=(s[k] >= .99).mean()) for k in ('own10', 'same10', 'canopy10', 'own3', 'area_m2')]).round(4).to_csv(f'{OUT}/mixed_summary.csv', index=False)
+    use = [n for n in ('s2_all', 'ps_all', 'ps10_all', 'act_mean', 'esri_mean', 's2_tcnn', 'ps_tcnn', 'act_ft', 'esri_ft', 'act_mean_10m', 'act_mean_3m', 'act_dino_crown', 'act_dino_outside') if os.path.exists(f'{C.WORK}/preds/{n}__block.npz')]
     b, bi = np.unique(s.block, return_inverse=True); rng = np.random.default_rng(C.SEED); W = [np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b))[bi] for _ in range(500)]
     cw = (1 / s.groupby('species').row.transform('size')).values
     for var in ('area_m2', 'own10', 'neighbour_same', 'other_canopy', 'knn_purity'):
@@ -161,6 +162,32 @@ def habit(s):
     for n in names('block'):
         P = load(n, 'block')[u.row]; T.append(dict(model=n, n=len(u), agree=(np.where(P[:, np.isin(gen, ('Pinus', 'Cupressus'))].sum(1) > P[:, gen == 'Eucalyptus'].sum(1), 'P', 'E') == u.call).mean()))
     T = pd.DataFrame(T).round(4); T.to_csv(f'{OUT}/pine_check.csv', index=False); print(T.to_string())
+
+
+def agreement(s):
+    """Share of screened test crowns where two models (or a model and the register) give the same class, with block-bootstrap intervals."""
+    import itertools
+    m = s.checked.values; best = json.load(open(f'{OUT}/best_models.json')); R = []; q = s[m]; b, bi = np.unique(q.block, return_inverse=True); rng = np.random.default_rng(C.SEED); W = np.stack([np.bincount(rng.integers(len(b), size=len(b)), minlength=len(b)) for _ in range(1000)]); n = np.bincount(bi)
+    for sch in ('block', 'lodo'):
+        L = {k: E.to_levels(load(v, sch), s) for k, v in best.items() if os.path.exists(f'{C.WORK}/preds/{v}__{sch}.npz')}
+        for lev in E.LEVELS:
+            z = {k: v[lev][m] for k, v in L.items()}; z['register'] = q[lev].values
+            for a, c in itertools.combinations(z, 2):
+                e = np.bincount(bi, z[a] == z[c], len(b)); v = (W @ e) / (W @ n); R.append(dict(a=a, b=c, split=sch, level=lev, agree=(z[a] == z[c]).mean(), lo=np.percentile(v, 2.5), hi=np.percentile(v, 97.5)))
+    d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/model_agreement.csv', index=False); print(d[(d.split == 'block') & (d.level != 'origin')].to_string())
+
+
+def names_summary(s):
+    """Counts used in the text on register names: contradicted names per checked set, pass rates of the screening by area."""
+    q = calls().merge(s[['row', 'checked']], on='row'); q = q[q.call != 'X']; q['wrong'] = q.habit != q.call; R = []
+    for k, m in (('first', q['round'] == 1), ('second', q['round'] == 2), ('second_kept', (q['round'] == 2) & q.checked), ('both', q['round'] > 0), ('first_evergreen_names', (q['round'] == 1) & (q.habit == 'E')), ('first_deciduous_names', (q['round'] == 1) & (q.habit == 'D'))):
+        R.append(dict(item=k, n=int(m.sum()), wrong=int(q.wrong[m].sum()), share=q.wrong[m].mean(), right=1 - q.wrong[m].mean()))
+    p = pd.read_csv(f'{C.WORK}/labels/check_key3.csv'); p['call'] = [x for r in pd.read_csv(f'{OUT}/label_check_calls_round3.csv').calls for x in r.split()]; p['pine'] = p.species == 'Pinus_radiata'; p = p[p.call != 'X']
+    for k, m in (('pine_names', p.pine), ('eucalypt_names', ~p.pine)):
+        w = (p.call[m] == 'P') != p.pine[m]; R.append(dict(item=k, n=int(m.sum()), wrong=int(w.sum()), share=w.mean(), right=1 - w.mean()))
+    for k, m in (('screened_all', s.near >= 0), ('screened_near_90', s.near >= .9), ('screened_near_below_50', s.near < .5), ('screened_native', s.origin == 'native'), ('screened_exotic', s.origin == 'exotic')):
+        R.append(dict(item=k, n=int(m.sum()), wrong=int((~s.checked[m]).sum()), share=(~s.checked[m]).mean(), right=s.checked[m].mean()))
+    R.append(dict(item='kept', n=int(s.checked.sum()), wrong=0, share=0, right=1)); d = pd.DataFrame(R).round(4); d.to_csv(f'{OUT}/names_summary.csv', index=False); print(d.to_string())
 
 
 if __name__ == '__main__':

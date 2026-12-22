@@ -1,0 +1,15 @@
+item,n,wrong,share,right
+first,233,61,0.2618,0.7382
+second,232,50,0.2155,0.7845
+second_kept,182,4,0.022,0.978
+both,465,111,0.2387,0.7613
+first_evergreen_names,107,18,0.1682,0.8318
+first_deciduous_names,126,43,0.3413,0.6587
+pine_names,43,18,0.4186,0.5814
+eucalypt_names,45,2,0.0444,0.9556
+screened_all,20135,4917,0.2442,0.7558
+screened_near_90,7993,674,0.0843,0.9157
+screened_near_below_50,1556,1077,0.6922,0.3078
+screened_native,7890,1040,0.1318,0.8682
+screened_exotic,12245,3877,0.3166,0.6834
+kept,15218,0,0.0,1.0

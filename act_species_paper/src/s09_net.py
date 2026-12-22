@@ -83,9 +83,13 @@ def linear(Xtr, ytr, wtr, Xte, n, wd, epochs=30, bs=512, seed=0):
         return m(Xte).softmax(1).cpu().numpy()
 
 
-def probe(kind, part, schemes=('block', 'lodo')):
+DATE_ORDER = {'act': [4, 0, 5, 1, 2, 3, 6], 'esri': [2, 7, 0, 1, 5, 4, 6, 3]}      # the same order as in s07: seasons spread first
+
+
+def probe(kind, part, schemes=('block', 'lodo'), dates=0):
     s = E.sample(); z = np.load(f'{W}/features/{kind}_dinov2.npz'); ok = z['ok']; j = {'cls': 0, 'crown': 1, 'outside': 2}[part]
     X = z['X'][:, :, j].astype(np.float32); X = np.where(ok[..., None], X, np.nan); X = np.where(np.isnan(X), np.nanmean(X, 0)[None], X)
+    X = X[:, sorted(DATE_ORDER[kind][:dates])] if dates else X; name = f'{kind}_dino_{part}' + (f'_{dates}' if dates else '')
     X = torch.tensor(X.reshape(len(X), -1), device=DEV); sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); yt = torch.tensor(y, device=DEV)
     R = {}
     for sch in schemes:
@@ -97,8 +101,8 @@ def probe(kind, part, schemes=('block', 'lodo')):
                 p = linear(X[tr[~v]], yt[tr[~v]], class_weights(y[tr[~v]], len(sp)), X[tr[v]], len(sp), wd)
                 f = E.macro_f1_counts(y[tr[v]], p.argmax(1), len(sp)); best = max(best or (0, 0), (f, wd))
             P[te] = linear(X[tr], yt[tr], class_weights(y[tr], len(sp)), X[te], len(sp), best[1])
-        R[f'{kind}_dino_{part}__{sch}'] = E.save(f'{kind}_dino_{part}', P, s, sch)
-    f = f'{W}/preds/scores_probe.json'; Q = json.load(open(f)) if os.path.exists(f) else {}; Q.update(R); json.dump(Q, open(f, 'w'), indent=1)
+        R[f'{name}__{sch}'] = E.save(name, P, s, sch)
+    f = f'{W}/preds/scores_probe{dates or str()}_{kind}.json'; Q = json.load(open(f)) if os.path.exists(f) else {}; Q.update(R); json.dump(Q, open(f, 'w'), indent=1)
 
 
 # ---------------------------------------------------------------- fine-tuning
@@ -214,5 +218,8 @@ if __name__ == '__main__':
     elif a[0] == 'probe':
         for part in a[2:]:
             probe(a[1], part)
+    elif a[0] == 'probe_dates':                                        # crown features with 1, 2 and 4 dates
+        for n in (1, 2, 4):
+            probe(a[1], 'crown', ('block',), n)
     else:
         globals()[a[0]](a[1])
