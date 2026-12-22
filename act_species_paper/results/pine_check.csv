@@ -62,6 +62,7 @@ ps_ms_actdates,88,0.8636
 ps_rgb_actdates,88,0.8523
 ps_rgb_all,88,0.8182
 ps_tcnn,88,0.8977
+ps_tcnn_ctx,88,0.9091
 ps_vnir_all,88,0.8864
 s2_all,88,0.9091
 s2_all_trall,88,0.9318
@@ -69,5 +70,6 @@ s2_ms_actdates,88,0.8977
 s2_rgb_actdates,88,0.8977
 s2_rgb_all,88,0.8523
 s2_tcnn,88,0.8977
+s2_tcnn_ctx,88,0.9205
 s2_unshifted,88,0.9205
 s2_vnir_all,88,0.8977

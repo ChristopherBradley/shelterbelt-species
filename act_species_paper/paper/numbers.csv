@@ -66,8 +66,13 @@ text,value,file,row,column
 0.03,0.0258,paired_differences.csv,a=ps_tcnn b=s2_tcnn split=block level=species test=checked,diff
 0.01,0.0148,paired_differences.csv,a=ps_tcnn b=s2_tcnn split=block level=species test=checked,lo
 0.04,0.0377,paired_differences.csv,a=ps_tcnn b=s2_tcnn split=block level=species test=checked,hi
+0.47,0.4706,scores.csv,model=act_ft split=lodo level=species test=checked,macro_f1
+0.41,0.4063,scores.csv,model=esri_ft split=lodo level=species test=checked,macro_f1
 0.40,0.4017,scores.csv,model=ps_tcnn split=lodo level=species test=checked,macro_f1
 0.38,0.3784,scores.csv,model=s2_tcnn split=lodo level=species test=checked,macro_f1
+0.07,0.0689,paired_differences.csv,a=act_ft b=ps_tcnn split=lodo level=species test=checked,diff
+0.05,0.0516,paired_differences.csv,a=act_ft b=ps_tcnn split=lodo level=species test=checked,lo
+0.09,0.0878,paired_differences.csv,a=act_ft b=ps_tcnn split=lodo level=species test=checked,hi
 0.06,0.0597,scores.csv,model=ctl_xy split=block level=species test=checked,macro_f1
 "11,865",11865,distance_to_training.csv,band=200-9999 model=ps_tcnn,n
 0.54,0.5384,distance_to_training.csv,band=200-9999 model=act_ft,macro_f1
@@ -105,15 +110,15 @@ text,value,file,row,column
 0.43,0.4332,scores.csv,model=act_dino_crown_1 split=block level=species test=checked,macro_f1
 0.51,0.5142,scores.csv,model=act_dino_crown split=block level=species test=checked,macro_f1
 3%,0.0253,purity_change.csv,variable=area_m2 model=s2_all minus=,change
--1%,-0.0087,purity_change.csv,variable=area_m2 model=s2_all minus=,lo
-6%,0.0589,purity_change.csv,variable=area_m2 model=s2_all minus=,hi
+-1%,-0.0092,purity_change.csv,variable=area_m2 model=s2_all minus=,lo
+6%,0.06,purity_change.csv,variable=area_m2 model=s2_all minus=,hi
 54%,0.5392,mixed_summary.csv,item=own10,mean
 17%,0.1687,purity_change.csv,variable=neighbour_same model=s2_all minus=,change
 15%,0.1541,purity_change.csv,variable=neighbour_same model=ps_all minus=,change
 10%,0.1048,purity_change.csv,variable=neighbour_same model=act_mean minus=,change
 6%,0.0639,purity_change.csv,variable=neighbour_same model=s2_all minus=act_mean,change
-3%,0.0262,purity_change.csv,variable=neighbour_same model=s2_all minus=act_mean,lo
-10%,0.1002,purity_change.csv,variable=neighbour_same model=s2_all minus=act_mean,hi
+3%,0.0255,purity_change.csv,variable=neighbour_same model=s2_all minus=act_mean,lo
+10%,0.1015,purity_change.csv,variable=neighbour_same model=s2_all minus=act_mean,hi
 0.43,0.428,scores.csv,model=act_tex split=block level=species test=checked,macro_f1
 0.42,0.4167,scores.csv,model=esri_tex split=block level=species test=checked,macro_f1
 0.51,0.5142,scores.csv,model=act_dino_crown split=block level=species test=checked,macro_f1
@@ -123,7 +128,12 @@ text,value,file,row,column
 0.03,0.0317,paired_differences.csv,a=act_dino_crown b=act_dino_outside split=block level=species test=checked,diff
 22%,0.219,purity_change.csv,variable=neighbour_same model=act_dino_outside minus=,change
 0.484,0.484,scores.csv,model=s2_tcnn split=block level=species test=checked,macro_f1
+0.491,0.4908,scores.csv,model=s2_tcnn_ctx split=block level=species test=checked,macro_f1
 0.510,0.5098,scores.csv,model=ps_tcnn split=block level=species test=checked,macro_f1
+0.514,0.5141,scores.csv,model=ps_tcnn_ctx split=block level=species test=checked,macro_f1
+0.04,0.0367,paired_differences.csv,a=act_ft b=ps_tcnn_ctx split=block level=species test=checked,diff
+0.02,0.0203,paired_differences.csv,a=act_ft b=ps_tcnn_ctx split=block level=species test=checked,lo
+0.06,0.0553,paired_differences.csv,a=act_ft b=ps_tcnn_ctx split=block level=species test=checked,hi
 0.82,0.8199,per_class.csv,label=Styphnolobium_japonicum source=act split=block level=species,f1
 0.78,0.7799,per_class.csv,label=Ulmus_parvifolia source=act split=block level=species,f1
 0.75,0.7521,per_class.csv,label=Gleditsia_triacanthos source=act split=block level=species,f1
@@ -144,6 +154,7 @@ text,value,file,row,column
 0.04,0.037,paired_differences.csv,a=fuse_ps+act b=act_ft split=block level=species test=checked,hi
 0.59,0.5859,scores.csv,model=fuse_s2+ps+act+esri split=block level=species test=checked,macro_f1
 0.54,0.5427,scores.csv,model=fuse_s2+esri split=block level=species test=checked,macro_f1
+0.51,0.5136,scores.csv,model=fuse_s2+ps+act+esri split=lodo level=species test=checked,macro_f1
 0.14,0.1366,scores.csv,model=s2_all level=species test=checked,
 97%,0.972,leaf_habit_check.csv,model=ps_all split=block test=all,agree
 36%,0.3554,class_counts.csv,species=Eucalyptus_mannifera,share

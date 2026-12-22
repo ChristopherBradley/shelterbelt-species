@@ -1,18 +1,17 @@
 # Status: ACT four-source tree species paper
 
-Updated 2026-12-23 00:50 AEDT. The full draft exists: paper/draft.md (figures in paper/figures). Two numbers for held-out
-districts wait for the last GPU folds.
+Updated 2026-12-23 01:25 AEDT. Finished: the draft is complete and no jobs are running.
 
 ## Results
-Macro F1 for 24 species in held-out 2 km blocks, on crowns whose register name passes the leaf habit screening.
+Macro F1 for 24 species, on crowns whose register name passes the leaf habit screening.
 
-| Source | Common classifier | Best model |
-|---|---|---|
-| ACT aerial (7.5 cm) | 0.36 | 0.55 |
-| PlanetScope (3 m) | 0.45 | 0.51 |
-| Esri satellite (0.31-0.5 m) | 0.36 | 0.51 |
-| Sentinel-2 (10 m) | 0.42 | 0.48 |
-| All four averaged | | 0.59 |
+| Source | Common classifier, held-out blocks | Best model, held-out blocks | Best model, held-out districts |
+|---|---|---|---|
+| ACT aerial (7.5 cm) | 0.36 | 0.55 | 0.47 |
+| PlanetScope (3 m) | 0.45 | 0.51 | 0.40 |
+| Esri satellite (0.31-0.5 m) | 0.36 | 0.51 | 0.41 |
+| Sentinel-2 (10 m) | 0.42 | 0.48 | 0.38 |
+| All four averaged | | 0.59 | 0.51 |
 
 - Coordinates only score 0.06. Native or exotic origin scores 0.93 to 0.94, and 0.75 to 0.78 within the evergreen trees.
 - Register names are the weak point. Images contradict the leaf habit of 24 % of 465 names that were looked at (by Claude,
@@ -24,19 +23,16 @@ Macro F1 for 24 species in held-out 2 km blocks, on crowns whose register name p
 - Giving the satellite networks the pixels around the crown (as the image networks have) adds under 0.01, so the lead of the
   aerial images holds.
 
-## Running
-| job | id | what |
-|---|---|---|
-| asp_lA01, asp_lA23, asp_lA45 | 187416445, 187417169, 187418188 | aerial image network, district folds (first running) |
-| asp_lE45 | 187417121 | Esri image network, district folds 4-5 (running) |
-
 ## SU used
-847 SU at 00:50 (budget 3,000).
+934 SU (budget 3,000).
 
 ## Outputs
-- /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/paper: draft.md, figures, numbers.csv (source of each number)
-- /scratch/xe2/cb8590/act_species_paper (43 GB, about 500 files): crowns, chips, features, models' predictions,
-  crown_predictions.gpkg for QGIS and label_check_for_a_person (image sheets with an empty table)
+- /home/147/cb8590/Projects/shelterbelt-species/act_species_paper/paper: draft.md (filled from draft_template.md by
+  src/s14_fill.py), figures, numbers.csv (source of each number)
+- /scratch/xe2/cb8590/act_species_paper (44 GB, 540 files): crowns, chips, features, predictions, crown_predictions.gpkg for
+  QGIS and label_check_for_a_person (32 image sheets with an empty table)
 
-## Next
-District folds, final evaluation, last read of the draft, final report.
+## Left for a person
+- Repeat the name checks, ideally with someone who knows Canberra's trees.
+- Read the Esri terms of use before the paper relies on that image series.
+- Authors, acknowledgements and target journal.
