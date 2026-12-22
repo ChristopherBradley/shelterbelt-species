@@ -2,7 +2,7 @@
 
 embed  KIND                frozen DINOv2 ViT-B/14 features of every 24 m window: class token, mean of the patch tokens inside
                            the crown, mean of the patch tokens outside it (apart from the crown: the surroundings only)
-probe  KIND PART           linear classifier on the frozen features of all dates (PART: cls, crown, outside, crown1 = best date alone)
+probe  KIND PART           linear classifier on the frozen features of all dates (PART: cls, crown, outside)
 fine   KIND SCHEME G ...   ConvNeXt-T fine-tuned end to end on all dates of a crown for held-out groups G
 collect KIND               join the fine-tuned folds into one prediction file
 series SRC                 temporal CNN on the monthly series of s2 / ps (all bands), three seeds averaged

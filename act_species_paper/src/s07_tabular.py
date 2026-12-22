@@ -2,7 +2,7 @@
 and the ablations that separate pixel size, spectral bands and dates.
 
 Every feature set is a list of columns per crown; missing values stay missing (the trees handle them). Fixed settings for
-all runs: LightGBM, 300 rounds, learning rate 0.05, 31 leaves, 40 crowns minimum per leaf, 0.3 of the columns per tree,
+all runs: LightGBM, 200 rounds, learning rate 0.08, 31 leaves, 63 histogram bins, 40 crowns minimum per leaf, 0.3 of the columns per tree,
 0.8 of the crowns, classes weighted to equal totals. Nothing is tuned on the held-out folds.
 Usage: s07_tabular.py RUNSET [--schemes block lodo]
 """
@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 
-import lightgbm as lgb
 import numpy as np
 
 import config as C
@@ -18,7 +17,7 @@ import evalu as E
 
 F = f'{C.WORK}/features'
 NT = int(os.environ.get('NT', 8))
-PAR = dict(objective='multiclass', learning_rate=.05, num_leaves=31, min_data_in_leaf=40, feature_fraction=.3, bagging_fraction=.8,
+PAR = dict(objective='multiclass', learning_rate=.08, num_leaves=31, max_bin=63, min_data_in_leaf=40, feature_fraction=.3, bagging_fraction=.8,
            bagging_freq=1, lambda_l2=1., verbosity=-1, num_threads=NT, seed=C.SEED, deterministic=True, force_row_wise=True)
 
 
@@ -38,7 +37,8 @@ def flat(X, bands, idx=True):
     return X.reshape(len(X), -1)
 
 
-def fit_predict(X, s, scheme, rounds=300, seed=0):
+def fit_predict(X, s, scheme, rounds=200, seed=0):
+    import lightgbm as lgb                                          # conda env `species`; the torch env's LightGBM import is broken
     sp = np.array(sorted(s.species.unique())); y = np.searchsorted(sp, s.species); g = E.groups(s, scheme)
     P = np.zeros((len(s), len(sp)))
     for k in np.unique(g):
@@ -63,7 +63,8 @@ def nearest_filled(X, i):
 
 
 def feature_sets():
-    s2 = np.load(f'{F}/s2_monthly.npz')['X']; ps = np.load(f'{F}/ps_monthly.npz'); p3, sd3, p10 = ps['X3'], ps['SD3'], ps['X10']
+    s2 = np.load(f'{F}/s2_monthly.npz')['X']; pf = f'{F}/ps_monthly.npz'
+    p3, sd3, p10 = (np.load(pf)[k] for k in ('X3', 'SD3', 'X10')) if os.path.exists(pf) else (np.full((len(s2), 24, 8), np.nan, np.float32),) * 3
     S, P = C.S2_BANDS, C.PS_BANDS
     fs = {'s2_all': lambda: flat(s2, S), 'ps_all': lambda: flat(p3, P), 'ps10_all': lambda: flat(p10, P)}
     hr = {}
@@ -99,8 +100,8 @@ def controls(s):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('runset'); ap.add_argument('--schemes', nargs='*', default=['block', 'lodo']); a = ap.parse_args()
-    s = E.sample(); res = f'{C.WORK}/preds/scores_{a.runset}.json'; R = json.load(open(res)) if os.path.exists(res) else {}
+    ap = argparse.ArgumentParser(); ap.add_argument('runset'); ap.add_argument('--schemes', nargs='*', default=['block', 'lodo']); ap.add_argument('--only', nargs='*'); a = ap.parse_args()
+    s = E.sample(); os.makedirs(f'{C.WORK}/preds', exist_ok=True); res = f'{C.WORK}/preds/scores_{a.runset}{"_" + a.only[0] if a.only else ""}.json'; R = json.load(open(res)) if os.path.exists(res) else {}
     if a.runset == 'controls':
         sets = {k: (lambda v=v: v) for k, v in controls(s).items()}
         u = np.array(sorted(s.species.unique()))
@@ -124,6 +125,8 @@ def main():
         pick = {'main': ['s2_all', 'ps_all', 'act_mean', 'esri_mean', 'act_tex', 'esri_tex', 'ps_all_sd'], 'ablate': None}[a.runset]
         sets = {k: v for k, v in fs.items() if (k in pick if pick else k not in ('s2_all', 'ps_all', 'act_mean', 'esri_mean', 'act_tex', 'esri_tex', 'ps_all_sd'))}
     for k, f in sets.items():
+        if a.only and k not in a.only:
+            continue
         X = f()
         for sch in a.schemes:
             if f'{k}__{sch}' not in R:

@@ -30,6 +30,8 @@ def to_levels(P, s):
 
 
 def groups(s, scheme):
+    if scheme == 'random':                                           # only to show what a non-spatial split would have reported
+        return np.random.default_rng(C.SEED).permutation(np.arange(len(s)) % 5)
     return s.fold.values if scheme == 'block' else pd.factorize(s.dist6, sort=True)[0]
 
 
