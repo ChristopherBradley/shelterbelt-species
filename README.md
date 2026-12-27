@@ -17,6 +17,7 @@ gaps filled from the nearest ground cell). Suburb % = canopy cells with centre i
 | tree crowns for the ACT Government (2020, 2025, removed, new) | scripts/crown_share.py, pbs/crown_share.pbs, then scripts/crown_share_styles.py | normalbw, 5.6 SU | /scratch/xe2/cb8590/act_tree_crowns_share/*.gpkg |
 | check of removed/new crowns against ACTmapi photos | scripts/crown_share_check.py | login | /scratch/xe2/cb8590/act_lidar/crown_share_work/check/ |
 | ACT urban tree change app (one HTML file) | app/build_app.py + app/template.html, tested with app/check_app.py and pbs/check_app.pbs | login, copyq | /scratch/xe2/cb8590/act_tree_crowns_share/act_urban_tree_change_app.html |
+| figures of the doc for the ACT Government (cover, crowns on photos, districts, cell size, suburb dots) | scripts/actgov_doc_figures.py | login, 1 min | /scratch/xe2/cb8590/act_lidar/actgov_doc_figures/ |
 
 Python env: /g/data/xe2/cb8590/miniconda/envs/shelterbelts (set PROJ_DATA to its share/proj).
 Divisions: ACTmapi ACT Division boundaries feature service (121 polygons, EPSG:7855), saved as
@@ -36,3 +37,4 @@ The crowns come from the December 2026 tracking run (scripts/crown_tracking/, co
 on 27 Dec 2026 because that was the only copy; outputs in /scratch/xe2/cb8590/crown_tracking).
 The 2025 ACT lidar is not public, so the GeoPackages and the built app stay out of GitHub and off public hosts.
 scripts/crown_share_readme.txt is the README sent with the data. Draft email: https://claude.ai/artifact/8ubdkhJ1nQeWvpJ169aUyp
+Doc for the ACT Government: https://claude.ai/artifact/NcxDycCevDGc4H3Xsx1hQj (its internal parts are in the private working notes, https://claude.ai/artifact/Lug3sCmBHi5kQFrpV2MvX5)
