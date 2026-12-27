@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N act_py
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=28
+#PBS -l mem=200GB
+#PBS -l jobfs=40GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=scratch/xe2+gdata/xe2+gdata/ka08
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_lidar/logs/
+# Any script of this repo: qsub -N name -v ARGS="scripts/crown_checks.py mature --workers 28"[,ENVN=species] pbs/py.pbs
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh
+conda activate ${ENVN:-/g/data/xe2/cb8590/miniconda/envs/shelterbelts}
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 PROJ_NETWORK=OFF NUMPY_MADVISE_HUGEPAGE=0
+cd /home/147/cb8590/Projects/act_lidar
+echo "ARGS: $ARGS  $(hostname)  $(date)"
+python -u $ARGS; rc=$?
+echo "exit $rc $(date)"; exit $rc

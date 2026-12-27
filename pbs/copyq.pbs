@@ -1,0 +1,14 @@
+#!/bin/bash
+#PBS -N act_fetch
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1
+#PBS -l mem=8GB
+#PBS -l walltime=00:40:00
+#PBS -l storage=scratch/xe2+gdata/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_lidar/logs/
+# Scripts that read web imagery: qsub -N name -v ARGS="scripts/crown_species_check.py draw" pbs/copyq.pbs
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh; conda activate /g/data/xe2/cb8590/miniconda/envs/shelterbelts
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 GDAL_NUM_THREADS=1 PROJ_NETWORK=OFF
+cd /home/147/cb8590/Projects/act_lidar; python -u -W ignore $ARGS; rc=$?; echo "exit $rc $(date)"; exit $rc
