@@ -1,0 +1,25 @@
+#!/bin/bash
+#PBS -N crown_share
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=12
+#PBS -l mem=54GB
+#PBS -l jobfs=80GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=scratch/xe2+gdata/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_lidar/logs/
+# qsub -v OUT=<folder>[,TILES=list.txt] crown_share.pbs   (whole ACT: about 15 SU)
+set -e
+source /g/data/xe2/cb8590/miniconda/etc/profile.d/conda.sh
+conda activate /g/data/xe2/cb8590/miniconda/envs/shelterbelts
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 GDAL_NUM_THREADS=1 PROJ_NETWORK=OFF NUMPY_MADVISE_HUGEPAGE=0
+cd /home/147/cb8590/Projects/act_lidar
+J=$PBS_JOBFS
+A=act_tree_crowns_2020_2025; U=act_urban_tree_crowns_2020_2025
+python -u scripts/crown_share.py $J/$A.gpkg --urban $J/$U.gpkg --workers $((PBS_NCPUS - 1)) ${TILES:+--tiles $TILES}
+index() { for L in crowns_2020 crowns_2025 removed_2020_2025 new_2020_2025; do
+  ogrinfo -q $1 -sql "SELECT CreateSpatialIndex('$L', 'geom')" > /dev/null; done; }
+index $J/$U.gpkg & index $J/$A.gpkg & wait
+mkdir -p $OUT; cp $J/$A.gpkg $J/$U.gpkg $J/${A}_tiles.csv $OUT/
+ls -la $OUT

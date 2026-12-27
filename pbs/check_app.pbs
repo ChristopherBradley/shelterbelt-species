@@ -1,0 +1,14 @@
+#!/bin/bash
+#PBS -N check_app
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1
+#PBS -l mem=6GB
+#PBS -l jobfs=2GB
+#PBS -l walltime=00:12:00
+#PBS -l storage=scratch/xe2+gdata/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_lidar/logs/
+# qsub -v PAGE=<html>,OUT=<dir>,SUBURB="<name>" check_app.pbs   (copyq has internet for the photos)
+export PLAYWRIGHT_BROWSERS_PATH=/scratch/xe2/cb8590/envs/ms-playwright
+/scratch/xe2/cb8590/envs/playwright/bin/python /home/147/cb8590/Projects/act_lidar/app/check_app.py "$PAGE" "$OUT" "$SUBURB"

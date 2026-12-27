@@ -14,6 +14,9 @@ gaps filled from the nearest ground cell). Suburb % = canopy cells with centre i
 | suburb stats + comparison | scripts/suburb_stats.py, scripts/compare_report.py, pbs/suburb_stats.pbs | normalbw, 0.3 SU | /scratch/xe2/cb8590/act_lidar/{suburb_stats,comparison,summary}.csv |
 | density check | scripts/density_check.py, pbs/density_check.pbs | normalbw | /scratch/xe2/cb8590/act_lidar/tile_density_check.csv |
 | figures | scripts/figures.py | login | /scratch/xe2/cb8590/act_lidar/figures/ |
+| tree crowns for the ACT Government (2020, 2025, removed, new) | scripts/crown_share.py, pbs/crown_share.pbs, then scripts/crown_share_styles.py | normalbw, 5.6 SU | /scratch/xe2/cb8590/act_tree_crowns_share/*.gpkg |
+| check of removed/new crowns against ACTmapi photos | scripts/crown_share_check.py | login | /scratch/xe2/cb8590/act_lidar/crown_share_work/check/ |
+| ACT urban tree change app (one HTML file) | app/build_app.py + app/template.html, tested with app/check_app.py and pbs/check_app.pbs | login, copyq | /scratch/xe2/cb8590/act_tree_crowns_share/act_urban_tree_change_app.html |
 
 Python env: /g/data/xe2/cb8590/miniconda/envs/shelterbelts (set PROJ_DATA to its share/proj).
 Divisions: ACTmapi ACT Division boundaries feature service (121 polygons, EPSG:7855), saved as
@@ -26,3 +29,10 @@ Findings doc: https://claude.ai/artifact/J755MFNDvUEckfz8vQe1tB
 Result (Dec 2026): 2020 at 1 m and 2025 at 0.5 m each match the report (RMSE 0.16 % and 0.6 %). Overall cover
 rises ~1.9 % 2020->2025 at one pixel size in both years; the report's 1 m -> 0.5 m pairing gives a fall of 1.4 %.
 2020 was flown 12 Apr - 5 May 2020 (autumn), 2025 on 17-27 Feb 2025.
+
+## Crowns shared with the ACT Government
+
+The crowns come from the December 2026 tracking run (scripts/crown_tracking/, copied here from /scratch/xe2/cb8590/crown_tracking/code
+on 27 Dec 2026 because that was the only copy; outputs in /scratch/xe2/cb8590/crown_tracking).
+The 2025 ACT lidar is not public, so the GeoPackages and the built app stay out of GitHub and off public hosts.
+scripts/crown_share_readme.txt is the README sent with the data. Draft email: https://claude.ai/artifact/8ubdkhJ1nQeWvpJ169aUyp

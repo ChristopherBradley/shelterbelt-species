@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACT urban tree change, 2020 to 2025</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root { --ink: #1c2321; --muted: #5d6b66; --rule: #d9dfdc; --paper: #fbfcfb; --removed: #ff5a36; --new: #19c7e6; --pick: #ffe100; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); }
+body { display: grid; grid-template-columns: 330px 1fr; }
+aside { background: var(--paper); border-right: 1px solid var(--rule); padding: 18px 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+aside > * { flex: none; }
+h1 { font-size: 20px; line-height: 1.2; margin: 0; font-weight: 650; }
+p { margin: 0; }
+.quiet { color: var(--muted); font-size: 13px; }
+label { display: block; }
+.field > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+select, button { font: inherit; color: inherit; background: #fff; border: 1px solid #b9c4bf; border-radius: 6px; padding: 7px 10px; }
+select { width: 100%; }
+button { cursor: pointer; } button:hover, select:hover { border-color: #7d8d86; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #1769aa; outline-offset: 1px; }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; font-variant-numeric: tabular-nums; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; }
+.stats .h { color: var(--muted); font-size: 13px; text-align: right; } .stats b { font-weight: 600; text-align: right; }
+.layer { display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 3px 0; }
+.layer input { width: 16px; height: 16px; margin: 0; }
+.sw { width: 16px; height: 16px; border-radius: 50%; border: 3px solid; }
+.sw.r { border-color: var(--removed); } .sw.n { border-color: var(--new); }
+.step { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; text-align: center; }
+#pick { min-height: 66px; font-size: 14px; } #pick a { color: #1769aa; }
+input[type=range] { width: 100%; margin: 0; }
+.foot { margin-top: auto; display: grid; gap: 8px; }
+.private { background: #fff4d6; border: 1px solid #ecd48b; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+main { position: relative; min-width: 0; }
+#map { position: absolute; inset: 0; background: #2a302d; }
+#bar { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; z-index: 900; box-shadow: 0 0 4px rgba(0,0,0,.6); pointer-events: none; }
+#grip { position: absolute; top: 84%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid #fff; background: rgba(20,28,25,.75); pointer-events: auto; cursor: ew-resize; touch-action: none; }
+#grip::before, #grip::after { content: ""; position: absolute; top: 12px; border: 6px solid transparent; }
+#grip::before { left: 2px; border-right-color: #fff; } #grip::after { right: 2px; border-left-color: #fff; }
+.date { position: absolute; top: 12px; z-index: 910; background: rgba(20,28,25,.78); color: #fff; border-radius: 6px; padding: 5px 10px; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.date select { pointer-events: auto; background: transparent; color: #fff; border: 0; padding: 0; width: auto; font: inherit; } .date option { color: #000; }
+#left { left: 56px; } #right { right: 12px; }
+.leaflet-container { font: inherit; }
+@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 46% 54%; } main { grid-row: 1; } aside { border-right: 0; border-top: 1px solid var(--rule); } }
+</style>
+</head>
+<body>
+<aside>
+  <div><h1>ACT urban tree change, 2020 to 2025</h1>
+  <p class="quiet" style="margin-top:6px">Tree crowns mapped from the ACT Government lidar of April-May 2020 and February 2025, in the 121 suburbs.</p></div>
+  <label class="field"><span>Suburb</span><select id="suburb"></select></label>
+  <div class="stats" id="stats"></div>
+  <div>
+    <label class="layer"><input type="checkbox" id="onR" checked><span class="sw r"></span>Removed or fallen since 2020</label>
+    <label class="layer"><input type="checkbox" id="onN" checked><span class="sw n"></span>New since 2020</label>
+    <label class="field" style="margin-top:8px"><span>Show trees at least <b id="hval">3</b> m tall</span><input type="range" id="hmin" min="3" max="25" step="1" value="3"></label>
+  </div>
+  <div class="field"><span>Step through the largest crowns, <b id="what">removed</b></span>
+    <div class="step"><button id="prev">Previous</button><span id="pos" class="quiet"></span><button id="next">Next</button></div>
+    <label class="layer" style="margin-top:6px"><input type="checkbox" id="stepN">Step through new trees</label></div>
+  <div id="pick" class="quiet">Click a crown for its height and area. Drag the white line to compare the two photos.</div>
+  <div class="foot">
+    <p class="private">Contains data from the 2025 ACT lidar, which is not public yet. Please keep this file within the ACT Government and ANU project team.</p>
+    <p class="quiet">Removed: a crown of at least 5 m height and 20 m² in 2020 with canopy on 25 % or less of its footprint in 2025. New: 3-15 m height and at least 10 m² in 2025, with canopy on 25 % or less of its footprint in 2020. Unclear: merged or split crowns, heavy pruning, and small crowns. Aerial photos: ACT Government and Aerometrex, CC BY 4.0, loaded live from ACTmapi, so an internet connection is needed. Crowns: Chris Bradley, ANU, December 2026.</p>
+  </div>
+</aside>
+<main><div id="map"></div>
+  <div id="bar"><div id="grip" role="slider" tabindex="0" aria-label="Move the line between the two photos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div></div>
+  <div class="date" id="left">April 2020</div>
+  <div class="date" id="right"><select id="after" aria-label="Later photo"><option value="2025_03_urban_75mm">March 2025</option><option value="2024_11_full_75mm">November 2024</option><option value="ACT_Aerial_Imagery_202512">December 2025</option></select></div>
+</main>
+<script>/*LEAFLET_JS*/</script>
+<script>const DATA = /*DATA*/null;</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), X0 = 657000, Y0 = 6113000, RES0 = 611.49622628141;   // ACTmapi tile grid (EPSG:7855)
+const crs = L.extend({}, L.CRS.Simple, {transformation: new L.Transformation(1, -X0, -1, Y0),
+  scale: z => Math.pow(2, z) / RES0, zoom: s => Math.log2(s * RES0)});
+const map = L.map('map', {crs, minZoom: 3, maxZoom: 14, zoomSnap: 0.5, zoomDelta: 1, attributionControl: true, maxBounds: [[6060000, 660000], [6120000, 730000]]});
+map.attributionControl.setPrefix(false);
+map.fitBounds([[DATA.box[1], DATA.box[0]], [DATA.box[3], DATA.box[2]]], {animate: false});      // a view first: layers are only built once it is set
+L.control.scale({imperial: false, position: 'bottomright'}).addTo(map);
+
+// ------------------------------------------------ crowns: varints, coordinates in half metres
+function decode(b64) {
+  const s = atob(b64), n = s.length, b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = s.charCodeAt(i);
+  let p = 0, px = 0, py = 0; const u = () => { let v = 0, m = 1, c; do { c = b[p++]; v += (c & 127) * m; m *= 128; } while (c > 127); return v; };
+  const z = () => { const v = u(); return v % 2 ? -(v + 1) / 2 : v / 2; }, out = [];
+  while (p < n) {
+    const f = {h: u() / 10, a: u() / 10, s: u(), pct: u(), tile: u(), t: u(), rings: []}; const parts = u();
+    let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+    for (let k = 0; k < parts; k++) { const m = u(), r = new Float64Array(2 * m);
+      for (let i = 0; i < m; i++) { px += z(); py += z(); const x = DATA.x0 + px / 2, y = DATA.y0 + py / 2; r[2 * i] = x; r[2 * i + 1] = y;
+        if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+      f.rings.push(r); }
+    f.box = [x1, y1, x2, y2]; f.cx = (x1 + x2) / 2; f.cy = (y1 + y2) / 2; out.push(f);
+  }
+  return out;
+}
+const C = 256, cellKey = (i, j) => i * 100000 + j;
+const SETS = {R: {f: decode(DATA.removed), color: '#ff5a36', on: true}, N: {f: decode(DATA.new), color: '#19c7e6', on: true}};
+for (const k in SETS) { const g = SETS[k].grid = new Map(); SETS[k].f.forEach(f => { f.k = k;
+  for (let i = Math.floor(f.box[0] / C); i <= Math.floor(f.box[2] / C); i++) for (let j = Math.floor(f.box[1] / C); j <= Math.floor(f.box[3] / C); j++) {
+    const q = cellKey(i, j); if (!g.has(q)) g.set(q, []); g.get(q).push(f); } }); }
+let hmin = 3, sub = -1, picked = null;
+const shown = f => f.h >= hmin && (sub < 0 || f.s === sub);
+function near(set, x1, y1, x2, y2) { const seen = new Set();
+  for (let i = Math.floor(x1 / C); i <= Math.floor(x2 / C); i++) for (let j = Math.floor(y1 / C); j <= Math.floor(y2 / C); j++)
+    for (const f of set.grid.get(cellKey(i, j)) || []) if (shown(f)) seen.add(f); return seen; }
+
+// ------------------------------------------------ photos on both sides of the line
+const credit = 'Aerial photos: ACT Government and Aerometrex, CC BY 4.0';
+const Export = L.GridLayer.extend({createTile(c, done) { const im = new Image(), r = RES0 / Math.pow(2, c.z), T = this.getTileSize().x;
+  const x = X0 + c.x * T * r, y = Y0 - c.y * T * r; im.alt = ''; im.onload = () => done(null, im); im.onerror = () => done(null, im);
+  im.src = `https://data4.actmapi.act.gov.au/arcgis/rest/services/ACT_IMAGERY_MGA2020/2020_04_full_100mm/ImageServer/exportImage?bbox=${x},${y - T * r},${x + T * r},${y}&bboxSR=7855&imageSR=7855&size=${T},${T}&format=jpg&compressionQuality=80&f=image`;
+  return im; }});
+const before = new Export({tileSize: 512, zIndex: 1, maxNativeZoom: 13, minZoom: 3, maxZoom: 14, keepBuffer: 1, attribution: credit}).addTo(map);
+let after = null;
+function setAfter(s) { if (after) map.removeLayer(after);
+  after = L.tileLayer(`https://tiles.arcgis.com/tiles/E5n4f1VY84i0xSjy/arcgis/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`, {tileSize: 512, zIndex: 2, maxNativeZoom: 13, minZoom: 3, maxZoom: 14, keepBuffer: 1}).addTo(map); clip(); }
+let frac = 0.5;
+function clip() { if (!before.getContainer()) return; const w = map.getSize(), a = map.containerPointToLayerPoint([0, 0]), b = map.containerPointToLayerPoint(w), x = a.x + w.x * frac;
+  $('bar').style.left = 100 * frac + '%'; $('grip').setAttribute('aria-valuenow', Math.round(100 * frac));
+  before.getContainer().style.clip = `rect(${a.y}px,${x}px,${b.y}px,${a.x}px)`; if (after && after.getContainer()) after.getContainer().style.clip = `rect(${a.y}px,${b.x}px,${b.y}px,${x}px)`; }
+const move = e => { const r = map.getContainer().getBoundingClientRect(); frac = Math.min(0.98, Math.max(0.02, (e.clientX - r.left) / r.width)); clip(); };
+$('grip').addEventListener('pointerdown', e => { e.preventDefault(); $('grip').setPointerCapture(e.pointerId); $('grip').onpointermove = move; });
+$('grip').addEventListener('pointerup', () => { $('grip').onpointermove = null; });
+$('grip').addEventListener('keydown', e => { const d = {ArrowLeft: -0.04, ArrowRight: 0.04}[e.key]; if (d) { frac = Math.min(0.98, Math.max(0.02, frac + d)); clip(); e.preventDefault(); } });
+map.on('move zoom resize viewreset zoomend moveend', clip);
+
+// ------------------------------------------------ crowns and suburb lines drawn on canvas tiles
+const Crowns = L.GridLayer.extend({createTile(c) { const T = this.getTileSize().x, dpr = Math.min(2, window.devicePixelRatio || 1), el = document.createElement('canvas');
+  el.width = el.height = T * dpr; const g = el.getContext('2d'); g.scale(dpr, dpr); const r = RES0 / Math.pow(2, c.z), x0 = X0 + c.x * T * r, y0 = Y0 - c.y * T * r, pad = 8 * r;
+  g.lineJoin = 'round';
+  for (const s of DATA.suburbs) { if (s.box[2] < x0 || s.box[0] > x0 + T * r || s.box[3] < y0 - T * r || s.box[1] > y0) continue;
+    g.beginPath(); for (const q of s.rings) { for (let i = 0; i < q.length; i += 2) g[i ? 'lineTo' : 'moveTo']((q[i] - x0) / r, (y0 - q[i + 1]) / r); g.closePath(); }
+    const me = DATA.suburbs.indexOf(s) === sub; g.strokeStyle = me ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.45)'; g.lineWidth = me ? 2.5 : 1; g.stroke(); }
+  for (const k of ['N', 'R']) { const S = SETS[k]; if (!S.on) continue;
+    const F = near(S, x0 - pad, y0 - T * r - pad, x0 + T * r + pad, y0 + pad);
+    if (r > 1.3) { g.fillStyle = S.color; g.globalAlpha = r > 8 ? 0.55 : 0.85; const d = r > 8 ? 1.6 : 3;
+      for (const f of F) g.fillRect((f.cx - x0) / r - d / 2, (y0 - f.cy) / r - d / 2, d, d); g.globalAlpha = 1; continue; }
+    for (const w of [[4, 'rgba(0,0,0,.55)'], [2, S.color]]) { g.lineWidth = w[0]; g.strokeStyle = w[1]; g.beginPath();
+      for (const f of F) for (const q of f.rings) { for (let i = 0; i < q.length; i += 2) g[i ? 'lineTo' : 'moveTo']((q[i] - x0) / r, (y0 - q[i + 1]) / r); g.closePath(); } g.stroke(); } }
+  return el; }});
+const crowns = new Crowns({tileSize: 512, zIndex: 5, minZoom: 3, maxZoom: 14, keepBuffer: 1}).addTo(map);
+
+// ------------------------------------------------ side panel
+const fmt = n => n.toLocaleString('en-AU');
+DATA.suburbs.map((s, i) => [s.name, i]).sort((a, b) => a[0].localeCompare(b[0])).forEach(([n, i]) => $('suburb').add(new Option(n, i)));
+$('suburb').add(new Option('All 121 suburbs', -1), 0); $('suburb').value = -1;
+function stats() { const S = sub < 0 ? DATA.total : DATA.suburbs[sub].n;
+  $('stats').innerHTML = [['Crowns in both years', 0], ['Removed or fallen', 1], ['New', 2], ['One year only, unclear', 3]].map(q => `<span>${q[0]}</span><b>${fmt(S[q[1]])}</b>`).join(''); }
+let list = [], at = -1;
+function relist() { const k = $('stepN').checked ? 'N' : 'R'; $('what').textContent = k === 'N' ? 'new' : 'removed';
+  list = SETS[k].f.filter(shown).sort((a, b) => b.a - a.a); at = -1; $('pos').textContent = `${fmt(list.length)} crowns`; }
+let mark = null;
+function pick(f, go) { picked = f; if (mark) map.removeLayer(mark); if (!f) return;
+  mark = L.polygon(f.rings.map(q => { const o = []; for (let i = 0; i < q.length; i += 2) o.push([q[i + 1], q[i]]); return [o]; }), {color: '#ffe100', weight: 3, fill: false, interactive: false}).addTo(map);
+  const ll = lonlat(f.cx, f.cy), R = f.k === 'R';
+  $('pick').classList.remove('quiet');
+  $('pick').innerHTML = `<b>${R ? 'Removed or fallen' : 'New'}, ${DATA.suburbs[f.s].name}</b><br>${f.h.toFixed(1)} m tall with a ${Math.round(f.a)} m² crown in ${R ? 2020 : 2025}<br>Canopy on ${f.pct} % of the footprint in ${R ? 2025 : 2020}<br><span class="quiet">Tree ${DATA.tiles[f.tile]}_${f.t}, <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${ll[1].toFixed(6)},${ll[0].toFixed(6)}&t=k">open in Google Maps</a></span>`;
+  if (go) map.setView([f.cy, f.cx], Math.max(11.5, map.getZoom()), {animate: false}); }
+function step(d) { if (!list.length) return; at = (at + d + list.length) % list.length; $('pos').textContent = `${fmt(at + 1)} of ${fmt(list.length)}`; pick(list[at], true); }
+$('next').onclick = () => step(1); $('prev').onclick = () => step(at < 0 ? 0 : -1); $('stepN').onchange = relist;
+const refresh = () => { crowns.redraw(); relist(); };
+$('onR').onchange = e => { SETS.R.on = e.target.checked; crowns.redraw(); }; $('onN').onchange = e => { SETS.N.on = e.target.checked; crowns.redraw(); };
+$('hmin').oninput = e => { hmin = +e.target.value; $('hval').textContent = hmin; }; $('hmin').onchange = refresh;
+$('after').onchange = e => setAfter(e.target.value);
+$('suburb').onchange = e => { sub = +e.target.value; const b = sub < 0 ? DATA.box : DATA.suburbs[sub].box; map.fitBounds([[b[1], b[0]], [b[3], b[2]]], {animate: false}); stats(); refresh(); };
+function inside(q, x, y) { let c = false; for (let i = 0, n = q.length, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > y) !== (q[j + 1] > y) && x < (q[j] - q[i]) * (y - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; }
+map.on('click', e => { const x = e.latlng.lng, y = e.latlng.lat, tol = 6 * RES0 / Math.pow(2, map.getZoom()); let hit = null, best = 1e9;
+  for (const k of ['R', 'N']) if (SETS[k].on) for (const f of near(SETS[k], x - tol, y - tol, x + tol, y + tol)) {
+    const d = f.rings.some(q => inside(q, x, y)) ? 0 : Math.hypot(f.cx - x, f.cy - y); if (d < best && d <= Math.max(tol, 0)) { best = d; hit = f; } }
+  if (hit) pick(hit, false); });
+// MGA zone 55 to longitude and latitude (GRS80, Krueger series; under 1 cm here), for the Google Maps link
+function lonlat(E, N) { const f = 1 / 298.257222101, n = f / (2 - f), A = 6378137 / (1 + n) * (1 + n * n / 4 + n ** 4 / 64), xi = (N - 1e7) / (0.9996 * A), et = (E - 5e5) / (0.9996 * A);
+  const b = [n / 2 - 2 * n * n / 3 + 37 * n ** 3 / 96, n * n / 48 + n ** 3 / 15, 17 * n ** 3 / 480]; let x = xi, y = et;
+  b.forEach((q, i) => { const j = 2 * (i + 1); x -= q * Math.sin(j * xi) * Math.cosh(j * et); y -= q * Math.cos(j * xi) * Math.sinh(j * et); });
+  const ch = Math.asin(Math.sin(x) / Math.cosh(y)), d = [2 * n - 2 * n * n / 3 - 2 * n ** 3, 7 * n * n / 3 - 8 * n ** 3 / 5, 56 * n ** 3 / 15];
+  let lat = ch; d.forEach((q, i) => { lat += q * Math.sin(2 * (i + 1) * ch); }); return [147 + Math.atan2(Math.sinh(y), Math.cos(x)) * 180 / Math.PI, lat * 180 / Math.PI]; }
+setAfter('2025_03_urban_75mm'); stats(); relist(); clip();
+window.APP = {map, SETS, step, lonlat, pick};
+</script>
+</body>
+</html>
