@@ -3,7 +3,9 @@
 draw   80 random crowns in each of three size classes (20-50, 50-100, over 100 m2), 20 to a sheet: November 2024 (in leaf) and August 2025 (winter)
        with the crown outline. The sheets carry a number only. sample.csv keeps the tree_id; the labels are joined after the calls are written down.
 score  calls.csv (n, call) against the labels. Calls: N native looking evergreen, D deciduous, C exotic conifer, E evergreen but not clear which, X no tree or unclear
-Usage: python crown_species_check.py draw|score        (draw: copyq, about 3 minutes)
+photos one image per judged crown, cut from the sheets, with the call, the shared label and the result on the picture and in the file name, plus a table.
+       Here the label is the shared one: unclear for probabilities of 0.2 to 0.8, and the register name where it fits.
+Usage: python crown_species_check.py draw|score|photos        (draw: copyq, about 3 minutes)
 """
 import os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -49,6 +51,23 @@ def score():
     print(pd.crosstab([q["size"], q.call], q.exotic)); c = q[q.call.isin(list("NDC")) & q.p_exotic.notna()].copy(); c["right"] = c.exotic == (c.call != "N"); r = c.groupby("size").right.agg(["mean", "size"]); print(r)
     W = pd.Series(w).reindex(r.index); print("weighted by the number of crowns: right %.3f" % ((r["mean"] * W).sum() / W.sum())); print("by certainty:", c.groupby(pd.cut((c.p_exotic - .5).abs() * 2, [0, .6, 1])).right.agg(["mean", "size"]))
     rng = np.random.default_rng(1); B = [sum(rng.choice(x.right.values, len(x)).mean() * w[k] for k, x in c.groupby("size")) / W.sum() for _ in range(2000)]; print("95 % interval", np.percentile(B, [2.5, 97.5]).round(3)); q.to_csv(f"{OUT}/scored.csv", index=False)
+
+
+def photos():
+    import matplotlib
+    from PIL import Image, ImageDraw, ImageFont
+    F = lambda n: ImageFont.truetype(f"{matplotlib.get_data_path()}/fonts/ttf/DejaVuSans.ttf", n)
+    D = f"{S}/act_lidar/native_exotic_judged_photos"; os.makedirs(D, exist_ok=True); q = pd.read_csv(f"{OUT}/scored.csv"); l = pd.read_parquet(f"{SP}/labels.parquet"); l = l[l.layer == 2025].drop_duplicates("tree_id")
+    q = q.merge(l[["tree_id", "origin", "origin_from", "register_name"]], on="tree_id", how="left").sort_values("n"); W = dict(N="native", D="exotic (bare in winter)", C="exotic (conifer)", E="could not tell (evergreen)", X="could not tell (no clear tree)")
+    q["judged"] = q.call.map(W); g = q.judged.str.split(" ").str[0]; q["result"] = np.select([~g.isin(["native", "exotic"]), ~q.origin.isin(["native", "exotic"]), g == q.origin], ["not_judged", "label_unclear", "right"], "wrong"); files = []
+    for r in q.itertuples():
+        sh = Image.open(f"{OUT}/sheet_{(r.n - 1) // 20:02d}.png"); j = (r.n - 1) % 20; x, y = j % 5 * 474, j // 5 * 252 + 18; im = Image.new("RGB", (936, 548), "white"); d = ImageDraw.Draw(im)
+        for i in (0, 1): im.paste(sh.crop((x + 234 * i, y, x + 234 * i + 230, y + 230)).resize((460, 460), Image.LANCZOS), (476 * i, 86))
+        d.text((4, 4), f"{r.n}  {r.suburb}, {r.area_m2:.0f} m², {r.height_m:.0f} m tall", fill="black", font=F(17)); d.text((4, 30), f"Judged: {r.judged}.  Label: {r.origin}", fill="black", font=F(17))
+        d.text((932, 4), r.result.replace("_", " "), fill=dict(right="#008a18", wrong="#d62728").get(r.result, "#666666"), font=F(24), anchor="ra"); d.text((4, 60), "November 2024", fill="#555555", font=F(15)); d.text((480, 60), "August 2025", fill="#555555", font=F(15))
+        f = f"{r.result}_{r.n:03d}_judged-{r.judged.split(' (')[0].replace(' ', '-')}_label-{r.origin}_{r.suburb.replace(' ', '-').replace(chr(39), '')}.jpg"; im.save(f"{D}/{f}", quality=92); files.append(f)
+    q["file"] = files; q[["n", "result", "judged", "origin", "p_exotic", "origin_from", "register_name", "species_pred", "species_prob", "suburb", "area_m2", "height_m", "size", "tree_id", "file"]].rename(columns=dict(origin="label", species_pred="species_guess", size="size_class_m2")).round(3).to_csv(f"{D}/judged_photos.csv", index=False)
+    c = pd.crosstab(q["size"], q.result).reindex([f"{a}-{b}" for a, b in SIZES]); print(c, c.sum()); b = c[["right", "label_unclear", "wrong"]]; b.index = ["20 - 50 m²", "50 - 100 m²", "over 100 m²"]; b.loc["all sizes"] = b.sum(); b.iloc[[3, 0, 1, 2]].rename_axis("label").to_csv(f"{OUT}/bars_shared.csv"); print("Saved", D, len(files))
 
 
 globals()[sys.argv[1]]()
