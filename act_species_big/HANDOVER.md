@@ -41,3 +41,7 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Keep each photo's photographer and licence (`photos/rows.json`): the page has to credit them.
 
 ## Notes
+**28 Dec 9:40 pm, Gadi session (took over at 9:06 pm):**
+- Tests on the paper's pictures, fold 0: tiny 0.530, base 0.541, paper 0.543 (`pcompare.py`). Speeds in pictures/s: tiny 600, base 290, large 166 (fits without `--ckpt`, 30 GB).
+- Queued behind the tiles: `asb_win` 187704051, then tiny, base and large with `--val` (187704052, 53, 187704480) and base folds 0 to 4 (187707224 to 28).
+- Haig Park "radiata pines" are left out of training (`suspect` in `b4_net.table`). `b1b_outlines.py` stores the suburb outlines for `b5_predict.py`.
