@@ -15,6 +15,11 @@ def mix(P, Q, core):
     P = P / P.sum(1, keepdims=True); O = P.copy(); O[:, core] = .5 * P[:, core] + .5 * Q / Q.sum(1, keepdims=True) * P[:, core].sum(1, keepdims=True); return O
 
 
+def common(P, n, power=.5):
+    """The networks are trained as if every species were equally common.  Weighting by the root of how many checked trees each has raises accuracy from 44 to 52 % on held-out blocks and the species score a little (b7_mix.py --power)."""
+    P = P * np.maximum(n, 1).astype(np.float32) ** power; return P / P.sum(1, keepdims=True)
+
+
 class Suburb(IterableDataset):
     def __init__(self, a, bs):
         self.a, self.bs = a, bs

@@ -61,3 +61,11 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Unseen districts (`pcompare.py new_base --scheme lodo`): ours 0.445, paper 0.471, difference -0.025 [-0.035, -0.014]. So the bigger network alone is no better than the paper's near known trees and worse in new districts.
 - The half-and-half average of the two is better in both tests: +0.023 [0.018, 0.028] on held-out blocks (0.573) and +0.007 [0.001, 0.013] in unseen districts (0.477). Half and half was the first weight tried and stays.
 - So the suburb names will use both: `b5_predict.py --paper`. `b6_paper_nets.py` (187735889, `asb_pn`) runs the paper's networks on all named crowns they never saw, which checks that they load correctly and scores the average on far more trees.
+- Plant page: the Mac session put the small plant network on it (29 Dec). On the same 3,030 photos of the first 100 plants: old version 87.9 % right first time, new one 96.2 % choosing between the same 100 and 89.5 % choosing from all its plants.
+  For the big network on the 360 photos: Epilobium billardierianum and E. billardiereanum are one species under two keys, so add their probabilities. models/base/net.pt (354 MB) is only on /scratch: the user decides whether it gets a lasting copy.
+
+**29 Dec 6:45 am, Gadi session:**
+- The paper's networks reproduce its own answers from our pictures (same first answer 95-96 %, correlation 0.998).
+- On all checked held-out trees (69,357 of the 24 classes, `b7_mix.py`, blocks), ours scores 0.508 and the paper's 0.472: +0.037 [0.032, 0.042]. On the paper's own sample they were equal. The average adds nothing here: +0.001 [-0.004, 0.006], and -0.002 over all 49 classes. Genus is right for 84 %.
+- Rule, written before the district half (`b7_mix.py --scheme lodo`) was read: the suburb names use the average of both if it beats ours alone over all 49 classes in unseen districts with the 90 % interval above 0; otherwise ours alone.
+- Weighting every answer by the root of how common its species is among the checked trees (`common`, `b7_mix.py --power .5`; counts from the training folds): accuracy over 49 classes 0.436 -> 0.524, species score 0.428 -> 0.436, top three 0.77. Used for the names. The rule above is read with this weighting on.
