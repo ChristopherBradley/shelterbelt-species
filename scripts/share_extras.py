@@ -3,8 +3,11 @@
   suburbs  suburb_canopy_cover_2020_2025.csv: canopy cover of the 121 suburbs as in the ACT Government's 2025 report, from the lidar with the
            report's pairing (1 m cells in 2020, 0.5 m in 2025), and with the same cell size in both years
   species  native or exotic, genus and species added to the crowns of the suburbs GeoPackage (crown_species.py), from the register or from images
+  newsize  new crowns under 20 m2 taken out of the new layer of both GeoPackages (they become unclear in crowns_2025), 28 Dec 2026: 8 of 10 new
+           crowns of 20 m2 or more were clearly new trees against 16 of 30 smaller ones
+           (then 40 of 60 in a new sample of the smaller layer). crown_share.py now has the same limit. OUTDIR = the shared folder
   mature   act_mature_trees_2020_checked_in_2025.gpkg: the ACT Government's mature trees of 2020 in the 121 suburbs, with their state in 2025
-Usage: python share_extras.py suburbs|species|mature OUTDIR
+Usage: python share_extras.py suburbs|species|newsize|mature OUTDIR
 """
 import os, sys
 import numpy as np
@@ -61,6 +64,27 @@ def species(out):
     for l in ("crowns_2020", "crowns_2025", "removed_2020_2025", "new_2020_2025"):
         i, j = pyogrio.read_info(f, layer=l), pyogrio.read_info(tmp, layer=l); assert i["features"] == j["features"], l; assert np.allclose(i["total_bounds"], j["total_bounds"]); print(l, j["features"], list(j["fields"]))
     shutil.move(tmp, f)
+
+
+def newsize(out):
+    import shutil, sqlite3, time, pyogrio
+    work = f"{S}/act_lidar/crown_share_work/newsize"; os.makedirs(work, exist_ok=True)
+    for name in os.environ.get("FILES", f"{URBAN} act_tree_crowns_2020_2025.gpkg").split():
+        f, tmp, t0 = f"{out}/{name}", f"{work}/{name}", time.time(); shutil.copyfile(f, tmp); print(name, "copied", round(time.time() - t0), "s", flush=True)
+        con = sqlite3.connect(tmp); [con.create_function(k, 1, _never) for k in ("ST_IsEmpty", "ST_MinX", "ST_MaxX", "ST_MinY", "ST_MaxY")]; con.execute("PRAGMA temp_store_directory='%s'" % work); con.execute("PRAGMA cache_size=-4000000")
+        q = lambda t: con.execute(t).fetchone(); s0 = dict(con.execute("SELECT status, count(*) FROM crowns_2025 GROUP BY 1")); n0, small = q("SELECT count(*), sum(area_m2 < 20) FROM new_2020_2025")
+        k = con.execute("DELETE FROM new_2020_2025 WHERE area_m2 < 20").rowcount; u = con.execute("UPDATE crowns_2025 SET status = 'unclear' WHERE status = 'new' AND area_m2 < 20").rowcount
+        con.execute("UPDATE gpkg_contents SET (min_x, max_x, min_y, max_y) = (SELECT min(minx), max(maxx), min(miny), max(maxy) FROM rtree_new_2020_2025_geom) WHERE table_name = 'new_2020_2025'"); con.commit()
+        s1 = dict(con.execute("SELECT status, count(*) FROM crowns_2025 GROUP BY 1")); n1, lo = q("SELECT count(*), min(area_m2) FROM new_2020_2025"); rt = q("SELECT count(*) FROM rtree_new_2020_2025_geom")[0]; fc = q("SELECT feature_count FROM gpkg_ogr_contents WHERE table_name = 'new_2020_2025'")[0]
+        lost = q("SELECT count(*) FROM new_2020_2025 n LEFT JOIN (SELECT tree_id FROM crowns_2025 WHERE status = 'new') c ON c.tree_id = n.tree_id WHERE c.tree_id IS NULL")[0]; con.close()
+        print(name, dict(new_before=n0, under_20=small, deleted=k, relabelled=u, new_after=n1, smallest=lo, rtree=rt, feature_count=fc, new_without_crown=lost), s0, s1, round(time.time() - t0), "s", flush=True)
+        assert k == small == u and n1 == n0 - k == rt == fc == s1["new"] and lo >= 20 and lost == 0 and s1["unclear"] == s0["unclear"] + k and s1["matched"] == s0["matched"]
+        for l in ("crowns_2020", "crowns_2025", "removed_2020_2025", "new_2020_2025"):
+            i, j = pyogrio.read_info(f, layer=l), pyogrio.read_info(tmp, layer=l); print(l, i["features"], "->", j["features"], np.round(j["total_bounds"], 1), list(j["fields"])); assert list(i["fields"]) == list(j["fields"])
+            if l[:3] != "new": assert i["features"] == j["features"] and np.allclose(i["total_bounds"], j["total_bounds"])
+        x = pyogrio.read_dataframe(tmp, layer="new_2020_2025", bbox=(690000, 6086000, 692000, 6088000)); y = pyogrio.read_dataframe(f, layer="new_2020_2025", bbox=(690000, 6086000, 692000, 6088000)); y = y[y.area_m2 >= 20]
+        print("window through the spatial index", len(x), len(y)); assert set(x.tree_id) == set(y.tree_id) and x.geometry.is_valid.mean() == y.geometry.is_valid.mean()
+        os.replace(tmp, f); print(name, "replaced", os.path.getsize(f), flush=True)
 
 
 def mature(out):

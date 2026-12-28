@@ -19,7 +19,7 @@ LAYERS                    whole ACT      suburbs
   crowns_2020            20,636,013  1,207,213   tree crowns from the lidar flown April-May 2020
   crowns_2025            21,059,005  1,187,481   tree crowns from the lidar flown February 2025
   removed_2020_2025         219,367     47,762   crowns that were removed, fell or lost their canopy
-  new_2020_2025             766,982     45,065   crowns that appeared
+  new_2020_2025             413,309     16,571   crowns of 20 m2 or more that appeared
 
 FIELDS
   tree_id            the same tree has the same tree_id in both years
@@ -29,7 +29,7 @@ FIELDS
                      removed      in the removed layer
                      new          in the new layer
                      unclear      crown in one year only, but canopy is there in both (merged or split crowns, heavy pruning),
-                                  or the crown is too small to be sure
+                                  or the crown is too small to be sure (new crowns under 20 m2 are here)
                      one survey   the other year has no lidar there
   height_change_m    2025 minus 2020, corrected for point density (matched crowns)
   canopy_2025_pct    removed layer: % of the 2020 crown that still had canopy (2 m or taller) in 2025
@@ -55,22 +55,24 @@ HOW THE CROWNS WERE MADE
      monthly Sentinel-2 and PlanetScope images. A tree in both surveys has one label, from 2024-2025 images. A removed tree
      has its label from 2018-2019 Sentinel-2 images.
   Removed: at least 5 m tall and 20 m2 in 2020, with canopy on 25 % or less of the crown in 2025.
-  New: 3-15 m tall and at least 10 m2 in 2025, with canopy on 25 % or less of the crown in 2020.
+  New: 3-15 m tall and at least 20 m2 in 2025, with canopy on 25 % or less of the crown in 2020.
 
 HOW ACCURATE ARE THEY
   - Removed crowns in the suburbs: in a quick visual check of 40 random crowns against ACTmapi photos from April 2020,
     November 2024 and December 2025, 37 were clearly gone and 3 were unclear.
-  - New crowns in the suburbs are less reliable: of 40 random crowns, 24 were clearly new trees, 12 were unclear and 4 were
-    wrong (a pergola, a roof edge, play equipment and a trampoline). New crowns of 20 m2 or more were the most reliable
-    (8 of 10 clearly new, none wrong).
-  - Native or exotic: 240 random crowns of 20 m2 or more were judged from aerial photos before the model was run. The origin
-    could be told for 184, and the label was right for 95 % of them (20-50 m2 91 %, over 100 m2 99 %). Against the names in the
-    register it is right for 82 %, and for 96 % of the names that fit the seasons.
+  - New crowns in the suburbs are less reliable: of 60 random crowns, 40 were clearly new trees, 16 were unclear (mostly shrubs
+    and hedges that were already there in 2020) and 4 were wrong (two roof edges, power wires and a shaded courtyard).
+  - Native or exotic: 240 random crowns of 20 m2 or more were judged from aerial photos of November 2024 and August 2025 before
+    they were compared with the labels. The origin could be told for 184. For these the label was right for 168 (91 %), unclear
+    for 10 and wrong for 6. All 6 are exotic trees labelled native. Against the names in the register it is right for 82 %, and
+    for 96 % of the names that fit the seasons.
+  - Claude (an AI model) judged the photos for these three checks.
   - Only about half of the exotic evergreens in the register (pines, cedars, cypresses) are labelled exotic by the images.
   - Species: the guess is right for 42 % of crowns and the genus for 68 %. With species_prob of 0.7 or more (20 % of crowns),
     the species is right for 71 % and the genus for 84 %.
   - Compared with the ACT Government's mature trees of 2020 in the suburbs (312,255 crowns over 8 m and 100 m2): 80 % are one of
-    our crowns with a similar outline, 10 % are two or more of ours, 8 % are one of ours with a different outline.
+    our crowns with a similar outline, 20 % are in ours but split or drawn differently, and 345 trees are only in theirs. Of our
+    220,381 crowns of that size, 5,253 (2 %) are only in ours. Our outlines are tighter (median 127 m2 against 162 m2).
   - On 3,955 building roofs the two surveys differ by 0.01 m (median), so the average growth is not a height offset.
   - On a woodland test tile, all 20 field-surveyed trees had their own crown, and 90 % of trees over 5 m had a crown in
     all three surveys (86 % across the ACT). Trees under 5 m are less reliable.
@@ -82,7 +84,8 @@ KNOWN LIMITS
   - 2020 was flown in autumn, 2025 in late summer. Deciduous trees that had dropped leaves can look smaller in 2020.
   - Outside the suburbs, most new crowns are in the Kowen pine plantations, and in Namadgi where canopy is regrowing
     after the early 2020 fire. That fire was before the 2020 lidar, so many removed crowns there are burnt trees that fell.
-  - Pine harvest shows as removed crowns. A dead tree that is still standing can be in the removed layer.
+  - Pine harvest shows as removed crowns. A dead tree that is still standing is usually matched, and can be in the
+    removed layer when it has lost most of its branches.
   - The tiles run slightly past the ACT border, where district is empty.
   - Some removed and new crowns are signs, lamp posts or cranes that the lidar classed as vegetation.
   - The counts are for looking at individual trees. For canopy cover, use a grid with the same cell size in both years.

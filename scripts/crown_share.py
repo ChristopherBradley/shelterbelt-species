@@ -5,7 +5,7 @@ tree_id in every survey, and its cleaned 0.5 m canopy height models.
 
 A tree with a crown in one survey only is checked against the other survey's canopy height model:
   removed  2020 crown of >= 5 m height and >= 20 m2, and at most --gone % of its footprint has canopy (>= 2 m) in 2025
-  new      2025 crown of 3-15 m height and >= 10 m2, and at most --gone % of its footprint had canopy (>= 2 m) in 2020
+  new      2025 crown of 3-15 m height and >= 20 m2, and at most --gone % of its footprint had canopy (>= 2 m) in 2020
   unclear  the other one-survey crowns: canopy is there in both (a merged or split crown, or heavy pruning), or the crown
            is so small that aerial imagery often showed a lamp post, sign or roof edge (crown_share_check.py)
 Crown outlines follow 0.5 m pixels, so they are simplified by 0.5 m (area_m2 is the area before that).
@@ -28,7 +28,7 @@ from rasterio.windows import from_bounds
 S = "/scratch/xe2/cb8590"
 RES, BUF, H_CANOPY = 0.5, 40, 2.0
 H_MIN = 3.0            # crowns kept when the tree is at least this tall in either year (the report's canopy height)
-RULE = {"removed": (5.0, 90.0, 20.0), "new": (3.0, 15.0, 10.0)}      # min height, max height (m), min crown area (m2)
+RULE = {"removed": (5.0, 90.0, 20.0), "new": (3.0, 15.0, 20.0)}      # min height, max height (m), min crown area (m2)
 LAYERS = ("crowns_2020", "crowns_2025", "removed_2020_2025", "new_2020_2025")
 
 
