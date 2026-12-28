@@ -56,3 +56,8 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Plant photos: 323,398 photos, 879 plants with enough of them. Big network done (76 SU): 92 % of 6,141 ACT test photos right first time, 98 % on the 100 plants of the first version (3,030 photos).
 - Small plant network done (5:35 am): 87.6 % right first time, 96.0 % in the top three; on the first 100 plants 96.6 % and 99.1 %. Scores, files and how to run it sent to the Mac session, which looks after the plant page.
 - World: last batches being processed; `gl_cur3` 187734071 (all curves, gl/cur3) and `gl_sfit` 187734072 (with and without SAMGeo, gl/samfit) start by themselves when they finish.
+
+**29 Dec 6:15 am, Gadi session:**
+- Unseen districts (`pcompare.py new_base --scheme lodo`): ours 0.445, paper 0.471, difference -0.025 [-0.035, -0.014]. So the bigger network alone is no better than the paper's near known trees and worse in new districts.
+- The half-and-half average of the two is better in both tests: +0.023 [0.018, 0.028] on held-out blocks (0.573) and +0.007 [0.001, 0.013] in unseen districts (0.477). Half and half was the first weight tried and stays.
+- So the suburb names will use both: `b5_predict.py --paper`. `b6_paper_nets.py` (187735889, `asb_pn`) runs the paper's networks on all named crowns they never saw, which checks that they load correctly and scores the average on far more trees.
