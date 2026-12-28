@@ -44,7 +44,7 @@ def bar(a, b, m):
 def fate():
     u = pd.read_parquet(f"{S}/act_lidar/crown_checks/urban.parquet"); dead = pd.read_csv(f"{S}/tree_mortality/dead_trees_act_monaro.csv", low_memory=False, usecols=["region", "class", "x", "y", "first_dead", "last_dead"]); dead = dead[(dead.region == "act") & (dead["class"] == "confirmed")]
     P = (("Flynn", (685613, 6101300, 685703, 6101390), "removed between April and December 2021", (("2020-04", "April 2020"), ("2021_02_full_75mm", "February 2021"), ("2021-12", "December 2021"), ("2025-03", "March 2025")), 20),
-         ("Fyshwick", (696459, 6090151, 696515, 6090207), "died by November 2024 and were still standing in 2025", (("2020-04", "April 2020"), ("2021-12", "December 2021"), ("2023-11", "November 2023"), ("2025-03", "March 2025")), 20))
+         ("Fyshwick", (696459, 6090151, 696515, 6090207), "died by November 2024 and were still standing in 2025", (("2020-04", "April 2020"), ("2021-12", "December 2021"), ("2024-11", "November 2024"), ("2025-03", "March 2025")), 20))
     fig, ax = plt.subplots(2, 4, figsize=(10.5, 6.1), gridspec_kw=dict(wspace=.03, hspace=.27))
     for i, (sub, b, what, caps, m) in enumerate(P):
         g = u[u.x.between(b[0] - 12, b[2] + 12) & u.y.between(b[1] - 12, b[3] + 12)].copy(); M = pyogrio.read_dataframe(MATURE, bbox=b, columns=["crownID"]).drop_duplicates("crownID").set_index("crownID").geometry; O = pyogrio.read_dataframe(GPKG, layer="crowns_2020", bbox=b).set_index("tree_id").geometry
