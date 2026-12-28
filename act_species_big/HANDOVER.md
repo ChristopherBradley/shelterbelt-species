@@ -53,4 +53,6 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Likely limit: wrong register names within a leaf habit. Both networks give the same answer against the register for 22 % of the trees. Fixed before seeing any score: `--soft` (doubted names, eps 0.3) on all five folds,
   with ten networks that leave out pairs of folds (`--skip`) as the second opinion, so the held-out trees never enter. It is used for the final networks only if it beats `new_base` on the same trees.
 - Running: districts 187733280 to 85 (`asb_d0` to `d5`), tests `asb_ts` and `asb_tp`, then the pairs `asb_p*` and the five `asb_s*`.
-- Plant photos: 323,398 photos, 879 plants with enough of them. Big network done (76 SU): 92 % of 6,141 ACT test photos right first time, 98 % on the 100 plants of the first version (3,030 photos). Small one running (`pp_small`).
+- Plant photos: 323,398 photos, 879 plants with enough of them. Big network done (76 SU): 92 % of 6,141 ACT test photos right first time, 98 % on the 100 plants of the first version (3,030 photos).
+- Small plant network done (5:35 am): 87.6 % right first time, 96.0 % in the top three; on the first 100 plants 96.6 % and 99.1 %. Scores, files and how to run it sent to the Mac session, which looks after the plant page.
+- World: last batches being processed; `gl_cur3` 187734071 (all curves, gl/cur3) and `gl_sfit` 187734072 (with and without SAMGeo, gl/samfit) start by themselves when they finish.
