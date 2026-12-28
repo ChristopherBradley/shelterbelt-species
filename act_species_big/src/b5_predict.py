@@ -3,7 +3,7 @@
     b5_predict.py --join                                                               -> maps/suburb_crown_species.parquet
 Crowns are read in map order so neighbouring crowns share decoded tiles.  Built from the 2025 lidar crowns, which are for ACT Government and the project team only."""
 import argparse, glob, json, os, time
-import cv2, geopandas as gpd, numpy as np, pandas as pd, torch
+import cv2, numpy as np, pandas as pd, shapely, torch
 from torch.utils.data import DataLoader, IterableDataset, get_worker_info
 from b3_windows import CAPS, METRES, PX, Cutter, mask
 from b4_net import DEV, Net, W, prepare
@@ -27,9 +27,9 @@ class Suburb(IterableDataset):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--runs', nargs='*'); ap.add_argument('--part', type=int, default=0); ap.add_argument('--parts', type=int, default=1); ap.add_argument('--limit', type=int, default=0); ap.add_argument('--join', action='store_true'); a = ap.parse_args(); os.makedirs(f'{W}/maps', exist_ok=True)
     if a.join:
-        p = pd.read_parquet(f'{W}/labels/predict.parquet'); F = sorted(glob.glob(f'{W}/maps/part_*.npz')); r = np.concatenate([np.load(f)['row'] for f in F]); P = np.concatenate([np.load(f)['P'] for f in F]).astype(np.float32); sp = np.load(F[0])['classes']; assert len(np.unique(r)) == len(r); o = np.argsort(-P, 1); q = p.iloc[r].copy(); ge = np.array([s.split('_')[0] for s in sp]); G = np.unique(ge); Q = np.stack([P[:, ge == k].sum(1) for k in G], 1)
+        p = pd.read_parquet(f'{W}/labels/predict.parquet'); F = sorted(glob.glob(f'{W}/maps/part_[0-9].npz')); r = np.concatenate([np.load(f)['row'] for f in F]); P = np.concatenate([np.load(f)['P'] for f in F]).astype(np.float32); sp = np.load(F[0])['classes']; assert len(np.unique(r)) == len(r); o = np.argsort(-P, 1); q = p.iloc[r].copy(); ge = np.array([s.split('_')[0] for s in sp]); G = np.unique(ge); Q = np.stack([P[:, ge == k].sum(1) for k in G], 1)
         q['species'], q['p_species'], q['second'], q['p_second'], q['genus'], q['p_genus'] = sp[o[:, 0]], np.take_along_axis(P, o[:, :1], 1)[:, 0], sp[o[:, 1]], np.take_along_axis(P, o[:, 1:2], 1)[:, 0], G[Q.argmax(1)], Q.max(1); q.to_parquet(f'{W}/maps/suburb_crown_species.parquet'); print(len(q), 'of', len(p), 'crowns named'); print(q.species.value_counts().head(30)); raise SystemExit
-    t0 = time.time(); g = gpd.read_file('/scratch/xe2/cb8590/act_tree_crowns_share/act_urban_tree_crowns_2020_2025.gpkg', layer='crowns_2025', where='height_m >= 5 AND area_m2 >= 12', engine='pyogrio')[['geometry']]; p = pd.read_parquet(f'{W}/labels/predict.parquet'); assert len(g) == len(p); g['x'], g['y'], g['row'] = p.x.values, p.y.values, np.arange(len(g)); g = g.iloc[np.lexsort((g.x, g.y // 38))].reset_index(drop=True); g = g.iloc[np.array_split(np.arange(len(g)), a.parts)[a.part]]; g = g.iloc[:a.limit] if a.limit else g
+    t0 = time.time(); g = pd.read_parquet(f'{W}/labels/predict_outlines.parquet'); g = g.iloc[np.array_split(np.arange(len(g)), a.parts)[a.part]]; g = g.iloc[:a.limit] if a.limit else g; g['geometry'] = shapely.from_wkb(g.wkb.values)
     N, sp = [], None
     for r in a.runs:
         j = json.load(open(f'{W}/runs/{r}/done.json')); assert sp is None or sp == j['classes']; sp = j['classes']; n = Net(j['args']['model'], len(CAPS), len(sp), pretrained=False); n.load_state_dict(torch.load(f'{W}/runs/{r}/net.pt', map_location='cpu')); N.append(n.to(DEV).to(memory_format=torch.channels_last).eval())

@@ -88,14 +88,15 @@ def predict(net, dl, z0, tta=4):
 def table():
     g = pd.read_parquet(f'{W}/labels/named.parquet'); c = g[g.checked].groupby('species').agg(n=('row', 'size'), b=('block', 'nunique')); sp = np.array(sorted(c[(c.n >= 80) & (c.b >= 5)].index)); core = np.isin(sp, g.cls[g.cls != ''].unique()); g['y'] = pd.Series(np.arange(len(sp)), index=sp).reindex(g.species).fillna(-1).astype(int).values
     assert core.sum() == (g.cls[g.cls != '']).nunique(); g['lodo'] = pd.factorize(g.dist6, sort=True)[0]
+    g['suspect'] = (g.species == 'Pinus_radiata') & g.ux.between(692775, 694656) & g.uy.between(6094456, 6095192)      # Haig Park: 21 of 28 seen from the street, and the winter pictures, look like cedars. Not used for training
     q = pd.read_parquet('/scratch/xe2/cb8590/act_species_paper/labels/name_quality.parquet').set_index('row').checked; g['paper_checked'] = (g.paper_row >= 0) & q.reindex(g.paper_row).fillna(False).astype(bool).values; return g, sp, core
 
 
 def scores(g, P, sp, core):
-    """g: held-out crowns, P their probabilities.  paper: exactly the crowns the paper scored;  all24: every checked crown of its 24 classes;  every: every checked crown and class."""
+    """g: held-out crowns, P their probabilities.  paper: exactly the crowns the paper scored;  paper_nohaig: without the Haig Park pines;  all24: every checked crown of its 24 classes;  every: every checked crown and class."""
     m = (g.y >= 0).values; g, P = g[m], P[m]
     o = {}; y = g.y.values
-    for nm, k in (('paper', g.paper_checked.values), ('all24', (g.checked & (g.cls != '')).values)):
+    for nm, k in (('paper', g.paper_checked.values), ('paper_nohaig', (g.paper_checked & ~g.suspect).values), ('all24', (g.checked & (g.cls != '')).values)):
         q = np.where(core, P[k], -1).argmax(1); gen = lambda v: np.array([s.split('_')[0] for s in sp[v]]); o[nm] = dict(n=int(k.sum()), f1=round(f1_score(y[k], q, average='macro', labels=np.unique(y[k])), 4), acc=round(float((y[k] == q).mean()), 4), f1_genus=round(f1_score(gen(y[k]), gen(q), average='macro', labels=np.unique(gen(y[k]))), 4), acc_genus=round(float((gen(y[k]) == gen(q)).mean()), 4))      # noqa: E731
     k = g.checked.values; y, P = y[k], P[k]; q = np.argsort(-P, 1)[:, :3]; o['every'] = dict(n=len(y), f1=round(f1_score(y, q[:, 0], average='macro', labels=np.unique(y)), 4), acc=round(float((y == q[:, 0]).mean()), 4), top3=round(float((q == y[:, None]).any(1).mean()), 4)); return o
 
@@ -105,7 +106,7 @@ def train(a):
     if os.path.exists(f'{D}/done.json'):
         print(tag, 'is done'); return
     t0 = time.time(); g, sp, core = table(); meta = json.load(open(f'{W}/win/{a.set}/meta.json')); rows = np.array(meta['rows']); z0 = 24. / meta['metres']; pos = np.full(len(g), -1); pos[rows] = np.arange(len(rows)); g['pos'] = pos
-    S = [store.Store(f'{W}/win/{a.set}/{c}') for c in meta['caps']]; M = np.load(f'{W}/win/{a.set}/masks.npy'); k = g.lodo.values if a.scheme == 'lodo' else g.fold.values; have = np.any([np.diff(s.off) > 0 for s in S], 0); use = (g.pos >= 0) & (g.y >= 0) & g.checked; use &= have[g.pos.clip(0)]
+    S = [store.Store(f'{W}/win/{a.set}/{c}') for c in meta['caps']]; M = np.load(f'{W}/win/{a.set}/masks.npy'); k = g.lodo.values if a.scheme == 'lodo' else g.fold.values; have = np.any([np.diff(s.off) > 0 for s in S], 0); use = (g.pos >= 0) & (g.y >= 0) & g.checked & ~g.suspect; use &= have[g.pos.clip(0)]
     v = (a.fold + 1) % (k.max() + 1); out = np.zeros(len(g), bool) if a.fold < 0 else (k == a.fold) | (a.val & (k == v)); tr = g[use & ~out]; te = g[(g.pos >= 0) & (k == (v if a.val else a.fold))] if a.fold >= 0 else g.iloc[:0]
     te = te[te.y >= 0] if a.val else te
     n = np.bincount(tr.y, minlength=len(sp)); w = np.where(n > 0, np.maximum(n, 1) ** -.5, 0); cw = torch.tensor(w / (w * n).sum() * n.sum(), dtype=torch.float32); cw = cw / (np.sum(cw.numpy() * n * w) / np.sum(n * w)); torch.manual_seed(a.seed * 1000 + a.fold + 7)
