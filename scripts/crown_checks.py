@@ -7,9 +7,12 @@
                             own outline in 2020 and 2025 (share of cells with canopy of 2 m or more, highest cell)
             ours.parquet    one row per crown of ours that fits their size rule (>= 100 m2, > 8 m in 2020), with its best match
             rim.csv         how much of our crown area is on cells without a vegetation return of 2 m or more (outline width check)
+  budget  where the change in canopy cover of the 121 suburbs comes from. Canopy cells (class 5 returns of 3 m or more, 1 m cells, the grids behind
+          the 1 m cover of the suburb table) lost and gained from 2020 to 2025, each given to the crown it is in or, within 2 m, the nearest one:
+          crowns gone, new crowns, crowns in both surveys, and the rest (budget.csv, one row per tile, district and kind)
   roofs   building roofs should have the same height in 2020 and 2025: median height difference per building of >= 60 m2 on
           --n random suburb tiles, class 6 returns above the ground returns of the same survey, 0.5 m cells
-Usage: python crown_checks.py mature|roofs [--workers 28] [--limit N]
+Usage: python crown_checks.py mature|fate|overlap|budget|roofs [--workers 28] [--limit N] [--tag _new]
 """
 import argparse, glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -74,6 +77,7 @@ def tile(f):
         v = O[col].values.astype(object) if O[col].dtype == object else O[col].values
         g[c0] = np.where(j > 0, v[np.maximum(j - 1, 0)], None if v.dtype == object else np.nan) if no else np.nan
     big = np.r_[False, (O.height_m.values >= 8)] if no else np.array([False])
+    g["in_ours"] = np.bincount(lg.ravel(), weights=(lo > 0).ravel(), minlength=ng + 1)[1:] / np.maximum(Ag[1:], 1)      # share of it covered by any crown of ours
     # our trees of 8 m or more with at least half of their crown inside the ACT Government crown
     q = P[big[P.o]]; q = q[q.inter >= .5 * Ao[q.o]]; g["n_our_trees"] = np.bincount(q.g, minlength=ng + 1)[1:]
     for y, h, ok in ((2020, h20, ok20), (2025, h25, ok25)):
@@ -106,7 +110,7 @@ def mature(a):
                 G.append(r[0]); O.append(r[1]); R.append(r[2])
             if i % 300 == 0:
                 print(i, "of", len(files), flush=True)
-    tag = "_test" if a.limit else ""
+    tag = "_test" if a.limit else a.tag
     G, O, R = pd.concat(G, ignore_index=True), pd.concat(O, ignore_index=True), pd.DataFrame(R)
     for c in ("tree_id", "status", "suburb", "district"):
         G[c] = G[c].astype("string")
@@ -151,6 +155,51 @@ def fate(a):
     print(k.sort_values("gone", ascending=False).head(12).round(1).to_string()); print(k[k.n >= 300].sort_values("pct", ascending=False).head(12).round(1).to_string()); k.round(2).to_csv(f"{OUT}/mature_by_suburb.csv"); print("crowns after Denman Prospect is left out: gone %.4f" % (g[g.suburb != "Denman Prospect"].fate == "gone").mean())
 
 
+def overlap(a):
+    """How many mature trees of 2020 are in both datasets, in the 121 suburbs: the ACT Government's crowns, and ours of the same size (100 m2 or more, over 8 m).
+    Same tree = each other's best match with IoU >= 0.5. Only in one = the other dataset's crowns cover less than 10 % of it."""
+    c = pd.read_parquet(f"{OUT}/theirs{a.tag}.parquet", columns=["crownID", "in_ours"]).drop_duplicates("crownID").set_index("crownID").in_ours
+    g = pd.read_parquet(f"{OUT}/urban.parquet"); g["in_ours"] = c.reindex(g.crownID).values; o = pd.read_parquet(f"{OUT}/ours.parquet"); o = o[o.suburb.notna()].copy()
+    g["both"] = np.select([g.match == "one to one", g.in_ours < .1], ["same tree", "only in one"], "drawn differently"); o["both"] = np.select([o.mutual & (o.iou >= .5), o.in_gov < .1], ["same tree", "only in one"], "drawn differently")
+    for l, d in (("ACT Government", g), ("ours of that size", o)):
+        print(l, len(d), d.both.value_counts().to_dict(), (d.both.value_counts(normalize=True) * 100).round(2).to_dict())
+    m = g[g.both == "same tree"]; print("same tree, ours under the size limit", int(((m.area_our < 100) | (m.h_our <= 8)).sum()), "area ours / theirs", (m.area_our / m.area_gov).median().round(2), "; ours only: under 130 m2", (o[o.both == "only in one"].area < 130).mean().round(2))
+    g.to_parquet(f"{OUT}/urban.parquet"); o[["tree_id", "suburb", "h", "area", "in_gov", "both"]].to_parquet(f"{OUT}/ours_overlap.parquet"); pd.concat([d.both.value_counts().rename(l) for l, d in (("theirs", g), ("ours", o))], axis=1).to_csv(f"{OUT}/overlap.csv")
+
+
+def budget_tile(t):
+    import geopandas as gpd
+    x, y = t; C = {yr: np.load(f"{REPL}/tiles/{yr}/{x}_{y}.npz")["h5_r1"] >= 3 for yr in (2020, 2025)}; b = (x, y, x + 1000, y + 1000); n = 1000; T = from_origin(x, y + 1000, 1, 1)
+    d = DIV.cx[x:x + 1000, y:y + 1000]
+    inside = rasterize(zip(d.geometry, d.k), out_shape=(n, n), transform=T, fill=0, dtype="int32") if len(d) else np.zeros((n, n), "int32")
+    if not inside.any():
+        return None
+    f = f"{S}/crown_tracking/trees/{x}_{y}_shifts.csv"; sh = pd.read_csv(f).set_index("survey") if os.path.exists(f) else None; R = []
+    for yr, cells, what in ((2020, C[2020] & ~C[2025] & (inside > 0), "lost"), (2025, ~C[2020] & C[2025] & (inside > 0), "gained")):
+        o = pyogrio.read_dataframe(URBAN, layer=f"crowns_{yr}", bbox=(x - 5, y - 5, x + 1005, y + 1005), columns=["status", "area_m2"]); dx, dy = sh.loc[yr, ["dx", "dy"]].values if sh is not None else (0, 0)
+        k = np.where((o.status == "new") & (o.area_m2 < 20), 5, o.status.map(KIND).fillna(4)).astype(int)       # new crowns under 20 m2 are not in the shared layer
+        lab = rasterize(zip(o.geometry.translate(dx, dy).values, k), out_shape=(n, n), transform=T, fill=0, dtype="int32") if len(o) else np.zeros((n, n), "int32")
+        if lab.any():
+            dist, idx = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = np.where(dist <= 2, lab[tuple(idx)], 0)
+        q = np.bincount(inside[cells] * 10 + lab[cells], minlength=1220); i = np.flatnonzero(q); R.append(pd.DataFrame(dict(k=i // 10, kind=i % 10, cells=q[i], what=what)))
+    a = np.bincount(inside.ravel(), minlength=122); c0, c1 = (np.bincount(inside[C[yr]], minlength=122) for yr in (2020, 2025)); i = np.flatnonzero(a[1:]) + 1
+    R += [pd.DataFrame(dict(k=i, kind=-1, cells=v[i], what=w)) for v, w in ((a, "area"), (c0, "canopy2020"), (c1, "canopy2025"))]
+    return pd.concat(R).assign(tile=f"{x}_{y}")
+
+
+def budget(a):
+    import geopandas as gpd
+    global DIV, REPL, URBAN, KIND
+    REPL = f"{S}/tree_change_objects_20261207/actgov_method/replicate"; URBAN = f"{S}/act_tree_crowns_share/act_urban_tree_crowns_2020_2025.gpkg"
+    KIND = dict(removed=1, new=2, matched=3, unclear=4); NAME = {-1: "", 0: "no crown", 1: "crowns gone", 2: "new crowns", 3: "crowns in both surveys", 4: "unclear crowns", 5: "new crowns under 20 m2"}
+    DIV = gpd.read_file(f"{S}/act_lidar/act_divisions.gpkg").to_crs(7855); DIV["k"] = np.arange(1, len(DIV) + 1); T = pd.read_csv(f"{REPL}/tiles.csv")[["x", "y"]]
+    with ProcessPoolExecutor(a.workers) as ex:
+        r = pd.concat([v for v in ex.map(budget_tile, T.head(a.limit).itertuples(index=False, name=None) if a.limit else T.itertuples(index=False, name=None)) if v is not None])
+    r["kind"] = r.kind.map(NAME); r["suburb"] = r.k.map(DIV.set_index("k").DIVISION_NAME.str.title()); r = r.groupby(["suburb", "what", "kind"], as_index=False).cells.sum(); r.to_csv(f"{OUT}/budget{'_test' if a.limit else ''}.csv", index=False)
+    t = r.groupby(["what", "kind"]).cells.sum(); A = t["area"].iloc[0]; print((t / A * 100).round(3).to_string()); print("ha", (t / 1e4).round(1).to_string())
+    print("net %.3f, from the cells %.3f" % ((t["canopy2025"].iloc[0] - t["canopy2020"].iloc[0]) / A * 100, (t["gained"].sum() - t["lost"].sum()) / A * 100))
+
+
 def laz_index():
     """{year: {file name: path}} of the ACT laz files."""
     return {y: {os.path.basename(f): f for f in glob.glob(f"{LIDAR}/ACT_LiDAR_{y}/**/*.laz", recursive=True)} for y in (2020, 2025)}
@@ -190,5 +239,5 @@ def roofs(a):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("part"); ap.add_argument("--workers", type=int, default=1); ap.add_argument("--limit", type=int); ap.add_argument("--n", type=int, default=16); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("part"); ap.add_argument("--workers", type=int, default=1); ap.add_argument("--limit", type=int); ap.add_argument("--n", type=int, default=16); ap.add_argument("--tag", default=""); a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True); globals()[a.part](a)
