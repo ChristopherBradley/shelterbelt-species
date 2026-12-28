@@ -18,6 +18,9 @@ gaps filled from the nearest ground cell). Suburb % = canopy cells with centre i
 | check of removed/new crowns against ACTmapi photos | scripts/crown_share_check.py | login | /scratch/xe2/cb8590/act_lidar/crown_share_work/check/ |
 | ACT urban tree change app (one HTML file) | app/build_app.py + app/template.html, tested with app/check_app.py and pbs/check_app.pbs | login, copyq | /scratch/xe2/cb8590/act_tree_crowns_share/act_urban_tree_change_app.html |
 | figures of the doc for the ACT Government (cover, crowns on photos, districts, cell size, suburb dots) | scripts/actgov_doc_figures.py | login, 1 min | /scratch/xe2/cb8590/act_lidar/actgov_doc_figures/ |
+| pictures of the email to the ACT Government (mature trees removed and dead, gain and loss, native or exotic) | scripts/actgov_email_figures.py | login, 1 min | same folder |
+| canopy budget, overlap with the ACT Government's mature trees | scripts/crown_checks.py budget, overlap | normal, 0.3 SU | /scratch/xe2/cb8590/act_lidar/crown_checks/ |
+| the 240 judged native or exotic photos, one image each | scripts/crown_species_check.py photos | login, 10 s | /scratch/xe2/cb8590/act_lidar/native_exotic_judged_photos/ |
 
 Python env: /g/data/xe2/cb8590/miniconda/envs/shelterbelts (set PROJ_DATA to its share/proj).
 Divisions: ACTmapi ACT Division boundaries feature service (121 polygons, EPSG:7855), saved as
