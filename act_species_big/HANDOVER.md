@@ -73,3 +73,8 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 **29 Dec 7:15 am, Gadi session:**
 - Unseen districts, all checked trees, answers weighted by how common a species is (`b7_mix.py --scheme lodo --power .5`): over the 24 classes paper 0.425, ours 0.420, both 0.440; over all 49 classes both beat ours alone by +0.009 [0.007, 0.011]. So the rule says: name the suburb trees with both. Genus right 80 % (84 % near known trees), species 44 % (53 %).
 - Next: when `asb_s0` to `s4` are done, `pcompare.py new_base_soft` and `b7_mix.py --run new_base_soft --power .5` decide on the doubted names. Then `b4_net.py train --fold -1 --seed 0/1/2`, then `b5_predict.py --paper` in 6 parts (about 17 GPU hours, 0.6 KSU) and `--join`.
+
+**29 Dec 8:45 am, Gadi session:**
+- Doubted names (`new_base_soft`) against `new_base`, same trees: the paper's sample 0.572 against 0.553 (paper 0.551); all checked trees of the 24 species 0.551 against 0.535; all 49 classes 0.425 against 0.436, [-0.015, -0.003], because the rarer species lose; accuracy over 49 classes 0.544 against 0.524.
+- So the rule is met on the paper's trees and not over all classes. Decision, made after seeing these: two final networks of each kind, averaged, then half and half with the paper's. On held-out blocks that gives accuracy 0.538 (0.529 without the soft ones, +0.009 [0.007, 0.011]) and species score 0.434 (0.439, difference [-0.008, 0.001]).
+- Final networks submitted: `asb_f0`, `asb_f1` (new_base, seeds 0 and 1), `asb_g0`, `asb_g1` (new_base_soft).
