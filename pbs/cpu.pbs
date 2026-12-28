@@ -1,0 +1,13 @@
+#!/bin/bash
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=4
+#PBS -l mem=36GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/plant_photos/logs/
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/plant-photos/src; echo "CMD: $CMD $(date)"; python -u $CMD; rc=$?; echo "exit $rc $(date)"; exit $rc
