@@ -1,0 +1,43 @@
+# Three Gadi jobs started from the Mac, 28 December 2026
+
+Christopher approved these on 28 December. Limits: 8 KSU for the tree model and the plant photo model together, 4 KSU for SAMGeo. Aim to finish by the evening of 30 December, because the quarter ends on the 31st. Not wanted: the Milgadara survey.
+
+**Taking over:** create an empty file called `TAKEN_OVER` in this folder. The Mac session looks for it before it submits anything, and stops submitting once it exists. It will still upload the plant photo list and submit that one download if they aren't there yet.
+
+Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 28th unless there are notes at the end.
+
+## 1. Bigger ACT tree species model
+- Code: this folder (`src/`, `pbs/`). Data: `/scratch/xe2/cb8590/act_species_big`. Live GPU logs: `logs/live_<name>_<job>.log` there.
+- Based on `../act_species_paper`. Don't change that folder or its data.
+- Scores to beat, on the same held-out trees, aerial pictures only: species macro F1 0.55 (2 km blocks) and 0.47 (districts). In our output that is `scores.paper.f1`.
+
+| Step | Script | State at 9:05 pm |
+|---|---|---|
+| Trees, folds, tile list | `b1_crowns.py` | Done: 97,610 named crowns, 81,757 with a checked name, 219,000 tiles per survey |
+| Starting weights | `b0_weights.py` | Done |
+| Pictures from the paper, for testing | `b3_windows.py old` | Done |
+| Network test on those pictures | `b4_net.py train --set old --model tiny` and `base`, fold 0 | Queued: 187702754, 187702756 |
+| Download the raw tiles of 7 surveys | `b2_tiles.py` | Queued behind the world squares: 187702758, 59, 61, 63. Safe to submit again: it carries on |
+| Windows of every named crown | `b3_windows.py new` with `pbs/win.pbs` | To do after the tiles. Not run yet |
+| Choose the network | `b4_net.py train --set new --fold 0 --val`, tiny, base, large | To do. `--val` scores the next fold, so the held-out one is never used to choose |
+| Scores | the chosen network on `--fold 0` to `4`, then `--scheme lodo --fold 0` to `5`, then `b4_net.py collect` | To do. My guess is about 150 SU a fold for base: use the speed in the test logs instead |
+| Final networks | `--fold -1 --seed 0`, `1`, `2` | To do |
+| Names for 921,407 suburb crowns | `b5_predict.py`, 4 parts, then `--join` | To do. Not run yet: try `--limit 2000` first |
+
+- GPU job: `cd /scratch/xe2/cb8590/act_species_big; qsub -N NAME -l walltime=HH:00:00 -v CMD="b4_net.py train ... --limit SECONDS" <this folder>/pbs/gpu.pbs`. V100, 36 SU an hour. Training restarts from the last epoch, so set `--limit` a little under the walltime and submit it again.
+- The suburb crowns come from the 2025 lidar, which isn't public. They and the names we give them are for ACT Government and the project team only. Write new files; don't change `act_tree_crowns_share`.
+
+## 2. SAMGeo field outlines for the world squares
+- The tested script in `~/Projects/nora_shelter2`: `qsub -v ARGS="--tags b4_02 b4_03" pbs/gl_sam.pbs`.
+- Running: 187701718 (b4_02, b4_03) and 187701719 (b4_04, b4_05).
+- When they finish: look at some outlines. If they are good, submit every other batch in `gl/comp`, two to a job. A batch is about 200 pictures at 17.5 s, so about 1 hour and 35 SU; two fit in the 3 hour limit, three don't.
+- More batches appear in `gl/comp` as the world squares finish. Then run `gl_samfit.py --nproc 8` on normalbw to compare the shelter curves with and without the split fields.
+
+## 3. Bigger plant photo model
+- Code: `~/Projects/plant-photos` (`src/`, `pbs/`). Data: `/scratch/xe2/cb8590/plant_photos`.
+- About 950 local plants from openly licensed iNaturalist photos. The 100 plant version got 87% right first time and 95% in its top three, on ACT photos by photographers it had never seen.
+- The photo list is still being made on the Mac. It goes to `plant_photos/lists` and the Mac submits `p1_photos.py` with `pbs/net.pbs`.
+- Then with `pbs/gpu.pbs`: `p2_net.py --model base`, then `p2_net.py --model mnv3 --teacher base` (small, for the web page). Neither has run yet. Results: `models/<name>/result.json`; `test_old100` is the fair comparison with the 100 plant version.
+- Keep each photo's photographer and licence (`photos/rows.json`): the page has to credit them.
+
+## Notes
