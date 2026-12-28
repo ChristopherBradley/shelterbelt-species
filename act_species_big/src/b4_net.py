@@ -2,6 +2,7 @@
     b4_net.py train --set new --model base --fold 0 [--scheme block] [--val] [--seed 0] [--epochs 8] [--limit SECONDS]
     b4_net.py collect --run NAME [--scheme block]
 Classes: species with at least 80 checked crowns in at least 5 blocks.  Scores that compare with the paper: its own held-out crowns with checked names, the answer limited to its 24 classes.
+--skip 1-3 leaves two folds out and predicts both; --soft RUN trains on doubted names (see soft_names), with the --skip runs of that name as the second opinion.
 --val leaves the next fold out as well and scores that one, for choosing settings without touching the held-out fold.  --fold -1: every crown, for the final map.  Restartable."""
 import argparse, copy, json, math, os, time
 import numpy as np, pandas as pd, torch, torch.nn as nn, torch.nn.functional as F
@@ -101,14 +102,30 @@ def scores(g, P, sp, core):
     k = g.checked.values; y, P = y[k], P[k]; q = np.argsort(-P, 1)[:, :3]; o['every'] = dict(n=len(y), f1=round(f1_score(y, q[:, 0], average='macro', labels=np.unique(y)), 4), acc=round(float((y == q[:, 0]).mean()), 4), top3=round(float((q == y[:, None]).any(1).mean()), 4)); return o
 
 
+def soft_names(a, g, k, sp, tr, eps=.3):
+    """Chance of every species for each training crown, from its register name and from networks that saw neither the crown nor the held-out fold.
+    A register name is taken as right with chance 1 - eps, otherwise as drawn from the names of the same leaf habit (the leaf habit itself was checked).
+    The networks are trained as if every species were equally common, so their chances are multiplied by how common each one is.
+    eps .3: before the leaf habit check 24-26 % of the names had the wrong habit, so about as many wrong names should be left within a habit."""
+    C = len(sp); P = np.full((len(g), C), np.nan, np.float32); at = pd.Series(np.arange(len(g)), index=g.row.values)
+    for j in sorted(set(k[k >= 0]) - {a.fold}):
+        z = np.load(f'{W}/runs/{a.soft}__{a.scheme}_' + (f'{j}' if a.fold < 0 else f'{min(j, a.fold)}-{max(j, a.fold)}') + '_0/pred.npz'); i = at[z['row']].values; m = k[i] == j; P[i[m]] = z['P'][m]
+    P = P[at[tr.row.values].values]; assert np.isfinite(P).all(); y = tr.y.values; ev = np.array([tr.habit.values[y == c].mean() > .5 if (y == c).any() else False for c in range(C)]); n = np.bincount(y, minlength=C); same = ev[:, None] == ev[None]
+    prior = n / np.array([n[ev == e].sum() for e in ev]); T = same * eps * prior[None] + np.eye(C) * (1 - eps); Q = (P + 1e-6) * n[None] * T[:, y].T; Q /= Q.sum(1, keepdims=True); q = Q[np.arange(len(y)), y]                 # T[true, recorded]
+    print(f'names doubted: mean trust {q.mean():.3f}, under half {(q < .5).mean():.3f}; evergreen classes {ev.sum()} of {C}', flush=True); return Q.astype(np.float32)
+
+
 def train(a):
-    run = a.run or f'{a.set}_{a.model}' + ('_val' if a.val else ''); tag = f'{run}__{a.scheme}_{a.fold}_{a.seed}'; D = f'{W}/runs/{tag}'; os.makedirs(D, exist_ok=True)
+    run = a.run or f'{a.set}_{a.model}' + ('_val' if a.val else ''); tag = f'{run}__{a.scheme}_{a.skip or a.fold}_{a.seed}'; D = f'{W}/runs/{tag}'; os.makedirs(D, exist_ok=True)
     if os.path.exists(f'{D}/done.json'):
         print(tag, 'is done'); return
     t0 = time.time(); g, sp, core = table(); meta = json.load(open(f'{W}/win/{a.set}/meta.json')); rows = np.array(meta['rows']); z0 = 24. / meta['metres']; pos = np.full(len(g), -1); pos[rows] = np.arange(len(rows)); g['pos'] = pos
     S = [store.Store(f'{W}/win/{a.set}/{c}') for c in meta['caps']]; M = np.load(f'{W}/win/{a.set}/masks.npy'); k = g.lodo.values if a.scheme == 'lodo' else g.fold.values; have = np.any([np.diff(s.off) > 0 for s in S], 0); use = (g.pos >= 0) & (g.y >= 0) & g.checked & ~g.suspect; use &= have[g.pos.clip(0)]
     v = (a.fold + 1) % (k.max() + 1); out = np.zeros(len(g), bool) if a.fold < 0 else (k == a.fold) | (a.val & (k == v)); tr = g[use & ~out]; te = g[(g.pos >= 0) & (k == (v if a.val else a.fold))] if a.fold >= 0 else g.iloc[:0]
     te = te[te.y >= 0] if a.val else te
+    if a.skip:
+        out = np.isin(k, [int(q) for q in a.skip.split('-')]); tr = g[use & ~out]; te = g[(g.pos >= 0) & out]
+    soft = soft_names(a, g, k, sp, tr) if a.soft else None
     n = np.bincount(tr.y, minlength=len(sp)); w = np.where(n > 0, np.maximum(n, 1) ** -.5, 0); cw = torch.tensor(w / (w * n).sum() * n.sum(), dtype=torch.float32); cw = cw / (np.sum(cw.numpy() * n * w) / np.sum(n * w)); torch.manual_seed(a.seed * 1000 + a.fold + 7)
     steps_ep = min(len(tr), a.per_epoch or len(tr)) // a.bs; total = a.epochs * steps_ep; net = Net(a.model, len(S), len(sp), a.drop_path).to(DEV).to(memory_format=torch.channels_last)
     if a.ckpt:
@@ -119,7 +136,7 @@ def train(a):
         z = torch.load(ck, map_location='cpu'); net.load_state_dict(z['net']); ema.load_state_dict(z['ema']); opt.load_state_dict(z['opt']); sc.load_state_dict(z['sc']); it, ep0, hist = z['it'], z['ep'], z['hist']
     print(tag, 'classes', len(sp), 'of them in the paper', core.sum(), '| training crowns', len(tr), '| scored crowns', len(te), '| steps', total, '| loaded', round(time.time() - t0), 's', flush=True); cw = cw.to(DEV); nw = max(int(os.environ.get('PBS_NCPUS', 12)) - 1, 1); y = tr.y.values
     for ep in range(ep0, a.epochs):
-        net.train(); rng = np.random.default_rng(a.seed * 100 + ep); p = w[y] / w[y].sum(); b = rng.choice(len(tr), steps_ep * a.bs, replace=steps_ep * a.bs > (p > 0).sum() * .5, p=p); dl = DataLoader(Crowns(S, M, tr.pos.values[b], y[b], meta['px'], a.dates), a.bs, shuffle=True, drop_last=True, num_workers=nw, pin_memory=True, prefetch_factor=4, worker_init_fn=lambda i: np.random.seed((torch.initial_seed() + i) % 2**32)); L = 0.; te0 = time.time()
+        net.train(); rng = np.random.default_rng(a.seed * 100 + ep); p = w[y] / w[y].sum(); b = rng.choice(len(tr), steps_ep * a.bs, replace=steps_ep * a.bs > (p > 0).sum() * .5, p=p); dl = DataLoader(Crowns(S, M, tr.pos.values[b], y[b] if soft is None else soft[b], meta['px'], a.dates), a.bs, shuffle=True, drop_last=True, num_workers=nw, pin_memory=True, prefetch_factor=4, worker_init_fn=lambda i: np.random.seed((torch.initial_seed() + i) % 2**32)); L = 0.; te0 = time.time()
         for i, (x, m, ok, d, t) in enumerate(dl):
             f = min(1, (it + 1) / (.1 * total)) * (.5 * (1 + math.cos(math.pi * min(1, it / total))) if it > .1 * total else 1)
             for q in opt.param_groups:
@@ -139,7 +156,7 @@ def train(a):
             print('stopping here so the job ends in time; submit it again to go on'); return
     r = dict(tag=tag, args=vars(a), hist=hist, classes=sp.tolist(), core=core.tolist(), train=len(tr))
     if len(te):
-        P = predict(ema, DataLoader(Crowns(S, M, te.pos.values, te.y.values, meta['px']), 24, num_workers=nw, pin_memory=True), z0); np.savez_compressed(f'{D}/pred.npz', row=te.row.values, P=P.astype(np.float16)); r['scores'] = scores(te, P, sp, core); print(tag, json.dumps(r['scores']), flush=True)
+        P = predict(ema, DataLoader(Crowns(S, M, te.pos.values, te.y.values, meta['px']), 24, num_workers=nw, pin_memory=True), z0, a.tta); np.savez_compressed(f'{D}/pred.npz', row=te.row.values, P=P.astype(np.float16)); r['scores'] = scores(te, P, sp, core); print(tag, json.dumps(r['scores']), flush=True)
     torch.save({q: u.half() if u.is_floating_point() else u for q, u in ema.state_dict().items()}, f'{D}/net.pt'); r['minutes'] = round((time.time() - t0) / 60, 1); json.dump(r, open(f'{D}/done.json', 'w'), indent=1); os.remove(ck); print(tag, 'DONE', r['minutes'], 'min', flush=True)
 
 
@@ -154,4 +171,4 @@ def collect(a):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('what'); A = ap.add_argument
     A('--set', default='new'); A('--model', default='base'); A('--fold', type=int, default=0); A('--scheme', default='block'); A('--seed', type=int, default=0); A('--epochs', type=int, default=8); A('--bs', type=int, default=32); A('--dates', type=int, default=4); A('--lr', type=float, default=1e-4); A('--drop_path', type=float, default=.2)
-    A('--per_epoch', type=int, default=0); A('--val', action='store_true'); A('--ckpt', action='store_true'); A('--limit', type=int, default=0); A('--run', default=''); a = ap.parse_args(); globals()[a.what](a)
+    A('--per_epoch', type=int, default=0); A('--val', action='store_true'); A('--ckpt', action='store_true'); A('--limit', type=int, default=0); A('--run', default=''); A('--skip', default=''); A('--soft', default=''); A('--tta', type=int, default=4); a = ap.parse_args(); globals()[a.what](a)

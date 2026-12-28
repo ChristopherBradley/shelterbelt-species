@@ -46,3 +46,11 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Queued behind the tiles: `asb_win` 187704051, then tiny, base and large with `--val` (187704052, 53, 187704480) and base folds 0 to 4 (187707224 to 28).
 - Haig Park "radiata pines" are left out of training (`suspect` in `b4_net.table`). `b1b_outlines.py` stores the suburb outlines for `b5_predict.py`.
 - SAMGeo, 10:10 pm: outlines looked at and good (gl/figs/zz_sam_zoom.png). All ready batches are submitted, two to a job, with `nora_shelter2/pbs/gl_sam_submit.sh` (batches taken: gl/sam/submitted.txt; about 37 SU a batch, 2.9 KSU for all 78). SAMGeo leaves the field edges empty, so `gl_samfit.py` first grows the segments back to the edge. When all are in: `gl_samfit.py --nproc 8 --out samfit`.
+
+**29 Dec 4:00 am, Gadi session:**
+- Tiles and windows done and looked at. `new_base` folds 0 to 4, same held-out trees as the paper: species macro F1 0.553 against 0.551, difference +0.002 [-0.006, +0.011]. The mean of the paper's network and ours: 0.573.
+- Choice of network (`--val`, fold 1): tiny 0.505, base 0.520, large 0.502 on the paper's trees; 0.443, 0.466, 0.470 on all 12,807 checked trees of the 24 species. Base it is; large costs almost twice as much.
+- Likely limit: wrong register names within a leaf habit. Both networks give the same answer against the register for 22 % of the trees. Fixed before seeing any score: `--soft` (doubted names, eps 0.3) on all five folds,
+  with ten networks that leave out pairs of folds (`--skip`) as the second opinion, so the held-out trees never enter. It is used for the final networks only if it beats `new_base` on the same trees.
+- Running: districts 187733280 to 85 (`asb_d0` to `d5`), tests `asb_ts` and `asb_tp`, then the pairs `asb_p*` and the five `asb_s*`.
+- Plant photos: 323,398 photos, 879 plants with enough of them. Big network done (76 SU): 92 % of 6,141 ACT test photos right first time, 98 % on the 100 plants of the first version (3,030 photos). Small one running (`pp_small`).
