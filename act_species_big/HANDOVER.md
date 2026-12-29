@@ -83,3 +83,8 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Four final networks trained on 79,142 checked trees (`asb_f0`, `f1`, `g0`, `g1`, 2.3 hours each, 0.33 KSU). Test on 6,000 crowns (around Tharwa): 13 crowns/s, 84 % eucalypts, 13 % unsure.
 - Naming all 921,407 crowns: 187748035 to 187748044 (`asb_n0` to `n9`), about 2 hours and 72 SU each. `pbs/names.pbs` (187748187) then joins them and writes `maps/act_suburb_tree_names.gpkg`.
 - Then `b9_figure.py` (PBS, `cpu.pbs`): the figure, and what trees of species the model doesn't know are called.
+
+**29 Dec 5:00 pm, Gadi session:**
+- All 921,407 suburb trees are named: `maps/act_suburb_tree_names.gpkg` (521 MB), with `README_act_suburb_tree_names.txt` and the figure beside it. Species 28 %, genus only 48 %, unsure 24 %. Part 3 needed a second run because its first machine was ten times slower than the others.
+- Register trees of a kind the networks know: named to species for 50 %, and then the register agrees for 77 % (training trees included; held-out 72 %). Of species or genera they don't know, 28 to 32 % still get a species name.
+- For ACT Government and the project team only. Job 1 is finished; next is the test on Melbourne's trees (`../other_labels`).

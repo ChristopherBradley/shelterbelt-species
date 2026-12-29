@@ -1,0 +1,18 @@
+#!/bin/bash
+#PBS -N melb_get
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1,mem=8GB,walltime=10:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/melbourne_trees/logs/
+# City of Melbourne open data, CC BY.  qsub -v WHAT=p2018|p2020|canopy pbs/melb_get.pbs      (carries on where it stopped)
+cd /scratch/xe2/cb8590/melbourne_trees/raw; A=https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets
+get() { for k in 1 2 3 4 5; do curl -sSfL -C - --retry 5 -o "$2.part" "$1" && mv "$2.part" "$2" && return 0; sleep 20; done; return 1; }
+case $WHAT in
+  p2018) get https://s3-ap-southeast-2.amazonaws.com/opendata-aerial-imagery/mga55_gda94_10cm_2018_CoM_true_ortho.zip p2018.zip && unzip -o -d p2018 p2018.zip ;;                      # May 2018, 4 GB
+  p2020) get https://opendata-aerial-imagery.s3.ap-southeast-2.amazonaws.com/Taylors_May2020_2cm_GDA2020z55.jp2 p2020.jp2 ;;                                                      # May 2020, 49 GB
+  canopy) for y in tree-canopies-2018-entire-municipal-area-urban-forest tree-canopies-2019; do curl -sSfL --retry 5 -o $y.geojson "$A/$y/exports/geojson"; done
+          curl -sSfL --retry 5 -o trees.csv "$A/trees-with-species-and-dimensions-urban-forest/exports/csv?delimiter=%2C" ;;
+esac
+rc=$?; ls -laR . | head -40; echo "exit $rc $(date)"; exit $rc
