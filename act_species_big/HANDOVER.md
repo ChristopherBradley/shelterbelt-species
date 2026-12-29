@@ -78,3 +78,8 @@ Check `qstat -u cb8590` for the current state: this file is from 9:05 pm on the 
 - Doubted names (`new_base_soft`) against `new_base`, same trees: the paper's sample 0.572 against 0.553 (paper 0.551); all checked trees of the 24 species 0.551 against 0.535; all 49 classes 0.425 against 0.436, [-0.015, -0.003], because the rarer species lose; accuracy over 49 classes 0.544 against 0.524.
 - So the rule is met on the paper's trees and not over all classes. Decision, made after seeing these: two final networks of each kind, averaged, then half and half with the paper's. On held-out blocks that gives accuracy 0.538 (0.529 without the soft ones, +0.009 [0.007, 0.011]) and species score 0.434 (0.439, difference [-0.008, 0.001]).
 - Final networks submitted: `asb_f0`, `asb_f1` (new_base, seeds 0 and 1), `asb_g0`, `asb_g1` (new_base_soft).
+
+**29 Dec 11:45 am, Gadi session:**
+- Four final networks trained on 79,142 checked trees (`asb_f0`, `f1`, `g0`, `g1`, 2.3 hours each, 0.33 KSU). Test on 6,000 crowns (around Tharwa): 13 crowns/s, 84 % eucalypts, 13 % unsure.
+- Naming all 921,407 crowns: 187748035 to 187748044 (`asb_n0` to `n9`), about 2 hours and 72 SU each. `pbs/names.pbs` (187748187) then joins them and writes `maps/act_suburb_tree_names.gpkg`.
+- Then `b9_figure.py` (PBS, `cpu.pbs`): the figure, and what trees of species the model doesn't know are called.

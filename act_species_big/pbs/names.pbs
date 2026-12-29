@@ -1,0 +1,15 @@
+#!/bin/bash
+#PBS -N asb_names
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=4
+#PBS -l mem=36GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/act_species_big/logs/
+# After all parts of b5_predict.py: join them, then write the file with names and outlines
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+cd /home/147/cb8590/Projects/shelterbelt-species/act_species_big/src
+( source /g/data/xe2/John/geospatenv/bin/activate; python -u b5_predict.py --join ) || exit 1
+E=/g/data/xe2/cb8590/miniconda/envs/shelterbelts; LD_LIBRARY_PATH=$E/lib $E/bin/python -u b8_names.py deliver; rc=$?; echo "exit $rc $(date)"; exit $rc
