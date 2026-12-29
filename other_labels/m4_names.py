@@ -43,7 +43,7 @@ def run(nets, S, M, pos, colour=None, feats=False):
 
 
 def colours(S, pos):
-    a = np.stack([S.get(p) for p in pos if S.has(p)]).reshape(-1, 3).astype(np.float32); return a.mean(0), a.std(0)
+    a = np.stack([S.get(p) for p in pos if S.has(p)]).reshape(-1, 3); m = a.mean(0, dtype=np.float64); return m.astype(np.float32), np.sqrt(np.stack([((a[:, b] - m[b]) ** 2).mean() for b in range(3)])).astype(np.float32)
 
 
 if __name__ == '__main__':
