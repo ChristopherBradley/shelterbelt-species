@@ -31,7 +31,7 @@ e = f.add_axes([.785, .40, .20, .50]); n = d.name.value_counts(); n = (n / len(d
 z = pd.read_csv(f'{W}/maps/names_check.csv'); u = f.add_axes([.785, .07, .20, .24]); lab = ['Species given', 'Only the genus given']; v = [[z[(z.scheme == s_) & (z.answer == q_)].iloc[0][w] * 100 for q_, w in (('species', 'species_right'), ('genus', 'genus_right'))] for s_ in ('block', 'lodo')]
 for j, (val, col, nm) in enumerate(zip(v, ('#191919', '#9c9c9c'), ('near trees it learned from', 'districts it never saw'))):
     u.barh(np.arange(2) + (.19 if j == 0 else -.19), val, .34, color=col, label=nm); [u.text(w + 1, i_ + (.19 if j == 0 else -.19), f'{w:.0f}', va='center', color=SOFT) for i_, w in enumerate(val)]
-u.set_yticks(range(2), lab); u.tick_params(axis='y', length=0); u.set_ylim(1.6, -1.0); u.invert_yaxis(); u.set_ylim(-.6, 2.1); u.set_xlim(0, 100); u.set_title('How often the name is right (%)', loc='left'); u.legend(frameon=False, loc='upper left', ncol=2, fontsize=8.5)
+u.set_yticks(range(2), lab); u.tick_params(axis='y', length=0); u.set_ylim(1.6, -1.0); u.invert_yaxis(); u.set_ylim(-.6, 2.1); u.set_xlim(0, 100); u.set_title('How often the name is right (%)', loc='left'); u.legend(frameon=False, loc='upper left', ncol=1, fontsize=8.5, borderaxespad=0)
 for q_ in (e, u):
     [q_.spines[w].set_visible(False) for w in ('top', 'right', 'left')]
 f.legend(handles=[Patch(color=v, label=k) for k, v in KIND.items()], loc='upper left', bbox_to_anchor=(.015, .985), ncol=4, frameon=False, fontsize=11); f.text(.985, .965, 'For ACT Government and the project team only', ha='right', color=SOFT); f.savefig(f'{W}/maps/act_suburb_tree_names{t}.png'); print('figure saved')
