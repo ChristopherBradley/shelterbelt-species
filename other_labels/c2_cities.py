@@ -11,8 +11,9 @@ def kind(s):                                                                    
     return s.replace(SYN).where(~s.str.startswith(('Platanus ', 'Cupressus ')), s.str.split().str[0] + ' spp')
 
 
-for c, (f, col) in F.items():
-    s = pd.read_csv(f'{O}/{f}', encoding_errors='replace', low_memory=False)[col].dropna().map(two); s = s[s.str.split().str.len() == 2]; s = s[~s.str.contains(r'\bsp\b|sp\.|spp|species|unknown|vacant|not ', case=False)]; v = kind(s).value_counts(); m = v[v.index.isin(K)]; allsp[c] = v
-    R.append(dict(city=c, trees=len(pd.read_csv(f'{O}/{f}', encoding_errors='replace', low_memory=False)), named=len(s), species=len(v), ours=int(m.sum()), our_kinds_50=int((m >= 50).sum()), top=', '.join(f'{k} {n}' for k, n in v.head(6).items())))
-r = pd.DataFrame(R); r['share'] = (r.ours / r.named * 100).round(); r.to_csv(f'{O}/cities.csv', index=False); print(r.drop(columns='top').to_string()); [print(a, '|', b) for a, b in zip(r.city, r.top)]; t = pd.DataFrame(allsp).fillna(0).astype(int); t['all'] = t.sum(axis=1); n = t[~t.index.isin(K)].sort_values('all', ascending=False)
-print(len(K), 'kinds known:', ', '.join(K)); print('common elsewhere, unknown to ours'); print(n.head(25).to_string()); print('new kinds with 300 or more trees:', int((n['all'] >= 300).sum()))
+if __name__ == '__main__':
+    for c, (f, col) in F.items():
+        s = pd.read_csv(f'{O}/{f}', encoding_errors='replace', low_memory=False)[col].dropna().map(two); s = s[s.str.split().str.len() == 2]; s = s[~s.str.contains(r'\bsp\b|sp\.|spp|species|unknown|vacant|not ', case=False)]; v = kind(s).value_counts(); m = v[v.index.isin(K)]; allsp[c] = v
+        R.append(dict(city=c, trees=len(pd.read_csv(f'{O}/{f}', encoding_errors='replace', low_memory=False)), named=len(s), species=len(v), ours=int(m.sum()), our_kinds_50=int((m >= 50).sum()), top=', '.join(f'{k} {n}' for k, n in v.head(6).items())))
+    r = pd.DataFrame(R); r['share'] = (r.ours / r.named * 100).round(); r.to_csv(f'{O}/cities.csv', index=False); print(r.drop(columns='top').to_string()); [print(a, '|', b) for a, b in zip(r.city, r.top)]; t = pd.DataFrame(allsp).fillna(0).astype(int); t['all'] = t.sum(axis=1); n = t[~t.index.isin(K)].sort_values('all', ascending=False)
+    print(len(K), 'kinds known:', ', '.join(K)); print('common elsewhere, unknown to ours'); print(n.head(25).to_string()); print('new kinds with 300 or more trees:', int((n['all'] >= 300).sum()))

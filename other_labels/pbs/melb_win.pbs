@@ -1,0 +1,13 @@
+#!/bin/bash
+#PBS -N melb_win
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=14,mem=60GB,walltime=0:40:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/melbourne_trees/logs/
+# After m2_unpack.py: one virtual picture, then the windows of every tree
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0 GDAL_CACHEMAX=500
+W=/scratch/xe2/cb8590/melbourne_trees; E=/g/data/xe2/cb8590/miniconda/envs/shelterbelts; grep -c DONE $W/logs/live_mel_unpack_*.log
+LD_LIBRARY_PATH=$E/lib $E/bin/gdalbuildvrt $W/p2018.vrt $W/p2018_[0-5].tif || exit 1
+source /g/data/xe2/John/geospatenv/bin/activate; cd /home/147/cb8590/Projects/shelterbelt-species/other_labels; python -u m3_windows.py; rc=$?; ls -la $W/win; echo "exit $rc $(date)"; exit $rc
