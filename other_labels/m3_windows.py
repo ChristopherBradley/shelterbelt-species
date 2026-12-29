@@ -3,7 +3,7 @@
 import os, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import cv2, numpy as np, pandas as pd, rasterio, shapely
-from rasterio.windows import from_bounds
+from rasterio.windows import Window
 sys.path.insert(0, '/home/147/cb8590/Projects/shelterbelt-species/act_species_big/src')
 import store                                                          # noqa: E402
 from b3_windows import METRES, PX, enc, mask                          # noqa: E402
@@ -14,10 +14,10 @@ def one(a):
     x, y = a
     if 'r' not in G:
         G['r'] = rasterio.open(f'{W}/p2018.vrt')
-    r = G['r']; h = METRES / 2 + .5; w = from_bounds(x - h, y - h, x + h, y + h, r.transform); w = w.round_offsets('floor').round_lengths('ceil'); m = r.read(window=w, boundless=True).transpose(1, 2, 0)[..., ::-1]; f = PX * .1 / METRES
+    r = G['r']; cx, cy = ~r.transform * (x, y); n = int(METRES / .1) + 8; x0, y0 = int(cx) - n // 2, int(cy) - n // 2; m = r.read(window=Window(x0, y0, n, n), boundless=True).transpose(1, 2, 0)[..., ::-1]; f = PX * .1 / METRES
     if (m.max(2) > 0).mean() < .95:
         return b''
-    cx, cy = ~r.transform * (x, y); return enc(cv2.warpAffine(m, np.float32([[f, 0, PX / 2 - f * (cx - w.col_off)], [0, f, PX / 2 - f * (cy - w.row_off)]]), (PX, PX), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT))
+    return enc(cv2.warpAffine(m, np.float32([[f, 0, PX / 2 - f * (cx - x0)], [0, f, PX / 2 - f * (cy - y0)]]), (PX, PX), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT))
 
 
 if __name__ == '__main__':
