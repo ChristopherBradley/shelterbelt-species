@@ -1,5 +1,5 @@
-"""Melbourne test, step 2 for the May 2020 picture: a 2 cm JPEG 2000 of 442,136 x 442,110 pixels in one 49 GB tile, more than OpenJPEG can open (4 GB).  Its packets run from the coarsest level to the finest and the file lists the length of each,
-so this writes a valid smaller file for each strip of the picture: levels down to 8 cm, with the packets outside the strip replaced by empty ones, and turns that into a GeoTIFF.  PBS (env geospatenv).
+"""Melbourne test, step 2 for the May 2020 picture: a 1.9 cm JPEG 2000 of 442,136 x 442,110 pixels in one 49 GB tile, more than OpenJPEG can open (4 GB).  Its packets run from the coarsest level to the finest and the file lists the length of each,
+so this writes a valid smaller file for each strip of the picture: levels down to 7.6 cm, with the packets outside the strip replaced by empty ones, and turns that into a GeoTIFF.  PBS (env geospatenv).
     m2_reduce.py PART PARTS [--test]      -> melbourne_trees/p2020_<part>.tif      (--test: only two small windows, printed and saved as jpg)"""
 import math, os, resource, struct, sys, time
 import numpy as np, rasterio
@@ -67,7 +67,7 @@ if __name__ == '__main__':
     k, n = map(int, sys.argv[1:3]); test = '--test' in sys.argv; ys = np.array_split(np.arange(0, h, 1024), n)[k]; y0, y1 = int(ys[0]), int(min(ys[-1] + 1024, h)); tmp = f"{os.environ.get('PBS_JOBFS', W)}/p2020_{k}.j2k"; say = lambda *a: print(k, *a, f'{time.time() - T0:.0f} s  {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.0f} GB', flush=True)
     with open(P, 'rb') as f:
         O, size = index(f); f.seek(int(O[1]) - 200); say('first packets', O[:4].tolist()); say(f'rows {y0}-{y1}, {strip(f, O, y0, y1, tmp):.2f} GB written')
-    T = rasterio.transform.from_origin(314857, 5817148, .02 * 2**DROP, .02 * 2**DROP)
+    T = rasterio.transform.from_origin(314857, 5817148, .0189997964 * 2**DROP, .0189997964 * 2**DROP)                              # 1.9 cm, from the file's own GML and GeoTIFF boxes
     with rasterio.open(tmp) as r:
         assert (r.width, r.height, r.count) == (w, h, 3), (r.width, r.height, r.count)
         if test:
