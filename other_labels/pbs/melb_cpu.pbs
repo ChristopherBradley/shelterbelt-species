@@ -6,9 +6,9 @@
 #PBS -l storage=gdata/xe2+scratch/xe2
 #PBS -j oe
 #PBS -o /scratch/xe2/cb8590/melbourne_trees/logs/
-# 96 SU an hour.  qsub -v PARTS=6,CMD="m2_unpack.py" pbs/melb_cpu.pbs      runs CMD <part> <parts> for every part at once;  without PARTS: CMD once
+# 96 SU an hour.  qsub -v PARTS=6,CMD="m2_unpack.py" pbs/melb_cpu.pbs      runs CMD <part> <parts> for every part at once (FROM, TO: only these parts);  without PARTS: CMD once
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0 GDAL_CACHEMAX=2000
 source /g/data/xe2/John/geospatenv/bin/activate; cd /home/147/cb8590/Projects/shelterbelt-species/other_labels
 L=/scratch/xe2/cb8590/melbourne_trees/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log; echo "CMD: $CMD $(date)"
-if [ -n "$PARTS" ]; then export GDAL_NUM_THREADS=$((PBS_NCPUS / PARTS)); for k in $(seq 0 $((PARTS - 1))); do python -u $CMD $k $PARTS >> $L 2>&1 & done; wait; else python -u $CMD > $L 2>&1; fi
+if [ -n "$PARTS" ]; then export GDAL_NUM_THREADS=1; for k in $(seq ${FROM:-0} ${TO:-$((PARTS - 1))}); do python -u $CMD $k $PARTS >> $L 2>&1 & done; wait; else python -u $CMD > $L 2>&1; fi
 rc=$?; tail -30 $L; echo "exit $rc $(date)"; exit $rc

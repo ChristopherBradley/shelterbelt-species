@@ -9,5 +9,5 @@
 # qsub -v PIC=2020-05 pbs/melb_win.pbs      after the picture is unpacked: one virtual picture of its strips, then the windows of every tree
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0 GDAL_CACHEMAX=500
 W=/scratch/xe2/cb8590/melbourne_trees; E=/g/data/xe2/cb8590/miniconda/envs/shelterbelts; Y=${PIC%%-*}
-if ls $W/p${Y}_[0-9].tif > /dev/null 2>&1; then LD_LIBRARY_PATH=$E/lib $E/bin/gdalbuildvrt -overwrite $W/p$Y.vrt $W/p${Y}_[0-9].tif || exit 1; fi
+if ls $W/p${Y}_[0-9]*.tif > /dev/null 2>&1; then LD_LIBRARY_PATH=$E/lib $E/bin/gdalbuildvrt -overwrite $W/p$Y.vrt $W/p${Y}_[0-9]*.tif || exit 1; fi
 source /g/data/xe2/John/geospatenv/bin/activate; cd /home/147/cb8590/Projects/shelterbelt-species/other_labels; python -u m3_windows.py $PIC; rc=$?; ls -la $W/win; echo "exit $rc $(date)"; exit $rc
