@@ -7,12 +7,13 @@
                             own outline in 2020 and 2025 (share of cells with canopy of 2 m or more, highest cell)
             ours.parquet    one row per crown of ours that fits their size rule (>= 100 m2, > 8 m in 2020), with its best match
             rim.csv         how much of our crown area is on cells without a vegetation return of 2 m or more (outline width check)
+  pairs   every overlapping pair of their crowns and ours of any size, for matching tree by tree (crown_match.py)
   budget  where the change in canopy cover of the 121 suburbs comes from. Canopy cells (class 5 returns of 3 m or more, 1 m cells, the grids behind
           the 1 m cover of the suburb table) lost and gained from 2020 to 2025, each given to the crown it is in or, within 2 m, the nearest one:
           crowns gone, new crowns, crowns in both surveys, and the rest (budget.csv, one row per tile, district and kind)
-  roofs   building roofs should have the same height in 2020 and 2025: median height difference per building of >= 60 m2 on
-          --n random suburb tiles, class 6 returns above the ground returns of the same survey, 0.5 m cells
-Usage: python crown_checks.py mature|fate|overlap|budget|roofs [--workers 28] [--limit N] [--tag _new]
+  roofs   building roofs should have the same height in 2020 and 2025: median height difference per building of >= 60 m2 in the 121 suburbs, on
+          --n random tiles of them (all 513 for roofs_all.csv), class 6 returns above the ground returns of the same survey, 0.5 m cells
+Usage: python crown_checks.py mature|fate|overlap|pairs|budget|roofs [--workers 28] [--limit N] [--tag _new]
 """
 import argparse, glob, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -50,7 +51,8 @@ def top_of(lab, h, n):
     t = np.zeros(n + 1, np.float32); np.maximum.at(t, lab.ravel(), np.maximum(h, 0).ravel()); return t[1:]
 
 
-def tile(f):
+def layers(f):
+    """Both crown layers of a 1 km tile on one grid, in the frame of the crowns, with the overlap of every pair."""
     e, n = map(int, os.path.basename(f).replace("_trees.gpkg", "").split("_"))
     b = (e - BUF, n - BUF, e + 1000 + BUF, n + 1000 + BUF)
     G = pyogrio.read_dataframe(MATURE, bbox=b, columns=["crownID", "max_height", "district"])
@@ -67,6 +69,14 @@ def tile(f):
     k = lg.ravel().astype(np.int64) * (no + 1) + lo.ravel(); k = k[(lg.ravel() > 0) & (lo.ravel() > 0)]
     u, c = np.unique(k, return_counts=True); gi, oi = u // (no + 1), u % (no + 1)
     P = pd.DataFrame(dict(g=gi, o=oi, inter=c)); P["iou"] = P.inter / (Ag[P.g] + Ao[P.o] - P.inter)
+    return e, n, b, G, O, h20, h25, lg, lo, Ag, Ao, P
+
+
+def tile(f):
+    v = layers(f)
+    if v is None:
+        return None
+    e, n, b, G, O, h20, h25, lg, lo, Ag, Ao, P = v; ng, no, a = len(G), len(O), RES * RES
     bg, bo = P.sort_values("iou").groupby("g").tail(1).set_index("g"), P.sort_values("iou").groupby("o").tail(1).set_index("o")
     ok20, ok25 = h20 > -5000, h25 > -5000
     cxg, cyg = G.geometry.centroid.x.values, G.geometry.centroid.y.values
@@ -118,6 +128,25 @@ def mature(a):
         O[c] = O[c].astype("string")
     G.to_parquet(f"{OUT}/theirs{tag}.parquet"); O.to_parquet(f"{OUT}/ours{tag}.parquet"); R.to_csv(f"{OUT}/rim{tag}.csv", index=False)
     print("theirs", len(G), "duplicated ids", int(G.crownID.duplicated().sum()), "ours", len(O)); summary(G, O, R)
+
+
+def pairs_tile(f):
+    v = layers(f)
+    if v is None:
+        return None
+    e, n, b, G, O, _, _, lg, lo, Ag, Ao, P = v; no, a = len(O), RES * RES; x, y = G.geometry.centroid.x.values, G.geometry.centroid.y.values; core = np.r_[False, (x >= e) & (x < e + 1000) & (y >= n) & (y < n + 1000)]
+    P = P[core[P.g]]; p = pd.DataFrame(dict(crownID=G.crownID.values[P.g - 1], tree_id=O.tree_id.values[P.o - 1], inter=P.inter.values * a, gov=Ag[P.g] * a, our=Ao[P.o] * a)) if len(P) else None
+    c = O.geometry.centroid; o = pd.DataFrame(dict(tree_id=O.tree_id.values, suburb=O.suburb.values, h=O.height_m.values, area=O.area_m2.values, x=c.x.values, y=c.y.values, in_gov=np.bincount(lo.ravel(), weights=(lg > 0).ravel(), minlength=no + 1)[1:] / np.maximum(Ao[1:], 1)))
+    return p, o[O.tree_id.str.startswith(f"{e}_{n}_").values & o.suburb.notna().values]
+
+
+def pairs(a):
+    """Every overlapping pair of an ACT Government mature crown and one of our 2020 crowns of any size, in the tiles of the 121 suburbs."""
+    T = pd.read_csv(f"{S}/tree_change_objects_20261207/actgov_method/replicate/tiles.csv"); F = [f for f in (f"{S}/crown_tracking/trees/{x}_{y}_trees.gpkg" for x, y in zip(T.x, T.y)) if os.path.exists(f)]; print(len(T), "tiles,", len(F), "with crowns", flush=True)
+    with ProcessPoolExecutor(a.workers) as ex:
+        R = [r for r in ex.map(pairs_tile, F[:a.limit]) if r is not None]
+    p, o = pd.concat([r[0] for r in R if r[0] is not None], ignore_index=True), pd.concat([r[1] for r in R], ignore_index=True); o["suburb"] = o.suburb.astype("string"); print(len(p), "pairs", p.duplicated(["crownID", "tree_id"]).sum(), "twice;", len(o), "crowns of ours")
+    t = "_test" if a.limit else ""; p.to_parquet(f"{OUT}/pairs{t}.parquet"); o.to_parquet(f"{OUT}/ours_all{t}.parquet")
 
 
 def summary(G, O, R):
@@ -221,7 +250,7 @@ def roof_tile(t):
     lab, k = ndimage.label(ndimage.binary_closing(both)); d = np.where(core, A[2025] - A[2020], np.nan)
     idx = np.arange(1, k + 1); size = np.bincount(lab.ravel(), minlength=k + 1)[1:] * RES * RES
     s = pd.DataFrame(dict(lab=lab[core], d=d[core], top20=A[2020][core], top25=A[2025][core])).groupby("lab").agg(d=("d", "median"), top20=("top20", "max"), top25=("top25", "max"), n=("d", "size"))
-    s["area"] = size[s.index.values - 1]; s["tile"] = f"{x0:.0f}_{y0:.0f}"
+    s["area"] = size[s.index.values - 1]; cy, cx = np.array(ndimage.center_of_mass(lab > 0, lab, s.index.values)).reshape(-1, 2).T; s["x"], s["y"] = x0 + cx * RES, y0 + cy * RES; s["tile"] = f"{x0:.0f}_{y0:.0f}"
     return s[(s.area >= 60) & (s.n >= 60)]
 
 
@@ -230,9 +259,11 @@ def roofs(a):
     T = T.sample(frac=1, random_state=4).head(a.n)
     global LAZ
     LAZ = laz_index()
-    with ProcessPoolExecutor(min(a.workers, 6)) as ex:
+    with ProcessPoolExecutor(a.workers) as ex:
         r = pd.concat(list(ex.map(roof_tile, T.to_dict("records"))))
-    r.to_csv(f"{OUT}/roofs.csv"); ok = r[r.d.abs() < 3]
+    import geopandas as gpd
+    d = gpd.read_file(f"{S}/act_lidar/act_divisions.gpkg").to_crs(7855)[["geometry"]]; r = r.reset_index(drop=True); j = gpd.sjoin(gpd.GeoDataFrame(r[["d"]], geometry=gpd.points_from_xy(r.x, r.y), crs=7855), d, predicate="within"); r["suburb"] = r.index.isin(j.index); print(len(r), "buildings,", int(r.suburb.sum()), "in the 121 suburbs"); r = r[r.suburb]
+    r.to_csv(f"{OUT}/roofs{a.tag}.csv", index=False); ok = r[r.d.abs() < 3]
     print("buildings", len(r), "in", r.tile.nunique(), "tiles; changed by 3 m or more", len(r) - len(ok))
     print("median of building medians %.3f, 5-95 %% %s; per tile %s" % (ok.d.median(), np.percentile(ok.d, [5, 95]).round(3), ok.groupby("tile").d.median().round(3).to_dict()))
     t = ok.top25 - ok.top20; print("highest cell per building: median %.3f, 5-95 %% %s, sd %.2f" % (t.median(), np.percentile(t, [5, 95]).round(2), t[t.abs() < 3].std()))

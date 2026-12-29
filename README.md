@@ -20,6 +20,8 @@ gaps filled from the nearest ground cell). Suburb % = canopy cells with centre i
 | figures of the doc for the ACT Government (cover, crowns on photos, districts, cell size, suburb dots) | scripts/actgov_doc_figures.py | login, 1 min | /scratch/xe2/cb8590/act_lidar/actgov_doc_figures/ |
 | pictures of the email to the ACT Government (mature trees removed and dead, gain and loss, native or exotic) | scripts/actgov_email_figures.py | login, 1 min | same folder |
 | canopy budget, overlap with the ACT Government's mature trees | scripts/crown_checks.py budget, overlap | normal, 0.3 SU | /scratch/xe2/cb8590/act_lidar/crown_checks/ |
+| ACT Government's mature trees matched one to one with ours, and the size limit that gives as many trees | scripts/crown_checks.py pairs, then scripts/crown_match.py | normalbw, 1 SU | crown_checks/match_*.parquet, match_counts.csv |
+| height of every building roof of the suburbs in 2020 and 2025 | scripts/crown_checks.py roofs --n 513 --tag _all --workers 100 | normalsr, 104 cpus, 33 SU | crown_checks/roofs_all.csv |
 | the 240 judged native or exotic photos, one image each | scripts/crown_species_check.py photos | login, 10 s | /scratch/xe2/cb8590/act_lidar/native_exotic_judged_photos/ |
 
 Python env: /g/data/xe2/cb8590/miniconda/envs/shelterbelts (set PROJ_DATA to its share/proj).

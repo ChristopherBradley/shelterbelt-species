@@ -5,7 +5,7 @@
   districts  what changed canopy cover per district (crowns gone, new, wider crowns), and growth of the matched trees next to building roofs
   cellsize   one 60 m square of the 2025 lidar gridded at 1 m and at 0.5 m
   tree       one tree at both cell sizes
-  mature     the ACT Government's mature trees of 2020 against our crowns of the same size, and those trees in 2025
+  mature     the ACT Government's mature trees of 2020 matched with ours, and those trees in 2025
   origin     exotic share of the canopy per suburb
   dots       canopy cover per suburb from the lidar at 1 m and 0.5 m against the ACT Government's report, 2020 and 2025
 
@@ -129,7 +129,7 @@ def districts():
     B = pd.read_csv(f"{S}/act_lidar/crown_checks/budget.csv").fillna({"kind": ""}); t = pd.read_csv(f"{S}/act_tree_crowns_share/suburb_canopy_cover_2020_2025.csv"); B["district"] = B.suburb.str.upper().map(dict(zip(t.suburb.str.upper(), t.district))); assert B.district.notna().all()
     p = B.pivot_table(index="district", columns=["what", "kind"], values="cells", aggfunc="sum", fill_value=0); a0 = p[("area", "")]; f = lambda w, k: 100 * p[(w, k)] / a0; d = pd.DataFrame(dict(gone=-f("lost", "crowns gone"), new=f("gained", "new crowns"), wide=f("gained", "crowns in both surveys") - f("lost", "crowns in both surveys"), net=f("canopy2025", "") - f("canopy2020", ""), area=a0))
     d["rest"] = d.net - d.gone - d.new - d.wide; con = sqlite3.connect(f"file:{GPKG}?mode=ro", uri=True); h = pd.read_sql("SELECT district, height_change_m h FROM crowns_2020 WHERE status = 'matched'", con); d["growth"] = h.groupby("district").h.median(); print("median, mean growth of all matched trees", h.h.median(), h.h.mean(), len(h))
-    r = pd.read_csv(f"{S}/act_lidar/crown_checks/roofs.csv"); d = d.sort_values("area"); print(d.round(2).to_string()); y = np.arange(len(d)) + 1.3
+    r = pd.read_csv(f"{S}/act_lidar/crown_checks/roofs_all.csv"); d = d.sort_values("area"); print(d.round(2).to_string()); y = np.arange(len(d)) + 1.3
     fig, (a, b) = plt.subplots(1, 2, figsize=(10.5, 5.6), sharey=True, gridspec_kw=dict(width_ratios=[1.7, 1], wspace=0.06)); a.axvline(0, color="#bbbbbb", lw=1)
     for sgn in (-1, 1):
         left = np.zeros(len(d))
@@ -137,8 +137,9 @@ def districts():
             v = np.where(np.sign(d[k]) == sgn, d[k], 0); a.barh(y, v, .68, left=left, color=c, edgecolor="white", lw=.5); left += v
     a.plot(d.net, y, "o", ms=8, color=INK, mec="white", mew=1.2, zorder=4); hi = (d[["wide", "new", "rest"]].clip(lower=0).sum(axis=1)).values
     for k, (n, u) in enumerate(zip(d.net, hi)): a.text(max(u, 0) + .15, y[k], f"{n:+.1f} %", va="center", fontsize=9.5, color=INK)
+    a.text(.15, 0, "+0 %", va="center", fontsize=9.5, color=INK)
     a.set_yticks([0, *y], ["Building roofs", *d.index]); a.set_xticks([]); a.tick_params(axis="y", length=0, labelcolor=INK); a.set_xlim(-2.6 if d.gone.min() > -2.5 else d.gone.min() * 1.06, hi.max() * 1.2)
-    a.set_title("What changed canopy cover (% of the suburb area)", loc="left", fontsize=11.5, color=INK, x=-.0); b.set_title("Change in height (median)", loc="left", fontsize=11.5, color=INK)
+    a.set_title("Change in canopy cover", loc="left", fontsize=11.5, color=INK, x=-.0); b.set_title("Change in height (median)", loc="left", fontsize=11.5, color=INK)
     b.barh(y, d.growth, .68, color=GREEN); b.barh(0, r.d.median(), .68, color="#555555"); b.set_xlim(0, 2.1); b.set_xticks([]); b.tick_params(axis="y", length=0); b.axvline(0, color="#bbbbbb", lw=1)
     for k, v in enumerate(d.growth): b.text(v + .03, y[k], f"{v:.1f} m", va="center", fontsize=9.5, color=INK)
     b.text(.04, 0, f"{r.d.median():.2f} m ({len(r):,} roofs)", va="center", fontsize=9.5, color=INK); a.set_ylim(-.6, y[-1] + .6)
@@ -213,8 +214,8 @@ def tree():
 
 
 def mature():
-    """The ACT Government's mature trees of 2020 against our crowns of the same size in the 121 suburbs (crown_checks.py overlap), and those trees in 2025
-    (crown_checks.py fate). Example: of the 90 m squares on public open space with 8 or more mature crowns covering at most a third of it, the ones with a tree
+    """The ACT Government's mature trees of 2020 matched one to one with ours in the 121 suburbs (crown_match.py), and those trees in 2025
+    (crown_checks.py fate). LIM = size limit that gives as many of our trees as theirs. Example, picked with crown_checks.py overlap: of the 90 m squares on public open space with 8 or more mature crowns covering at most a third of it, the ones with a tree
     only in ours, one or more drawn differently and four or more in both; sorted by trees only in ours and by how close the
     share of same trees is to all suburbs. The fourth of the list is drawn, where the trees stand apart on grass."""
     C = f"{S}/act_lidar/crown_checks"; g = pd.read_parquet(f"{C}/urban.parquet"); o = pd.read_parquet(f"{C}/ours_overlap.parquet"); xy = pd.read_parquet(f"{S}/act_lidar/crown_species/crowns.parquet", columns=["layer", "tree_id", "x", "y"]); xy = xy[xy.layer == 2020].drop_duplicates("tree_id").set_index("tree_id"); o["x"], o["y"] = xy.x.reindex(o.tree_id).values, xy.y.reindex(o.tree_id).values; del xy
@@ -223,23 +224,23 @@ def mature():
     q = g.groupby("c").agg(n=("both", "size"), same=("both", lambda v: (v == "same tree").sum()), diff=("both", lambda v: (v == "drawn differently").sum()), m2=("area_gov", "sum"), sub=("suburb", "first")).join(o[o.both == "only in one"].groupby("c").size().rename("ours")).fillna({"ours": 0})
     q = q[(q.n >= 8) & (q.m2 <= W * W / 3) & (q.ours >= 1) & (q["diff"] >= 1) & (q.same >= 4)].copy(); b = np.array([[int(v) * W for v in c.split("_")] for c in q.index]); q["x"], q["y"] = b[:, 0], b[:, 1]
     q = q[q.index.isin(gpd.sjoin(gpd.GeoDataFrame(q[["n"]], geometry=[shapely.box(x + 5, y + 5, x + W - 5, y + W - 5) for x, y in b], crs=7855), land, predicate="within").index)]; q["d"] = (q.same / q.n - (g.both == "same tree").mean()).abs(); q = q.sort_values(["ours", "d"], ascending=[False, True]); print(len(q), "places"); print(q.head(12).to_string()); r = q.iloc[RANK or 3]; bb = (r.x, r.y, r.x + W, r.y + W)
-    fig = plt.figure(figsize=(10.5, 5.4)); gs = fig.add_gridspec(2, 2, width_ratios=[1, 0.92], height_ratios=[1.12, 1], wspace=0.1, hspace=0.66); a = fig.add_subplot(gs[:, 0]); a.imshow(I.act_window("2020-04", *bb, 0.1), extent=(bb[0], bb[2], bb[1], bb[3]))
-    M = pyogrio.read_dataframe("/g/data/xe2/John/Data/ACTtrees/ACTGOV_Mature_Trees_2020_sppID.gpkg", bbox=bb); O = pyogrio.read_dataframe(GPKG, layer="crowns_2020", bbox=bb, where="height_m > 8"); w = O.tree_id.map(o.set_index("tree_id").both); one = (w == "only in one").values
-    for d, c, lw in ((O[w.isna().values & O.tree_id.isin(g.tree_id).values], "white", 1.1), (M, "#ffd400", 2.6), (O[w.notna().values & ~one], "white", 2), (O[one], ONLY, 2.6)):
+    fig = plt.figure(figsize=(10.5, 5.4)); gs = fig.add_gridspec(2, 2, width_ratios=[1, 0.92], height_ratios=[1.3, 1], wspace=0.16, hspace=0.62); a = fig.add_subplot(gs[:, 0]); a.imshow(I.act_window("2020-04", *bb, 0.1), extent=(bb[0], bb[2], bb[1], bb[3]))
+    M = pyogrio.read_dataframe("/g/data/xe2/John/Data/ACTtrees/ACTGOV_Mature_Trees_2020_sppID.gpkg", bbox=bb); O = pyogrio.read_dataframe(GPKG, layer="crowns_2020", bbox=bb, where="height_m > 8"); LIM = 76; u = pd.read_parquet(f"{C}/match_ours.parquet", columns=["tree_id", "crownID"], filters=[("tree_id", "in", O.tree_id.tolist())]).set_index("tree_id").crownID.reindex(O.tree_id).notna().values; big = O.area_m2.values >= LIM
+    for d, c, lw in ((O[u & ~big], "white", 1.1), (M, "#ffd400", 2.6), (O[u & big], "white", 2), (O[~u & big], ONLY, 2.6)):
         for p in shapely.get_parts(d.geometry.values): a.plot(*p.exterior.xy, color=c, lw=lw)
     a.set_xlim(bb[0], bb[2]); a.set_ylim(bb[1], bb[3]); a.set_xticks([]); a.set_yticks([]); a.set_title(f"Example location in {r['sub']}, April 2020", loc="left", fontsize=12, color=INK); a.set_anchor("NW"); [v.set_visible(False) for v in a.spines.values()]
     a.plot([bb[0] + 4, bb[0] + 24], [bb[3] - 4] * 2, color="white", lw=4, solid_capstyle="butt"); a.text(bb[0] + 14, bb[3] - 5.5, "20 m", color="white", ha="center", va="top", fontsize=11, fontweight="bold")
-    a.legend([Line2D([], [], color=c, lw=t) for c, t in (("#ffd400", 3), ("#bbbbbb", 3), (ONLY, 3), ("#bbbbbb", 1.2))], ["ACT Government", "ours (white)", "only in ours", "ours, under 100 m²"], loc="upper left", bbox_to_anchor=(-0.03, -0.01), ncol=2, fontsize=10, handlelength=1.2, columnspacing=1, handletextpad=.5)
-    b = fig.add_subplot(gs[0, 1]); mx = len(g); b.set_title("Mature trees of 2020 in the 121 suburbs", loc="left", fontsize=12, color=INK, x=-0.01)
-    for y, v, lab, c1 in ((0, g.both.value_counts(), "in the ACT Government dataset", "#c98f00"), (-1.7, o.both.value_counts(), "of the same size in ours", ONLY)):
-        x = 0; b.text(0, y + .42, f"{v.sum():,} {lab}", fontsize=10.5, color=INK, va="bottom")
-        for k, c in (("same tree", GREEN), ("drawn differently", GREY), ("only in one", c1)):
-            b.barh(y, v[k], .72, left=x, color=c, edgecolor="white", lw=.8)
-            if k != "only in one": b.text(x + v[k] / 2, y, f"{v[k]:,}", ha="center", va="center", fontsize=9.8 if k == "same tree" else 7.6, color="white")
-            x += v[k]
-        b.text(x + 4000, y, f"{v['only in one']:,}", ha="left", va="center", fontsize=9.8, color=INK)
-    b.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in (GREEN, "#c98f00", GREY, ONLY)], ["same tree", "only in theirs", "in both, crown drawn differently", "only in ours"], loc="upper left", bbox_to_anchor=(-.03, .1), ncol=2, fontsize=9.6, handlelength=1, handletextpad=.5, columnspacing=1.2, labelspacing=.35)
-    b.set_xlim(0, mx * 1.15); b.set_ylim(-3.0, 1.0); b.set_xticks([]); b.set_yticks([]); [v.set_visible(False) for v in b.spines.values()]
+    a.legend([Line2D([], [], color=c, lw=t) for c, t in (("#ffd400", 3), ("#bbbbbb", 3), (ONLY, 3), ("#bbbbbb", 1.2))], ["ACT Government", "ours (white)", "only in ours", f"ours, under {LIM} m²"], loc="upper left", bbox_to_anchor=(-0.03, -0.01), ncol=2, fontsize=10, handlelength=1.2, columnspacing=1, handletextpad=.5)
+    b = fig.add_subplot(gs[0, 1]); b.set_title("Mature trees of 2020 in the 121 suburbs", loc="left", fontsize=12, color=INK, x=-0.01); t = pd.read_csv(f"{C}/match_counts.csv").set_index("limit"); f = pd.read_parquet(f"{C}/match_theirs.parquet", columns=["tree_id"]).tree_id.notna().sum(); assert len(g) == t.both[LIM] + t.only_theirs[LIM]
+    for y, both, ours, lab in ((0, f, 0, "All our trees"), (-1.6, t.both[LIM], t.only_ours[LIM], f"Ours of {LIM} m² or more: as many trees as theirs"), (-3.2, t.both[100], t.only_ours[100], "Ours of 100 m² or more: their size limit")):
+        x = 0; b.text(0, y + .42, lab, fontsize=10.5, color=INK, va="bottom")
+        for v, c1 in ((n - both, "#c98f00"), (both, GREEN), (ours, ONLY)):
+            b.barh(y, v, .72, left=x, color=c1, edgecolor="white", lw=.8)
+            if v > 30000: b.text(x + v / 2, y, f"{v:,}" + (f" ({100 * v / n:.0f} % of theirs)" if c1 == GREEN else ""), ha="center", va="center", fontsize=9.4 if v > 60000 else 8.2, color="white")
+            elif v: b.text(x + v + 3000 if c1 == ONLY else -3000, y, f"{v:,}", ha="left" if c1 == ONLY else "right", va="center", fontsize=9.4, color=INK)
+            x += v
+    b.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in ("#c98f00", GREEN, ONLY)], ["only in theirs", "in both", "only in ours"], loc="upper left", bbox_to_anchor=(-.03, .05), ncol=3, fontsize=9.8, handlelength=1, handletextpad=.5, columnspacing=1.4)
+    b.set_xlim(0, n * 1.17); b.set_ylim(-3.7, 1.0); b.set_xticks([]); b.set_yticks([]); [v.set_visible(False) for v in b.spines.values()]
     c = fig.add_subplot(gs[1, 1]); s = g[g.fate == "standing"]; bins = np.arange(-3, 4.01, .25); m = (bins[:-1] >= -1) & (bins[1:] <= 1); h = np.histogram(s.dtop, bins)[0] / n * 100
     c.bar(bins[:-1], h, .25, align="edge", color=[GREY if k else GREEN if x >= 1 else GONE for x, k in zip(bins[:-1], m)], edgecolor="white", lw=.6); med = s.dtop.median(); c.axvline(med, color=INK, lw=1.2, ls=(0, (3, 2))); c.text(med + .1, h.max() * 1.1, f"median +{med:.1f} m", fontsize=10.5, color=INK, va="center")
     c.set_ylim(0, h.max() * 1.18); c.set_yticks([]); c.spines["left"].set_visible(False); c.set_xticks(range(-3, 5), [f"{x:+d}" if x else "0" for x in range(-3, 5)]); c.set_xlabel("Change in height of the standing trees (m)")
