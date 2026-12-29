@@ -16,7 +16,7 @@ def one(a):
     if 'r' not in G:
         G['r'] = rasterio.open(f'{W}/{PIC[pic]}')
     r = G['r']; res = r.transform.a; cx, cy = ~r.transform * (x, y); n = int(METRES / res) + 8; x0, y0 = int(cx) - n // 2, int(cy) - n // 2; m = r.read(window=Window(x0, y0, n, n), boundless=True).transpose(1, 2, 0)[..., ::-1]; f = PX * res / METRES
-    if (m.max(2) > 0).mean() < .95:
+    if (m.max(2) > 0).mean() < .95 or (m.min(2) > 252).mean() > .4:                             # outside the picture: black, or plain white in 2019
         return b''
     return enc(cv2.warpAffine(m, np.float32([[f, 0, PX / 2 - f * (cx - x0)], [0, f, PX / 2 - f * (cy - y0)]]), (PX, PX), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT))
 
