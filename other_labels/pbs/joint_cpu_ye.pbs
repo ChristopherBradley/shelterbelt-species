@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N jt_score
+#PBS -P xe2
+#PBS -q normalbw
+#PBS -l ncpus=4
+#PBS -l mem=36GB
+#PBS -l jobfs=1GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/yearend/gpu/logs/
+
+source /home/147/cb8590/Projects/nora_shelter2/pbs/deadline.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/shelterbelt-species/other_labels
+L=/scratch/xe2/cb8590/yearend/gpu/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log
+echo "CMD: $CMD  host $(hostname)  $(date)"
+python -u $CMD > $L 2>&1; rc=$?; tail -40 $L; echo "exit $rc $(date)"; exit $rc
