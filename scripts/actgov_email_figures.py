@@ -18,13 +18,16 @@ import numpy as np
 import pandas as pd
 import pyogrio
 import shapely
+from matplotlib import patheffects as pe
 from matplotlib.lines import Line2D
 import actgov_doc_figures as A
 from actgov_doc_figures import GPKG, GREEN, GREY, GONE, NEW, INK, TXT2, PH_GONE, PH_NEW, S, I, config
 
 for k in ("2021_04_urban_100mm", "2021_02_full_75mm", "2022_12_urban_75mm", "2023_05_urban_75mm"):
     config.ACT_FULL[k] = (k, "img")
-MATURE = "/g/data/xe2/John/Data/ACTtrees/ACTGOV_Mature_Trees_2020_sppID.gpkg"; YEL, DEAD = "#ffd400", "#ff4fd8"
+MATURE = "/g/data/xe2/John/Data/ACTtrees/ACTGOV_Mature_Trees_2020_sppID.gpkg"; YEL, DEAD, OURS = "#ffd400", "#ff4fd8", "#3fe05a"
+CASE = [pe.Stroke(linewidth=4.4, foreground="#111111"), pe.Normal()]      # dark edge of the ACT Government's crowns
+HALO = [pe.withStroke(linewidth=3, foreground="#222222")]
 
 
 def draw(a, geoms, c, lw, **k):
@@ -38,7 +41,7 @@ def frame(a, b, title=None):
 
 
 def bar(a, b, m):
-    x = b[2] - m - .04 * (b[2] - b[0]); y = b[1] + .05 * (b[3] - b[1]); a.plot([x, x + m], [y] * 2, color="white", lw=3.5, solid_capstyle="butt"); a.text(x + m / 2, y + .02 * (b[3] - b[1]), f"{m} m", color="white", ha="center", va="bottom", fontsize=10, fontweight="bold")
+    x = b[2] - m - .04 * (b[2] - b[0]); y = b[1] + .05 * (b[3] - b[1]); a.plot([x, x + m], [y] * 2, color="white", lw=3.5, solid_capstyle="butt", zorder=5, path_effects=[pe.Stroke(linewidth=5.5, foreground="#222222"), pe.Normal()]); a.text(x + m / 2, y + .025 * (b[3] - b[1]), f"{m} m", color="white", ha="center", va="bottom", fontsize=10, fontweight="bold", zorder=6, path_effects=HALO)
 
 
 def fate():
@@ -49,15 +52,15 @@ def fate():
     for i, (sub, b, what, caps, m) in enumerate(P):
         g = u[u.x.between(b[0] - 12, b[2] + 12) & u.y.between(b[1] - 12, b[3] + 12)].copy(); M = pyogrio.read_dataframe(MATURE, bbox=b, columns=["crownID"]).drop_duplicates("crownID").set_index("crownID").geometry; O = pyogrio.read_dataframe(GPKG, layer="crowns_2020", bbox=b).set_index("tree_id").geometry
         g = g[g.crownID.isin(M.index) & g.tree_id.isin(O.index)]; q = dead[dead.x.between(b[0], b[2]) & dead.y.between(b[1], b[3])]
-        g = g[g.x.between(b[0], b[2]) & g.y.between(b[1] - 3, b[3] - 4)] if i else g; g = g[(g.fate != "gone") | (g.x.between(b[0], b[2]) & g.y.between(b[1], b[3]))].copy(); g["died"] = [bool((np.hypot(q.x - x, q.y - y) < 5).any()) for x, y in zip(g.x, g.y)] if i else False; g["col"] = np.select([g.fate == "gone", g.died], [PH_GONE, DEAD], "white"); print(sub, g.fate.value_counts().to_dict(), "died", int(g.died.sum()), "matches", g.match.value_counts().to_dict())
+        g = g[g.x.between(b[0], b[2]) & g.y.between(b[1] - 3, b[3] - 4)] if i else g; g = g[(g.fate != "gone") | (g.x.between(b[0], b[2]) & g.y.between(b[1], b[3]))].copy(); g["died"] = [bool((np.hypot(q.x - x, q.y - y) < 5).any()) for x, y in zip(g.x, g.y)] if i else False; g["col"] = np.select([g.fate == "gone", g.died], [PH_GONE, DEAD], OURS); print(sub, g.fate.value_counts().to_dict(), "died", int(g.died.sum()), "matches", g.match.value_counts().to_dict())
         for j, (cap, t) in enumerate(caps):
             a = ax[i, j]; a.imshow(I.act_window(cap, *b, (b[2] - b[0]) / 760), extent=(b[0], b[2], b[1], b[3]))
-            if j == 0: draw(a, M.reindex(g.crownID).values, YEL, 1.1)
-            for c in ("white", PH_GONE, DEAD): draw(a, O.reindex(g[g.col == c].tree_id).values, c, 1.1 if c == "white" else 2)
+            for c in (OURS, PH_GONE, DEAD): draw(a, O.reindex(g[g.col == c].tree_id).values, c, 1.8 if c == OURS else 2.2)
+            if j == 0: draw(a, M.reindex(g.crownID).values, YEL, 2.4, path_effects=CASE)
             frame(a, b, t)
         bar(ax[i, 3], b, m); n = int((g.fate == "gone").sum()) if i == 0 else int(g.died.sum()); p = ax[i, 0].get_position()
         fig.text(p.x0, p.y1 + .042, f"Example location in {sub}", fontsize=13, color=INK, va="bottom"); fig.text(p.x0 + .262, p.y1 + .043, f"{n} mature trees {what}", fontsize=11, color=TXT2, va="bottom")
-    fig.legend([Line2D([], [], color=c, lw=3) for c in (YEL, "#bbbbbb", PH_GONE, DEAD)], ["ACT Government mature tree", "our crown, standing (white)", "our crown, removed", "our crown, died and still standing"], loc="upper center", bbox_to_anchor=(.51, .105), ncol=4, fontsize=9.4, handlelength=1, columnspacing=1, handletextpad=.5)
+    fig.legend([Line2D([], [], color=YEL, lw=2.4, path_effects=CASE)] + [Line2D([], [], color=c, lw=3) for c in (OURS, PH_GONE, DEAD)], ["ACT Government mature tree", "our crown, standing", "our crown, removed", "our crown, died and still standing"], loc="upper center", bbox_to_anchor=(.51, .105), ncol=4, fontsize=9.4, handlelength=1, columnspacing=1, handletextpad=.5)
     A.save(fig, "fate")
 
 
