@@ -34,4 +34,6 @@ Tested on 6,141 ACT photos by 366 photographers who are not in the training phot
 
 Same 6,141 test photos; the two *Epilobium* names count as one here. The new small network has the same layers and the same plants in the same order as the first. Ranges and checks: /scratch/xe2/cb8590/yearend/results/100.md.
 
+Both new networks are kept in /g/data/xe2/cb8590/plant_photos/models, in `base_more_photos_2026-12-30` and `mnv3_more_photos_2026-12-30` (net.pt, keys.json, result.json; same bytes as on scratch).
+
 Data: /scratch/xe2/cb8590/yearend/gpu (`inat`, `photos_more`, `models_more`).
