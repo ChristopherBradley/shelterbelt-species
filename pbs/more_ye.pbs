@@ -1,0 +1,22 @@
+#!/bin/bash
+#PBS -N pm_gpu
+#PBS -P xe2
+#PBS -q gpuvolta
+#PBS -l ncpus=12
+#PBS -l ngpus=1
+#PBS -l mem=90GB
+#PBS -l jobfs=20GB
+#PBS -l walltime=01:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/yearend/gpu/logs/
+# One or more GPUs (36 SU per hour each): qsub -N name -l ncpus=48,ngpus=4,mem=360GB,jobfs=300GB -v CMD="p5_more.py ..." pbs/more_ye.pbs      (CMD2: a second step in the same job)
+source /home/147/cb8590/Projects/nora_shelter2/pbs/deadline.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/plant-photos/src
+L=/scratch/xe2/cb8590/yearend/gpu/logs/live_${PBS_JOBNAME}_${PBS_JOBID%%.*}.log
+echo "CMD: $CMD  host $(hostname)  $(date)"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+torchrun --standalone --nproc_per_node=${PBS_NGPUS:-1} $CMD > $L 2>&1; rc=$?
+if [ $rc -eq 0 ] && [ -n "$CMD2" ]; then torchrun --standalone --nproc_per_node=${PBS_NGPUS:-1} $CMD2 >> $L 2>&1; rc=$?; fi
+ tail -40 $L; echo "exit $rc $(date)"; exit $rc

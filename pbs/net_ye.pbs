@@ -1,0 +1,14 @@
+#!/bin/bash
+#PBS -P xe2
+#PBS -q copyq
+#PBS -l ncpus=1
+#PBS -l mem=6GB
+#PBS -l jobfs=10GB
+#PBS -l walltime=02:00:00
+#PBS -l storage=gdata/xe2+scratch/xe2
+#PBS -j oe
+#PBS -o /scratch/xe2/cb8590/yearend/gpu/logs/
+source /home/147/cb8590/Projects/nora_shelter2/pbs/deadline.sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 GDAL_NUM_THREADS=1 NUMPY_MADVISE_HUGEPAGE=0
+source /g/data/xe2/John/geospatenv/bin/activate
+cd /home/147/cb8590/Projects/plant-photos/src; echo "CMD: $CMD $(date)"; python -u $CMD; rc=$?; echo "exit $rc $(date)"; exit $rc
