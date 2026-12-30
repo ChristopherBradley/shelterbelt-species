@@ -13,6 +13,8 @@ from shapely.geometry import box as sbox, LineString, MultiLineString
 t0 = time.time(); log = lambda *a: print(f"[{time.time()-t0:6.0f}s]", *a, flush=True)
 # lidar canopy WITH the crown rim (rim_audit 30 Dec 2026)
 L = "/g/data/xe2/cb8590/shelterbelt_outputs/lidar_merged"
+# LIDAR_NO_RIM=1: canopy maps without the rim (31 Dec 2026); older captures first, so the newer value stays where two overlap
+NO_RIM = [f"/g/data/xe2/cb8590/lidar_canopy_maps_no_rim/mosaics/z55_{d}_chm.vrt" for d in ("gda94", "gda2020")]
 
 def densify(line, step=1.0):
     if isinstance(line, MultiLineString): line = max(line.geoms, key=lambda l: l.length)
@@ -40,7 +42,7 @@ def main():
     cl = gpd.read_file(clines)
     cl['pid'] = cl['tile'].astype(str).radd(os.path.basename(clines).split('_centrelines')[0] + ':') + ':' + cl['label'].astype(int).astype(str)
     cl = cl.set_index('pid').geometry.to_crs(3577); cl = cl.reindex(g.pid.values)
-    tiles = sorted(glob.glob(f"{L}/*_merged_chm_crowns_res1_uint8.tif"))
+    tiles = NO_RIM if os.environ.get('LIDAR_NO_RIM') else sorted(glob.glob(f"{L}/*_merged_chm_crowns_res1_uint8.tif"))
     foot = gpd.GeoDataFrame({'pid': g.pid.values}, geometry=g.geometry.values, crs=3577)
     rows = {pid: {} for pid in g.pid.values}
     covered = set()
@@ -56,7 +58,7 @@ def main():
                 win = rasterio.windows.from_bounds(*b, transform=src.transform).round_offsets().round_lengths()
                 win = win.intersection(rasterio.windows.Window(0, 0, src.width, src.height))
                 if win.width < 3 or win.height < 3: continue
-                a = src.read(1, window=win).astype('float32'); a[a == 255] = np.nan
+                a = src.read(1, window=win).astype('float32'); a[(a == 255) | (a == src.nodata)] = np.nan
                 tr = src.window_transform(win)
                 m = rfeat.rasterize([(geom, 1)], out_shape=a.shape, transform=tr, fill=0, dtype='uint8').astype(bool)
                 v = a[m]; v = v[np.isfinite(v)]
