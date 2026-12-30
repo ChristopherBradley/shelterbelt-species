@@ -11,6 +11,7 @@ from scipy import signal, stats as sstats, ndimage
 from skimage.feature import peak_local_max
 from shapely.geometry import box as sbox, LineString, MultiLineString
 t0 = time.time(); log = lambda *a: print(f"[{time.time()-t0:6.0f}s]", *a, flush=True)
+# lidar canopy WITH the crown rim (rim_audit 30 Dec 2026)
 L = "/g/data/xe2/cb8590/shelterbelt_outputs/lidar_merged"
 
 def densify(line, step=1.0):

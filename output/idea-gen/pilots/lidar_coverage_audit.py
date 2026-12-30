@@ -2,6 +2,7 @@
 """S3 reduced: fraction of Canberra-region woody patches with 1 m LiDAR CHM coverage, by category and width bin."""
 import glob, json, sys, re, numpy as np, pandas as pd, geopandas as gpd, rasterio
 from shapely.geometry import box as sbox
+# lidar canopy WITH the crown rim (rim_audit 30 Dec 2026)
 L="/g/data/xe2/cb8590/shelterbelt_outputs/lidar_merged"; I="/g/data/xe2/cb8590/shelterbelt_outputs/barra_trees_s4_ag_noxy_df_4326_2025/indices"
 out=sys.argv[1]
 g=gpd.read_file(f"{I}/lat_34_lon_148_centrelines.gpkg").to_crs(3577); g4=g.to_crs(4326)
